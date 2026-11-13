@@ -159,6 +159,33 @@ You are acting as a **Senior Android Engineer** working on this production-grade
 - **Text Overflow Safety:** Every single-line `Text` inside a `Row` or constrained container must specify `maxLines = 1` and `overflow = TextOverflow.Ellipsis` alongside `Modifier.weight(1f)` on the flexible text child so icons/badges **NEVER** get pushed off-screen.
 - **Previews:** Every screen and reusable component **must** include `@Preview` functions wrapped in `AppTheme`, covering **Light & Dark themes**, **Compact (phone) & Expanded (tablet) screen sizes**, **font scale (`fontScale = 1.5f`)**, and edge states (empty, loading, long text).
 
+### H. NEVER SNAP TEXT OR NUMERICAL STATE CHANGES (MANDATORY GRANULAR & SEPARATE DIGIT ANIMATIONS)
+- **NEVER snap dynamic text, dates, times, or countdown changes abruptly.** Every state-driven text change must animate smoothly using `AnimatedContent` with vertical sliding and fading transitions:
+    - `(fadeIn(...) + slideInVertically { height -> height / 3 }) togetherWith (fadeOut(...) + slideOutVertically { height -> -height / 3 })`.
+
+- **MANDATORY SEPARATE DIGIT ANIMATION (Odometer / Flip Physics):**
+    - **NEVER animate an entire multi-digit number or time string as a single block** (e.g., sliding `"01:22:00"` as a whole unit).
+    - Deconstruct countdown timers, clocks, and multi-digit values into **independent single-digit nodes** (`H1`, `H0`, `:`, `M1`, `M0`, `:`, `S1`, `S0`) via an `AnimatedDigit(char = ...)` composable:
+        - **Ones of seconds (`S0`):** Animates on every single second tick ($9 \rightarrow 8 \rightarrow \dots \rightarrow 0$).
+        - **Tens of seconds (`S1`):** Animates **ONLY** on tens boundaries ($50 \rightarrow 49$, etc.); must stay completely static during intermediate seconds.
+        - **Minutes & Hours digits:** Animate **ONLY** when their respective place-value rolls over.
+        - **Separators (`:`, `,`):** Must remain strictly static outside `AnimatedContent`.
+    - **Tabular Figures (`tnum`):** Always apply `style.copy(fontFeatureSettings = "tnum")` to all animated digits to ensure identical character widths ($0$–$9$) and prevent horizontal text jittering during vertical transitions.
+
+- **MANDATORY GRANULAR DATE TRANSITIONS (Animate ONLY What Changed):**
+    - When navigating dates (e.g., day-by-day), **NEVER animate the full date string**.
+    - Decompose Gregorian and Hijri dates into granular components (`DayOfWeek`, `DayOfMonth`, `Month`, `Year`, `HijriDay`, `HijriMonth`, `HijriYear`):
+        - When moving from one day to the next within the same month, **ONLY** the day digits and day of week animate. Month and year must remain completely static.
+        - Month animates **ONLY** when crossing month boundaries; Year animates **ONLY** on New Year transitions.
+        - Respect locale-aware ordering (e.g., month-first for US English vs. day-first for Arabic and UK/European locales) with static punctuation.
+
+- **EXPAND/COLLAPSE ANIMATED VISIBILITY FOR CONDITIONAL HERO CARDS:**
+    - Hero sections or countdown cards that only apply to certain states (e.g., Next Prayer countdown only shown for *Today*) must be wrapped in `AnimatedVisibility(enter = expandVertically(...) + fadeIn(...), exit = shrinkVertically(...) + fadeOut(...))`.
+    - **Exit Cache Rule:** Always remember and cache the last non-null schedule/data state so that during the exit animation ($200$–$300\text{ ms}$) the card collapses smoothly without instantly vanishing or rendering an empty box.
+
+- **STATE-DRIVEN COLOR & PROGRESS ANIMATIONS:**
+    - When list items change status (`isNext`, `isCurrent`, `isNotificationEnabled`), **NEVER jump colors instantly**; animate container colors, content text, and icon tints using `animateColorAsState` with spring physics (`Spring.StiffnessMediumLow`).
+    - Animated progress bars (e.g., elapsed prayer duration) must transition smoothly via `animateFloatAsState`.
 ---
 
 ## 4. How to Request New Features or Changes
