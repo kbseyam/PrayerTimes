@@ -1,3 +1,58 @@
 <resources>
     <string name="app_name">Prayer Times</string>
+
+    <!-- Prayers -->
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_sunrise">Sunrise</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+
+    <!-- Calculation Methods -->
+    <string name="calc_method_mwl">Muslim World League</string>
+    <string name="calc_method_egyptian">Egyptian General Authority</string>
+    <string name="calc_method_karachi">University of Islamic Sciences, Karachi</string>
+    <string name="calc_method_umm_al_qura">Umm Al-Qura University, Makkah</string>
+    <string name="calc_method_dubai">Dubai (UAE)</string>
+    <string name="calc_method_moonsighting">Moonsighting Committee</string>
+    <string name="calc_method_isna">Islamic Society of North America (ISNA)</string>
+    <string name="calc_method_kuwait">Kuwait</string>
+    <string name="calc_method_qatar">Qatar</string>
+    <string name="calc_method_singapore">Majlis Ugama Islam Singapura (MUIS)</string>
+    <string name="calc_method_tehran">Institute of Geophysics, University of Tehran</string>
+    <string name="calc_method_turkey">Diyanet İşleri Başkanlığı, Turkey</string>
+    <string name="calc_method_other">Custom / Other</string>
+
+    <!-- Juristic Schools -->
+    <string name="juristic_shafi">Shafi, Maliki, Hanbali (Standard)</string>
+    <string name="juristic_hanafi">Hanafi</string>
+
+    <!-- High Latitude Rules -->
+    <string name="high_latitude_middle_night">Middle of the Night</string>
+    <string name="high_latitude_seventh_night">One Seventh of the Night</string>
+    <string name="high_latitude_angle_based">Angle Based</string>
+
+    <!-- Default Location -->
+    <string name="default_city_makkah">Makkah</string>
+    <string name="default_country_saudi_arabia">Saudi Arabia</string>
+
+    <!-- Location Errors & Status -->
+    <string name="location_error_permission_denied">Location permission denied</string>
+    <string name="location_error_unavailable">Could not retrieve current location</string>
+    <string name="location_error_failed">Failed to get location</string>
+    <string name="location_error_geocoder_failed">Could not determine city name from coordinates.</string>
+
+    <!-- Unknown / Fallback Locations -->
+    <string name="unknown_city">Unknown City</string>
+    <string name="unknown_country">Unknown Country</string>
+
+    <!-- Hijri Date Formatting -->
+    <string name="hijri_date_suffix">%1$s AH</string>
+    <string name="hijri_date_fallback">%1$d Hijri %2$d</string>
+
+    <!-- Themes -->
+    <string name="theme_system">System Default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>
