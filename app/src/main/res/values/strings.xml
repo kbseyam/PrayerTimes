@@ -5,6 +5,7 @@
     <string name="prayer_fajr">Fajr</string>
     <string name="prayer_sunrise">Sunrise</string>
     <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_jumuah">Jumu\'ah</string>
     <string name="prayer_asr">Asr</string>
     <string name="prayer_maghrib">Maghrib</string>
     <string name="prayer_isha">Isha</string>
@@ -55,4 +56,14 @@
     <string name="theme_system">System Default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+
+    <!-- UI Labels & Messages -->
+    <string name="next_prayer">Next Prayer</string>
+    <string name="time_remaining">Time Remaining</string>
+    <string name="refresh_location">Refresh Location</string>
+    <string name="location_fetching">Fetching location…</string>
+    <string name="notification_enabled">Notification enabled</string>
+    <string name="notification_disabled">Notification disabled</string>
+    <string name="today">Today</string>
+    <string name="time_remaining_format">%1$02d:%2$02d:%3$02d</string>
 </resources>
