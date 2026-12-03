@@ -5,25 +5,74 @@ You are acting as a **Senior Android Engineer** working on this production-grade
 ---
 
 ## 1. Tech Stack & Core Libraries (Strict Enforcement)
-- **UI Framework:** Jetpack Compose with **Material 3 Expressive** (`dynamicDarkColorScheme` / `dynamicLightColorScheme`), Material Icons Extended, and the strict UI design system guidelines outlined in Section 3.
+- **UI Framework:** Jetpack Compose with **Material 3 Expressive** (`dynamicDarkColorScheme` / `dynamicLightColorScheme`), Material Icons Extended, and the strict UI design system guidelines outlined in Section 5.
 - **Navigation:** Google's Type-Safe Navigation (`androidx.navigation:navigation-compose` with `kotlinx-serialization` for route objects).
 - **Dependency Injection:** Dagger Hilt (`com.google.dagger.hilt.android`) using **KSP** exclusively (NEVER `kapt`).
 - **Time & Date:** `kotlinx-datetime` combined natively with Java 8+ `java.time` (`LocalDate`, `LocalTime`, `Instant`, `Duration`, `HijrahChronology`, `ZoneId`). All calculations must be timezone-aware based on active coordinates.
 - **Prayer Calculation (Offline):** `com.batoulapps.adhan:adhan2`.
 - **Location:** `com.google.android.gms:play-services-location` with `kotlinx-coroutines-play-services` (on-demand fetching only), paired with modern Android `Geocoder` with full `try-catch` exception safety and DataStore fallback.
 - **Local Storage:** Jetpack `Preferences DataStore` (`androidx.datastore:datastore-preferences`).
+- **Alarms & Background Tasks:** Android `AlarmManager` (for exact Adhan triggers) and `WorkManager` (for non-time-critical background syncing and widget refreshes).
+- **Home Screen Widgets:** Jetpack Glance (`androidx.glance:glance-appwidget` & `androidx.glance:glance-material3`).
 
 ---
 
-## 2. Mandatory Architectural Rules & Code Quality
+## 2. Architecture Overview & Directory Structure
+
+### A. Core Architecture Rules
+- **Single-Module Architecture:** All application code resides strictly inside the single `:app` module. Do NOT create separate Gradle feature or core modules (no `:core:*` or `:feature:*` Gradle modules).
+- **Package by Feature:** Organize all source files under `com.example.myapp` primarily by feature and shared core layers.
+- **Single-Activity Pattern:** Use a single `MainActivity.kt` at the root package. All screens must be `@Composable` functions managed via Type-Safe Jetpack Compose Navigation.
+
+### B. Directory Structure Hierarchy
+Strictly adhere to the following package hierarchy inside `app/src/main/java/<package_name>/`:
+
+```text
+├── core/                       # Shared across 2 or more features
+│   ├── designsystem/           # Stateless UI primitives & theme
+│   │   ├── component/          # Generic components (AppButton, AppTextField)
+│   │   ├── icon/               # Unified icon definitions
+│   │   └── theme/              # Color.kt, Type.kt, Theme.kt
+│   ├── ui/                     # Reusable UI components coupled with domain models
+│   ├── model/                  # Shared domain data models (@Immutable)
+│   ├── data/                   # Shared repositories & data sources
+│   ├── location/               # Geolocation & Android location services
+│   ├── prayer/                 # adhan2 calculation wrappers, edge cases & core logic
+│   ├── alarm/                  # Exact AlarmManager schedulers & BroadcastReceivers
+│   ├── datastore/              # Preferences DataStore handlers
+│   └── common/                 # Extensions, Resource wrappers, Dispatchers, Utilities
+│
+├── feature/                    # Self-contained application features
+│   └── <feature_name>/
+│       ├── ui/                 # Presentation layer
+│       │   ├── components/     # UI components used ONLY within this feature
+│       │   ├── <Feature>Screen.kt
+│       │   ├── <Feature>ViewModel.kt
+│       │   └── <Feature>UiState.kt
+│       ├── domain/             # Feature-specific UseCases & business rules
+│       └── data/               # Feature-specific Repositories & DataSources
+│
+├── widget/                     # Jetpack Glance Home Screen Widgets (Isolated from M3 UI)
+├── navigation/                 # Centralized navigation setup
+│   ├── AppNavHost.kt
+│   └── AppDestinations.kt      # @Serializable route definitions
+│
+├── di/                         # Dependency Injection modules (Hilt)
+└── MainActivity.kt
+```
+
+---
+
+## 3. Mandatory Engineering & Code Quality Rules
 
 ### A. NEVER USE HARDCODED STRINGS
 - **NEVER** use hardcoded strings in Compose UI or Kotlin files.
 - All user-facing text, labels, and messages **must** be declared in `res/values/strings.xml` and accessed via `stringResource(R.string...)` to maintain full Arabic/English localization readiness.
 
-### B. NEVER MIX UNRELATED FEATURE LOGIC
-- Organize code under clear packages (`core/model`, `core/di`, `core/datastore`, `core/location`, `core/prayer`, `feature/<name>`).
-- Every feature module/package must have its own strictly independent Repositories, ViewModels, and granular Use Cases. **NEVER mix unrelated feature logic.**
+### B. NEVER MIX UNRELATED FEATURE LOGIC (Feature Isolation)
+- **Rule:** A feature package (`feature/<feature_a>`) MUST NEVER import files from another feature package (`feature/<feature_b>`).
+- **Resolution:** If two features need to share a model, repository, or UI component, extract and move that code into the appropriate `core/` package (`core/model`, `core/data`, or `core/ui`).
+- **Feature Navigation:** Features do not navigate directly to other features. Screens expose navigation event callbacks (e.g., `onNavigateToDetails: (String) -> Unit`) which are wired centrally inside `navigation/AppNavHost.kt`.
 
 ### C. NEVER PERFORM LOGIC ON FORMATTED TIME STRINGS
 - **NEVER** perform calculations, business logic, comparisons, or state logic on formatted time strings.
@@ -32,7 +81,7 @@ You are acting as a **Senior Android Engineer** working on this production-grade
 
 ### D. NEVER LEAVE HEAVY BACKGROUND RESOURCES RUNNING
 - **NEVER** keep heavy resource consumers (live countdown tickers `delay(1000)` and active GPS polling) active when the app or screen enters the background (`ON_STOP`); they **must** pause to preserve battery.
-- Silent background operations (DataStore reading/writing, local caching, and future background WorkManager tasks / Widget updates) are fully permitted.
+- Silent background operations (DataStore reading/writing, local caching, and scheduled WorkManager tasks / Widget updates) are fully permitted.
 
 ### E. NEVER RUN CONTINUOUS BACKGROUND LOCATION TRACKING
 - **NEVER** run continuous background location tracking or idle GPS polling. Location fetching is strictly *on-demand* (app launch, manual refresh button, or explicit triggers).
@@ -45,152 +94,92 @@ You are acting as a **Senior Android Engineer** working on this production-grade
 
 ---
 
-## 3. UI & Material 3 Expressive Design System Guidelines
-*These rules apply to all Jetpack Compose UI components, screens, themes, and previews inside this module. They override general architecture rules for UI-layer concerns.*
+## 4. Prayer Domain, Alarms & Widget Rules (Critical Domain Enforcement)
+
+### A. EXACT ALARMS & ADHAN SCHEDULING
+- **NEVER use `WorkManager` for Adhan triggers:** `WorkManager` is deferrable and subject to Doze delays. Always schedule Adhan audio/notification alerts via `AlarmManager.setExactAndAllowWhileIdle()`.
+- **Exact Alarm Permission Handling:** On Android 12+ (`API 31+`), check `alarmManager.canScheduleExactAlarms()`. If permission is revoked or unavailable, gracefully fall back to `setAndAllowWhileIdle()` and expose a non-intrusive UI prompt directing the user to `Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM`.
+- **System Broadcast Rescheduling:** Register a `BroadcastReceiver` listening to `ACTION_BOOT_COMPLETED`, `ACTION_TIMEZONE_CHANGED`, and `ACTION_TIME_CHANGED` to immediately recalculate and reschedule the next Adhan alarm via Hilt/EntryPoint.
+
+### B. ASTRONOMICAL & PRAYER CALCULATION EDGE CASES (`adhan2`)
+- **Post-Midnight Next Prayer Logic:** When the current time is between `00:00` (midnight) and today's `Fajr`, the "Next Prayer" calculation MUST evaluate today's `Fajr` (and elapsed duration from yesterday's `Isha`) rather than returning `null` or rolling past today's schedule.
+- **High-Latitude Rules:** Always configure a fallback `HighLatitudeRule` (e.g., `HighLatitudeRule.MIDDLE_OF_THE_NIGHT` or `SEVENTH_OF_THE_NIGHT`) in `CalculationParameters` so regions above 48° latitude never produce null/invalid `Fajr` or `Isha` times during summer/winter solstices.
+- **Hijri Date Offset (+/- 2 Days):** Apply user-configured Hijri day offsets (`-2` to `+2` days) strictly inside the Domain/Date Use Case layer when constructing `HijrahDate`, ensuring consistency across all screens and widgets without mutating the underlying Gregorian `LocalDate`.
+
+### C. JETPACK GLANCE APP WIDGETS (`widget/`)
+- **Strict UI Separation:** Home Screen Widgets must be built exclusively using `androidx.glance.*` composables (`GlanceModifier`, `GlanceTheme`, `Row`, `Column`, `Text` from Glance).
+- **NEVER import standard Compose UI (`androidx.compose.material3.*` or `core/designsystem`) inside `widget/`:** Standard Compose UI primitives will crash `RemoteViews` rendering. Share only Domain Use Cases, Repositories, and `core/model` data classes with widgets.
+
+---
+
+## 5. UI & Material 3 Expressive Design System Guidelines
+*These rules apply to all Jetpack Compose UI components, screens, themes, and previews inside `:app` (excluding `widget/`).*
 
 ### A. NEVER HARDCODE COLORS OR MISPAIR CONTAINERS
 - **NEVER hardcode hex colors** (`Color(0xFF...)`) or use `Color.White`, `Color.Black`, or `Color.Gray` inside composables.
 - Always source colors semantically from `MaterialTheme.colorScheme` and strictly pair container tokens with their matching `on*` content tokens:
     - **Page backgrounds:** `MaterialTheme.colorScheme.background` or `surface` with `onSurface` / `onSurfaceVariant` text.
-    - **Elevated containers/cards:** `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest` (use tonal surface containers to establish hierarchy rather than drop shadows).
+    - **Elevated containers/cards:** `surfaceContainerLowest`, `surfaceContainerLow`, `surfaceContainer`, `surfaceContainerHigh`, `surfaceContainerHighest`.
     - **Primary actions & hero accents:** `primary` with `onPrimary` content; `primaryContainer` with `onPrimaryContainer` for high-emphasis cards or FABs (**NEVER** place `primary` text directly on `primaryContainer`).
     - **Secondary/subtle containers:** `secondaryContainer` with `onSecondaryContainer`.
-    - **Expressive highlights & badges:** `tertiary` / `tertiaryContainer` with matching `onTertiary*` tokens.
-    - **Borders and dividers:** `outlineVariant` for decorative dividers; `outline` for interactive boundaries (e.g., `OutlinedTextField`).
-    - **Disabled states:** **NEVER** apply arbitrary `.alpha(...)` modifiers to simulate disabled UI; pass `enabled = false` to M3 components or use `onSurface.copy(alpha = 0.38f)` per M3 disabled state specs.
+    - **Disabled states:** **NEVER** apply arbitrary `.alpha(...)` modifiers to simulate disabled UI; pass `enabled = false` to M3 components or use `onSurface.copy(alpha = 0.38f)`.
 - Support `dynamicDarkColorScheme` / `dynamicLightColorScheme` on Android 12+ (`Build.VERSION.SDK_INT >= Build.VERSION_CODES.S`) with a curated static M3 `ColorScheme` fallback.
-- Use `contentColorFor(backgroundColor)` when building custom containers that accept arbitrary background colors.
 
 ### B. NEVER USE RAW TYPOGRAPHY OR ARBITRARY SHAPES
 - **NEVER use raw `TextStyle` or hardcoded `fontSize` / `fontWeight` overrides** inside composables; define all scales in `MaterialTheme.typography`.
-- Map text strictly to `MaterialTheme.typography` roles (preferring `*Emphasized` variants where supported for hero metrics and expressive headers):
-    - **Hero / expressive display metrics:** `displayLarge`, `displayMedium`, `displaySmall`
-    - **Screen & top app bar headers:** `headlineLarge`, `headlineMedium`, `headlineSmall`, or `titleLarge`
-    - **Card titles / section headers:** `titleMedium` or `titleSmall`
-    - **Primary body copy:** `bodyLarge` or `bodyMedium`
-    - **Metadata, timestamps, captions:** `bodySmall` or `labelSmall`
-    - **Buttons, badges, tabs:** `labelLarge` or `labelMedium`
-- **Shapes & Morphing:**
-    - Source corner radii **NEVER** from raw `RoundedCornerShape(...)`, but strictly from `MaterialTheme.shapes` (`extraSmall` = 4.dp, `small` = 8.dp, `medium` = 12.dp, `large` = 16.dp, `extraLarge` = 28.dp, `extraLargeIncreased` = 32.dp, `extraExtraLarge` = 48.dp).
-    - Use `CircleShape` (`50%` / `full`) for pill buttons, badges, and standard avatars, or `MaterialShapes` polygon/organic shapes for expressive avatar frames and `LoadingIndicator`.
-    - Reserve `extraLarge` (`28.dp`) for bottom sheets, dialogs, and hero cards.
-    - Where supported (e.g., `ButtonGroup`, `SegmentedButton`, `ButtonDefaults.shapesFor(...)`), animate corner radius transitions smoothly between resting and pressed/selected states rather than snapping.
+- Map text strictly to `MaterialTheme.typography` roles (`display*`, `headline*`, `title*`, `body*`, `label*`).
+- **Shapes & Morphing:** Source corner radii **NEVER** from raw `RoundedCornerShape(...)`, but strictly from `MaterialTheme.shapes` (`extraSmall` = 4.dp, `small` = 8.dp, `medium` = 12.dp, `large` = 16.dp, `extraLarge` = 28.dp, `extraLargeIncreased` = 32.dp, `extraExtraLarge` = 48.dp). Use `CircleShape` for pill buttons and avatars.
 
 ### C. NEVER USE ARBITRARY SPACING OR FIXED COMPONENT HEIGHTS
-- **NEVER use arbitrary spacing values** like `5.dp`, `10.dp`, `13.dp`, or `18.dp` (exception: `1.dp` hairline dividers/borders and `2.dp` micro-gaps). Stick strictly to this scale:
-    - `2.dp` — Micro gap (badge offset, tight icon-to-text inline indicator)
-    - `4.dp` — Extra-small (tight vertical spacing between related labels, chip internal gaps)
-    - `8.dp` — Small (icon-to-label gap inside buttons/rows, compact list item vertical spacing)
-    - `12.dp` — Medium-small (gap between cards in dense lists, internal padding of compact containers)
-    - `16.dp` — Medium / Default (standard screen horizontal margins on Compact phones, standard card internal padding, section gaps)
-    - `24.dp` — Large (horizontal margins on Medium/Expanded screens, major section separation, dialog/bottom-sheet padding)
-    - `32.dp` — Extra-large (hero section spacing, empty-state vertical breathing room)
-    - `48.dp` — Double-XL (large top/bottom scroll clearance above floating toolbars/FABs)
-- **Screen & Container Padding Rules:**
-    - **Screen Horizontal Margins:** `16.dp` on Compact width (`< 600.dp`), `24.dp` on Medium/Expanded widths (`>= 600.dp`).
-    - **Card Internal Padding:** `16.dp` standard (`12.dp` for dense data rows, `20.dp`–`24.dp` for hero/featured cards).
-    - **Scrollable Bottom Clearance:** Always add `80.dp`–`96.dp` bottom content padding in `LazyColumn` / `verticalScroll` when a `FloatingActionButton` or `HorizontalFloatingToolbar` is present so the last item is never obscured.
-- **Touch Targets & Standard Component Sizes:**
-    - **Minimum Touch Target (`48.dp × 48.dp`):** Built-in M3 interactive components (`Button`, `IconButton`, `FilterChip`) enforce `48.dp` touch bounds automatically via `minimumInteractiveComponentSize()`—**NEVER** override their visual height with `defaultMinSize(minHeight = 48.dp)`. For *custom* `.clickable` / `.toggleable` elements, always preserve `Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)` and separate adjacent touch targets by at least `8.dp`.
-    - **Icon Sizes:**
-        - `16.dp` — Inline metadata icons, small badges, trailing chip icons
-        - `18.dp` — Button leading icons (`ButtonDefaults.IconSize`)
-        - `20.dp` — Text field leading/trailing icons, compact list indicators
-        - `24.dp` — Standard UI icons (`TopAppBar`, `NavigationBar`, `IconButton`, `ListItem` leading icon)
-        - `32.dp`–`40.dp` — Feature tile icons inside `48.dp`–`56.dp` tonal containers
-        - `48.dp`–`64.dp` — Empty-state or onboarding hero illustrations
-    - **Avatars & Thumbnails:** `32.dp` (compact/comment), `40.dp` (standard `ListItem` avatar), `56.dp` (card thumbnail), `72.dp`–`96.dp` (profile header).
-    - **Component Heights:** **NEVER** use fixed `.height(...)` modifiers on text or list containers that will clip scaled fonts; use minimum heights instead:
-        - Standard `Button` / `OutlinedButton` / `FilledTonalButton`: `40.dp` default visual height (`32.dp` XS, `56.dp` M, `96.dp` L in M3 Expressive sizing tiers)
-        - `FilterChip` / `InputChip`: `32.dp` visual height (`48.dp` touch bounds)
-        - `OutlinedTextField` / `TextField`: `56.dp` minimum height
-        - `ListItem`: `56.dp` minHeight (1-line), `72.dp` minHeight (2-line), `88.dp` minHeight (3-line)
-        - `HorizontalDivider`: `1.dp` thickness with `MaterialTheme.colorScheme.outlineVariant`
-- **Elevation & Borders:**
-    - Rely on **tonal surface shifts** (`surfaceContainerLow` on `surface`) instead of shadow elevation (`0.dp` shadow).
-    - Reserve shadow elevation (`1.dp`–`3.dp`) strictly for floating elements (`FloatingActionButton`, `HorizontalFloatingToolbar`, sticky headers) or `ElevatedCard`.
-    - Outlined cards/containers use `BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)`.
+- **NEVER use arbitrary spacing values** like `5.dp`, `10.dp`, `13.dp`, or `18.dp`. Stick strictly to the standard scale: `2.dp`, `4.dp`, `8.dp`, `12.dp`, `16.dp`, `24.dp`, `32.dp`, `48.dp`.
+- **Screen Horizontal Margins:** `16.dp` on Compact width (`< 600.dp`), `24.dp` on Medium/Expanded widths (`>= 600.dp`).
+- **Scrollable Bottom Clearance:** Always add `80.dp`–`96.dp` bottom content padding in `LazyColumn` / `verticalScroll` when floating elements are present.
+- **Touch Targets:** Enforce minimum interactive component dimensions (`48.dp × 48.dp`) via built-in M3 components without overriding visual heights arbitrarily.
 
 ### D. NEVER IMPORT LEGACY MATERIAL 2 COMPONENTS
-- Import exclusively from `androidx.compose.material3.*` (and `androidx.compose.material3.adaptive.*`). **NEVER import from `androidx.compose.material.*`** (except `androidx.compose.material.icons.*`).
-- Prefer **Material 3 Expressive** components for richer hierarchy and interaction:
-    - **Toolbars & Actions:** Use `HorizontalFloatingToolbar` / `VerticalFloatingToolbar` for contextual floating action groups; use `SplitButtonLayout` (`FilledSplitButton`, `TonalSplitButton`, `OutlinedSplitButton`) when pairing a primary action with a dropdown menu.
-    - **Button Groups & Selection:** Use `SingleChoiceSegmentedButtonRow` / `MultiChoiceSegmentedButtonRow` or `ButtonGroup` for connected toggle options.
-    - **FABs:** Use `ExtendedFloatingActionButton`, `LargeFloatingActionButton`, or `FloatingActionButtonMenu` when expanding a primary action into sub-actions.
-    - **Progress & Loading:** Use wavy/expressive `LinearProgressIndicator` / `CircularProgressIndicator` variants or `LoadingIndicator` (morphing shape loader) for indeterminate states.
-    - **Carousels:** Use `HorizontalMultiBrowseCarousel` or `HorizontalCenteredHeroCarousel` (`androidx.compose.material3.carousel`) instead of custom `LazyRow` card carousels.
-    - **Top Bars:** `TopAppBar`, `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar` paired with `TopAppBarDefaults.exitUntilCollapsedScrollBehavior()` or `pinnedScrollBehavior()`. **NEVER** forget to attach `Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` to the parent `Scaffold`.
-    - **Text Inputs:** **NEVER** omit a persistent `label` (not solely a `placeholder`) on `OutlinedTextField` / `TextField`, and always use built-in `isError` + `supportingText` for validation messages.
-    - **Sheets & Dialogs:** `ModalBottomSheet` (with `rememberModalBottomSheetState()`), `AlertDialog`, `DatePickerDialog`.
-- **Icons:** Prefer `Icons.Rounded.*` consistently across the app; provide a meaningful `contentDescription` for interactive icons, or `null` for purely decorative ones.
+- Import exclusively from `androidx.compose.material3.*`. **NEVER import from `androidx.compose.material.*`** (except icons).
+- Leverage Material 3 Expressive components (`HorizontalFloatingToolbar`, `SplitButtonLayout`, `SingleChoiceSegmentedButtonRow`, `LoadingIndicator`, `HorizontalMultiBrowseCarousel`, `TopAppBar` with scroll behaviors).
+- **Text Inputs:** **NEVER** omit a persistent `label` on `OutlinedTextField` / `TextField`, and always use built-in `isError` + `supportingText`.
 
 ### E. NEVER BLOCK USER INPUT WITH ARBITRARY ANIMATION DELAYS
-- **NEVER** use fixed-duration `tween` animations or arbitrary `DurationBasedAnimationSpec` delays for spatial movement or scaling; **NEVER** block user input. Prefer spring physics instead.
-- Use `MaterialTheme.motionScheme` tokens (`androidx.compose.material3.MotionScheme`):
-    - **Spatial springs** (position, bounds, size, scale — allows subtle overshoot):
-        - `MaterialTheme.motionScheme.fastSpatialSpec()` — micro-interactions, button presses, icon toggles.
-        - `MaterialTheme.motionScheme.defaultSpatialSpec()` — cards expanding, sheet transitions, list item reordering.
-        - `MaterialTheme.motionScheme.slowSpatialSpec()` — full-screen or large container transitions.
-    - **Effects springs** (color, alpha, elevation — critically damped, `dampingRatio = Spring.DampingRatioNoBouncy`, zero overshoot):
-        - `MaterialTheme.motionScheme.fastEffectsSpec()` / `defaultEffectsSpec()` / `slowEffectsSpec()`.
-- If defining manual springs, stick to M3 damping/stiffness tiers (`Spring.DampingRatioLowBouncy` or `Spring.DampingRatioNoBouncy` with `Spring.StiffnessMediumLow` / `Spring.StiffnessMedium`).
-- Use `Modifier.animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())` for dynamic container expansion and `Modifier.animateItem()` inside lazy lists.
-- Trigger subtle tactile confirmation via `LocalHapticFeedback` (`HapticFeedbackType.TextHandleMove` on segmented/snap state changes, `HapticFeedbackType.LongPress` on drag-to-reorder or contextual menus).
+- **NEVER** use fixed-duration `tween` animations or arbitrary delays for spatial movement; prefer Material 3 motion schemes and spring physics (`MaterialTheme.motionScheme.fastSpatialSpec()`, `defaultSpatialSpec()`, `slowSpatialSpec()`).
+- Trigger subtle tactile confirmation via `LocalHapticFeedback`.
 
 ### F. NEVER HARDCODE SCREEN WIDTHS OR LOCK ORIENTATION
-- **NEVER hardcode screen width checks** (e.g., `LocalConfiguration.current.screenWidthDp > 600`) or lock screen orientation to portrait.
-- **Top-Level Navigation:** Use `NavigationSuiteScaffold` (`androidx.compose.material3.adaptive.navigationsuite`) so navigation automatically adapts between `NavigationBar` (Compact), `NavigationRail` (Medium), and `NavigationDrawer` / expanded rail (Expanded).
-- **Canonical Multi-Pane Layouts (`androidx.compose.material3.adaptive.layout`):**
-    - **Master-Detail flows:** Use `ListDetailPaneScaffold` (`rememberListDetailPaneScaffoldNavigator()`) so list and detail views stack on phones (Compact) and sit side-by-side on tablets/foldables (Medium/Expanded).
-    - **Primary + Context/Inspector flows:** Use `SupportingPaneScaffold` (`rememberSupportingPaneScaffoldNavigator()`).
-- **Window Size & Max Widths:**
-    - Read `currentWindowAdaptiveInfo().windowSizeClass` when adjusting grid column counts (`1` column on Compact, `2` on Medium, `3+` on Expanded) or horizontal screen margins (`16.dp` Compact vs `24.dp` Medium/Expanded).
-    - Constrain readable prose, forms, and single-column feeds to `Modifier.widthIn(max = 840.dp)` centered on Expanded screens (`>= 840.dp`) so lines do not stretch edge-to-edge on tablets.
-    - Constrain dialog/sheet content width to `560.dp` max on larger viewports.
-- **Edge-to-Edge:**
-    - Respect system bars by passing `Scaffold` `innerPadding` into root scrollable containers (`contentPadding = innerPadding`) or applying `WindowInsets.safeDrawing` / `WindowInsets.ime`.
+- **Top-Level Navigation:** Use `NavigationSuiteScaffold` to adapt between `NavigationBar`, `NavigationRail`, and `NavigationDrawer`.
+- **Canonical Multi-Pane Layouts:** Use `ListDetailPaneScaffold` and `SupportingPaneScaffold` for responsive layouts across phone and tablet viewports.
+- **Edge-to-Edge:** Respect system bars using `Scaffold` `innerPadding` and `WindowInsets.safeDrawing`.
 
-### G. NEVER PASS VIEWMODELS TO LEAF COMPOSABLES
-- **Stateless UI Components:** Reusable components accept state parameters and emit events via lambdas (`onValueChange`, `onClick`)—**NEVER** pass a `ViewModel` into leaf composables.
-- **Modifier Convention:** Every public reusable composable accepts `modifier: Modifier = Modifier` as its first optional parameter and applies it to its root layout node.
+### G. COMPOSE STABILITY, RECOMPOSITION SCOPING & STATELESS UI
+- **Isolate 1-Second Ticker Recompositions:** **NEVER** pass a 1-second updating countdown `Duration` or string directly into a top-level `Screen` composable if it triggers full-screen recomposition. Pass a state-reader lambda (`remainingProvider: () -> Duration`) or isolate the `StateFlow` collection inside the leaf countdown card composable so the parent `Scaffold` and prayer list never recompose on every tick.
+- **Compiler Stability:** Annotate all `UiState` classes and domain UI models (`PrayerItem`, `DailySchedule`) with `@Immutable` (or `@Stable`) and use immutable collections (`kotlinx.collections.immutable.ImmutableList`) so Compose skips unchanged list items.
+- **Stateless Leaf Components:** Reusable leaf components accept state parameters and emit events via lambdas (`onClick`, `onValueChange`). **NEVER** pass a `ViewModel` into leaf composables.
+- **Modifier Convention:** Every public reusable composable accepts `modifier: Modifier = Modifier` as its first optional parameter.
 - **Lifecycle-Aware State:** Collect `StateFlow` in screens using `collectAsStateWithLifecycle()`.
-- **List Performance:** Always provide stable, unique `key` and `contentType` parameters in `LazyColumn` / `LazyRow` `items(...)` blocks.
-- **Accessibility Semantics:** Specify explicit `Role` parameters (`Role.Button`, `Role.Checkbox`, `Role.Tab`, `Role.Switch`) on any custom `.clickable` or `.selectable` containers, and merge related label/value nodes with `Modifier.semantics(mergeDescendants = true) {}` so TalkBack announces cards cohesively.
-- **Text Overflow Safety:** Every single-line `Text` inside a `Row` or constrained container must specify `maxLines = 1` and `overflow = TextOverflow.Ellipsis` alongside `Modifier.weight(1f)` on the flexible text child so icons/badges **NEVER** get pushed off-screen.
-- **Previews:** Every screen and reusable component **must** include `@Preview` functions wrapped in `AppTheme`, covering **Light & Dark themes**, **Compact (phone) & Expanded (tablet) screen sizes**, **font scale (`fontScale = 1.5f`)**, and edge states (empty, loading, long text).
+- **Text Overflow Safety:** Every single-line `Text` inside a `Row` must specify `maxLines = 1` and `overflow = TextOverflow.Ellipsis` alongside `Modifier.weight(1f)`.
+- **Previews:** Every screen and component **must** include `@Preview` functions wrapped in `AppTheme`, covering Light/Dark themes, Compact/Expanded viewports, and font scales.
 
-### H. NEVER SNAP TEXT OR NUMERICAL STATE CHANGES (MANDATORY GRANULAR & SEPARATE DIGIT ANIMATIONS)
-- **NEVER snap dynamic text, dates, times, or countdown changes abruptly.** Every state-driven text change must animate smoothly using `AnimatedContent` with vertical sliding and fading transitions:
-    - `(fadeIn(...) + slideInVertically { height -> height / 3 }) togetherWith (fadeOut(...) + slideOutVertically { height -> -height / 3 })`.
+### H. RTL LAYOUTS, NUMERAL FORMATTING & DIRECTIONALITY
+- **Prevent Time/Countdown Mirroring in RTL:** Clocks (`04:32`) and countdown timers (`01:24:59`) MUST always read left-to-right (`HH:MM:SS`) even when the app locale is Arabic (`LayoutDirection.Rtl`). Wrap multi-digit timer and clock rows in `CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr)`.
+- **Consistent Numeral Glyphs:** Format all digital clocks, countdown digits, and numeric badges using explicit Western Arabic numerals (`Locale.US` / `Locale.ENGLISH` digit formatting) or user-selected numeral preference consistently so `AnimatedDigit` odometer bounds remain uniform across Arabic and English UI modes.
 
-- **MANDATORY SEPARATE DIGIT ANIMATION (Odometer / Flip Physics):**
-    - **NEVER animate an entire multi-digit number or time string as a single block** (e.g., sliding `"01:22:00"` as a whole unit).
-    - Deconstruct countdown timers, clocks, and multi-digit values into **independent single-digit nodes** (`H1`, `H0`, `:`, `M1`, `M0`, `:`, `S1`, `S0`) via an `AnimatedDigit(char = ...)` composable:
-        - **Ones of seconds (`S0`):** Animates on every single second tick ($9 \rightarrow 8 \rightarrow \dots \rightarrow 0$).
-        - **Tens of seconds (`S1`):** Animates **ONLY** on tens boundaries ($50 \rightarrow 49$, etc.); must stay completely static during intermediate seconds.
-        - **Minutes & Hours digits:** Animate **ONLY** when their respective place-value rolls over.
-        - **Separators (`:`, `,`):** Must remain strictly static outside `AnimatedContent`.
-    - **Tabular Figures (`tnum`):** Always apply `style.copy(fontFeatureSettings = "tnum")` to all animated digits to ensure identical character widths ($0$–$9$) and prevent horizontal text jittering during vertical transitions.
+### I. MANDATORY GRANULAR & SEPARATE DIGIT ANIMATIONS (Odometer & Flip Physics)
+- **NEVER snap dynamic text, dates, times, or countdown changes abruptly.** Use `AnimatedContent` with vertical sliding and fading transitions.
+- **MANDATORY SEPARATE DIGIT ANIMATION:**
+    - **NEVER animate an entire multi-digit number or time string as a single block.** Deconstruct timers, clocks, and values into independent single-digit nodes (`H1`, `H0`, `:`, `M1`, `M0`, `:`, `S1`, `S0`) via an `AnimatedDigit(char = ...)` composable.
+    - **Tens of seconds (`S1`):** Animates **ONLY** on tens boundaries; stays static during intermediate seconds.
+    - **Tabular Figures (`tnum`):** Always apply `style.copy(fontFeatureSettings = "tnum")` to all animated digits to ensure identical character widths and prevent jittering.
+- **MANDATORY GRANULAR DATE TRANSITIONS:** Decompose dates into granular components (`DayOfWeek`, `DayOfMonth`, `Month`, `Year`). Animate **ONLY** what changed (e.g., when moving day-to-day within the same month, month and year remain completely static).
+- **EXPAND/COLLAPSE ANIMATED VISIBILITY:** Hero countdown cards that apply to specific states must be wrapped in `AnimatedVisibility` with smooth expand/shrink transitions and cached exit state support.
+- **STATE-DRIVEN COLOR & PROGRESS ANIMATIONS:** Animate container colors, texts, and icon tints using `animateColorAsState` with spring physics instead of snapping instantly.
 
-- **MANDATORY GRANULAR DATE TRANSITIONS (Animate ONLY What Changed):**
-    - When navigating dates (e.g., day-by-day), **NEVER animate the full date string**.
-    - Decompose Gregorian and Hijri dates into granular components (`DayOfWeek`, `DayOfMonth`, `Month`, `Year`, `HijriDay`, `HijriMonth`, `HijriYear`):
-        - When moving from one day to the next within the same month, **ONLY** the day digits and day of week animate. Month and year must remain completely static.
-        - Month animates **ONLY** when crossing month boundaries; Year animates **ONLY** on New Year transitions.
-        - Respect locale-aware ordering (e.g., month-first for US English vs. day-first for Arabic and UK/European locales) with static punctuation.
-
-- **EXPAND/COLLAPSE ANIMATED VISIBILITY FOR CONDITIONAL HERO CARDS:**
-    - Hero sections or countdown cards that only apply to certain states (e.g., Next Prayer countdown only shown for *Today*) must be wrapped in `AnimatedVisibility(enter = expandVertically(...) + fadeIn(...), exit = shrinkVertically(...) + fadeOut(...))`.
-    - **Exit Cache Rule:** Always remember and cache the last non-null schedule/data state so that during the exit animation ($200$–$300\text{ ms}$) the card collapses smoothly without instantly vanishing or rendering an empty box.
-
-- **STATE-DRIVEN COLOR & PROGRESS ANIMATIONS:**
-    - When list items change status (`isNext`, `isCurrent`, `isNotificationEnabled`), **NEVER jump colors instantly**; animate container colors, content text, and icon tints using `animateColorAsState` with spring physics (`Spring.StiffnessMediumLow`).
-    - Animated progress bars (e.g., elapsed prayer duration) must transition smoothly via `animateFloatAsState`.
 ---
 
-## 4. How to Request New Features or Changes
-When asking for a new feature or modification:
-1. Follow all the architectural, domain (`adhan2`, datetime calculations, location rules), and Material 3 Expressive UI constraints listed above automatically.
-2. Ensure new ViewModels use injected Dispatchers and Use Cases.
-3. Keep UI components cleanly separated and localized via `strings.xml`.
-4. Maintain full compatibility with `adhan2`, `kotlinx-datetime`, and timezone-aware calculations.
+## 6. Code Generation Checklist for AI Agents
+Before creating or modifying any file, verify:
+1. Is this file placed in the correct `feature/<name>`, `core/<layer>`, or `widget/` subpackage with zero cross-feature imports?
+2. Are all user-facing texts extracted to `strings.xml`?
+3. Are time calculations executed purely on raw objects (`Instant`, `LocalTime`) with post-midnight and high-latitude edge cases handled?
+4. Are Adhan alerts scheduled via `AlarmManager.setExactAndAllowWhileIdle()` with boot/timezone receivers rather than `WorkManager`?
+5. Are 1-second countdown recompositions isolated from parent screens, and are `UiState` models annotated with `@Immutable`?
+6. Do clocks and countdown timers enforce `LayoutDirection.Ltr` and tabular figures (`tnum`) with separate digit animations?
