@@ -53,7 +53,6 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.PrayerItem
-import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -323,6 +322,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
                 PrayerGlanceCardHorizontal(
                     context = context,
                     activeLocale = activeLocale,
+                    scheduleDate = schedule.date,
                     prayer = prayer,
                     shapeResId = shapeResId,
                     nameFontSize = nameFontSize,
@@ -339,6 +339,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
     private fun PrayerGlanceCardHorizontal(
         context: Context,
         activeLocale: Locale,
+        scheduleDate: LocalDate,
         prayer: PrayerItem,
         shapeResId: Int,
         nameFontSize: TextUnit,
@@ -349,7 +350,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
     ) {
         val timeFormatter = DateTimeFormatter.ofPattern("h:mm", activeLocale)
             .withDecimalStyle(DecimalStyle.of(activeLocale))
-        val rawName = context.getString(getPrayerDisplayNameResId(prayer.type))
+        val rawName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
         val prayerName = if (prayer.isNext) {
             context.getString(R.string.widget_next_prayer_bullet, rawName)
         } else {
@@ -431,6 +432,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
                 PrayerGlanceRowVertical(
                     context = context,
                     activeLocale = activeLocale,
+                    scheduleDate = schedule.date,
                     prayer = prayer,
                     shapeResId = shapeResId,
                     fontSize = fontSize,
@@ -454,6 +456,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
     private fun PrayerGlanceRowVertical(
         context: Context,
         activeLocale: Locale,
+        scheduleDate: LocalDate,
         prayer: PrayerItem,
         shapeResId: Int,
         fontSize: TextUnit,
@@ -464,7 +467,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
     ) {
         val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a", activeLocale)
             .withDecimalStyle(DecimalStyle.of(activeLocale))
-        val rawName = context.getString(getPrayerDisplayNameResId(prayer.type))
+        val rawName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
         val prayerName = if (prayer.isNext) {
             context.getString(R.string.widget_next_prayer_bullet, rawName)
         } else {
@@ -524,17 +527,6 @@ class PrayerTimesWidget : GlanceAppWidget() {
         val config = Configuration(context.resources.configuration)
         config.setLocale(locale)
         return context.createConfigurationContext(config)
-    }
-
-    private fun getPrayerDisplayNameResId(type: PrayerType): Int {
-        return when (type) {
-            PrayerType.FAJR -> R.string.prayer_fajr
-            PrayerType.SUNRISE -> R.string.prayer_sunrise
-            PrayerType.DHUHR -> R.string.prayer_dhuhr
-            PrayerType.ASR -> R.string.prayer_asr
-            PrayerType.MAGHRIB -> R.string.prayer_maghrib
-            PrayerType.ISHA -> R.string.prayer_isha
-        }
     }
 
     companion object {

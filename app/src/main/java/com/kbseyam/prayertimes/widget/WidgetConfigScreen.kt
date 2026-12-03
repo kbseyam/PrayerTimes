@@ -95,7 +95,6 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
-import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -360,17 +359,6 @@ private val samplePreviewPrayers = listOf(
     PreviewPrayerItem(R.string.prayer_isha, LocalTime.of(19, 48)),
 )
 
-private fun getPreviewPrayerNameResId(type: PrayerType): Int {
-    return when (type) {
-        PrayerType.FAJR -> R.string.prayer_fajr
-        PrayerType.SUNRISE -> R.string.prayer_sunrise
-        PrayerType.DHUHR -> R.string.prayer_dhuhr
-        PrayerType.ASR -> R.string.prayer_asr
-        PrayerType.MAGHRIB -> R.string.prayer_maghrib
-        PrayerType.ISHA -> R.string.prayer_isha
-    }
-}
-
 @Composable
 private fun WidgetLivePreviewSection(
     selectedMode: WidgetThemeMode,
@@ -393,7 +381,7 @@ private fun WidgetLivePreviewSection(
     val previewPrayers = remember(schedule) {
         schedule?.prayers?.takeIf { it.isNotEmpty() }?.map { item ->
             PreviewPrayerItem(
-                nameResId = getPreviewPrayerNameResId(item.type),
+                nameResId = resolveWidgetPrayerNameResId(item.type, schedule.date),
                 time = item.localTime,
                 isNext = item.isNext,
             )

@@ -4,8 +4,11 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.model.PrayerType
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 import java.time.ZoneId
 
 class WidgetThemeStateTest {
@@ -108,5 +111,15 @@ class WidgetThemeStateTest {
     fun resolveLocationZoneId_parsesValidAndFallsBackOnInvalid() {
         assertEquals(ZoneId.of("Asia/Riyadh"), resolveLocationZoneId("Asia/Riyadh"))
         assertEquals(ZoneId.systemDefault(), resolveLocationZoneId("Invalid/Timezone"))
+    }
+
+    @Test
+    fun resolveWidgetPrayerNameResId_returnsJumuahForDhuhrOnFriday() {
+        val friday = LocalDate.of(2026, 12, 4)
+        val thursday = LocalDate.of(2026, 12, 3)
+
+        assertEquals(R.string.prayer_jumuah, resolveWidgetPrayerNameResId(PrayerType.DHUHR, friday))
+        assertEquals(R.string.prayer_dhuhr, resolveWidgetPrayerNameResId(PrayerType.DHUHR, thursday))
+        assertEquals(R.string.prayer_fajr, resolveWidgetPrayerNameResId(PrayerType.FAJR, friday))
     }
 }

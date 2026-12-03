@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.color.ColorProviders
 import androidx.glance.material3.ColorProviders
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.model.PrayerType
+import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
@@ -83,4 +86,12 @@ internal fun getActiveWidgetLocale(context: Context): Locale {
 internal fun resolveLocationZoneId(timeZoneId: String): ZoneId {
     return runCatching { ZoneId.of(timeZoneId) }
         .getOrDefault(ZoneId.systemDefault())
+}
+
+internal fun resolveWidgetPrayerNameResId(type: PrayerType, date: LocalDate): Int {
+    return if ((type == PrayerType.DHUHR) && (date.dayOfWeek == DayOfWeek.FRIDAY)) {
+        R.string.prayer_jumuah
+    } else {
+        type.nameResId
+    }
 }
