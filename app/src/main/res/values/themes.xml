@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.PrayerTimes" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.PrayerTimes" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+    </style>
+
+    <!-- Simple Splash Screen Theme using app launcher icon -->
+    <style name="Theme.PrayerTimes.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">?android:attr/colorBackground</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.PrayerTimes</item>
+    </style>
 </resources>

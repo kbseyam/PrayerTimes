@@ -25,9 +25,28 @@
     <string name="calc_method_turkey">Diyanet İşleri Başkanlığı, Turkey</string>
     <string name="calc_method_other">Custom / Other</string>
 
+    <!-- Method Descriptions -->
+    <string name="calc_method_mwl_desc">Fajr angle 18°, Isha angle 17° (Europe, Far East, parts of US)</string>
+    <string name="calc_method_egyptian_desc">Fajr angle 19.5°, Isha angle 17.5° (Egypt, Africa, Syria, Lebanon)</string>
+    <string name="calc_method_karachi_desc">Fajr angle 18°, Isha angle 18° (Pakistan, India, Bangladesh)</string>
+    <string name="calc_method_umm_al_qura_desc">Fajr angle 18.5°, Isha 90 min after Maghrib (Saudi Arabia)</string>
+    <string name="calc_method_dubai_desc">Fajr angle 18.2°, Isha angle 18.2° (UAE, Dubai)</string>
+    <string name="calc_method_moonsighting_desc">Standard formula by Moonsighting Committee worldwide</string>
+    <string name="calc_method_isna_desc">Fajr angle 15°, Isha angle 15° (North America - US &amp; Canada)</string>
+    <string name="calc_method_kuwait_desc">Fajr angle 18°, Isha angle 17.5° (Kuwait)</string>
+    <string name="calc_method_qatar_desc">Fajr angle 18°, Isha 90 min after Maghrib (Qatar)</string>
+    <string name="calc_method_singapore_desc">Fajr angle 20°, Isha angle 18° (Singapore, MUIS)</string>
+    <string name="calc_method_tehran_desc">Fajr angle 17.7°, Isha angle 14° (Institute of Geophysics, Tehran)</string>
+    <string name="calc_method_turkey_desc">Fajr angle 18°, Isha angle 17° (Diyanet, Turkey)</string>
+    <string name="calc_method_other_desc">Custom calculation parameters</string>
+
     <!-- Juristic Schools -->
     <string name="juristic_shafi">Shafi, Maliki, Hanbali (Standard)</string>
     <string name="juristic_hanafi">Hanafi</string>
+
+    <!-- Juristic Descriptions -->
+    <string name="juristic_shafi_desc">Shadow length = object length (Shafi, Maliki, Hanbali)</string>
+    <string name="juristic_hanafi_desc">Shadow length = twice object length (Hanafi)</string>
 
     <!-- High Latitude Rules -->
     <string name="high_latitude_middle_night">Middle of the Night</string>
@@ -44,6 +63,14 @@
     <string name="location_error_failed">Failed to get location</string>
     <string name="location_error_geocoder_failed">Could not determine city name from coordinates.</string>
 
+    <!-- Location Permission Dialogs -->
+    <string name="location_permission_dialog_title">Location Access Required</string>
+    <string name="location_permission_dialog_desc">Prayer Times needs access to your device location to calculate accurate prayer times based on your current coordinates.</string>
+    <string name="location_permission_settings_desc">Location permission was denied. Please grant location permission in app settings to enable automatic prayer times for your location.</string>
+    <string name="location_permission_btn_grant">Grant Permission</string>
+    <string name="location_permission_btn_settings">Open Settings</string>
+    <string name="location_permission_btn_cancel">Not Now</string>
+
     <!-- Unknown / Fallback Locations -->
     <string name="unknown_city">Unknown City</string>
     <string name="unknown_country">Unknown Country</string>
@@ -57,13 +84,123 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
 
+    <!-- Navigation -->
+    <string name="nav_prayer_times">Prayer Times</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_prayer_times_desc">Navigate to Prayer Times</string>
+    <string name="nav_settings_desc">Navigate to Settings</string>
+
     <!-- UI Labels & Messages -->
     <string name="next_prayer">Next Prayer</string>
+    <string name="next_time">Next Time</string>
+    <string name="current_prayer">Current</string>
+    <string name="nav_previous_day">Previous Day</string>
+    <string name="nav_next_day">Next Day</string>
+    <string name="nav_today">Today</string>
+    <string name="progress_bar_desc">Time elapsed until next prayer</string>
     <string name="time_remaining">Time Remaining</string>
     <string name="refresh_location">Refresh Location</string>
     <string name="location_fetching">Fetching location…</string>
     <string name="notification_enabled">Notification enabled</string>
     <string name="notification_disabled">Notification disabled</string>
     <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
     <string name="time_remaining_format">%1$02d:%2$02d:%3$02d</string>
+    <string name="time_remaining_zero">00:00:00</string>
+    <string name="time_unit_format">%1$02d</string>
+    <string name="time_separator">:</string>
+    <string name="date_separator_comma">, </string>
+    <string name="date_separator_space">&#160;</string>
+    <string name="hijri_suffix">AH</string>
+    <string name="number_format">%1$d</string>
+    <string name="location_city_country_format">%1$s, %2$s</string>
+    <string name="location_icon_desc">Current Location</string>
+    <string name="time_icon_desc">Remaining time</string>
+    <string name="auto_configure_icon_desc">Preset optimization</string>
+    <string name="selected_icon_desc">Selected</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_icon_desc">Settings</string>
+    <string name="settings_section_calculation">Calculation &amp; Juristic</string>
+    <string name="settings_calc_method_label">Calculation Method</string>
+    <string name="settings_calc_method_desc">Formula used for Fajr and Isha angle calculations</string>
+    <string name="settings_madhab_label">Juristic School (Madhab)</string>
+    <string name="settings_madhab_desc">Shadow factor used to calculate Asr prayer time</string>
+    <string name="settings_high_latitude_label">High Latitude Adjustment</string>
+    <string name="settings_high_latitude_desc">Calculation rule for extreme northern or southern locations</string>
+
+    <!-- Hijri Settings -->
+    <string name="settings_section_hijri">Hijri Calendar</string>
+    <string name="settings_hijri_offset_label">Hijri Date Offset</string>
+    <string name="settings_hijri_offset_desc">Manually adjust Hijri date by -2 to +2 days for moon sighting alignment</string>
+    <string name="settings_hijri_offset_days_zero">%1$d Days (Exact)</string>
+    <string name="settings_hijri_offset_days_plus">+%1$d Day (Ahead)</string>
+    <string name="settings_hijri_offset_days_minus">%1$d Day (Behind)</string>
+    <string name="settings_hijri_offset_short_zero">%1$d</string>
+    <string name="settings_hijri_offset_short_plus">+%1$d</string>
+    <string name="settings_hijri_offset_short_minus">%1$d</string>
+
+    <!-- Location Settings -->
+    <string name="settings_section_location">Location</string>
+    <string name="settings_location_mode_label">Location Mode</string>
+    <string name="settings_location_mode_desc">Switch between automatic GPS location and fixed custom location</string>
+    <string name="settings_location_mode_gps">Automatic GPS</string>
+    <string name="settings_location_mode_custom">Custom Location</string>
+    <string name="settings_current_location">Current Location: %1$s, %2$s</string>
+
+    <!-- Auto-configuration -->
+    <string name="settings_auto_configure_title">Auto-Configure Method &amp; Madhab</string>
+    <string name="settings_auto_configure_desc">Automatically set calculation method and juristic school based on country: %1$s</string>
+    <string name="settings_auto_configure_button">Apply Presets for %1$s</string>
+    <string name="settings_auto_configured_msg">Successfully applied calculation presets for %1$s</string>
+    <string name="settings_preset_matched">Preset active for %1$s</string>
+
+    <!-- Appearance Settings -->
+    <string name="settings_section_appearance">Appearance &amp; Format</string>
+    <string name="settings_theme_label">App Theme</string>
+    <string name="settings_theme_desc">Choose between Light, Dark, or System theme</string>
+    <string name="settings_back">Back</string>
+
+    <!-- Alarms & Notifications Settings -->
+    <string name="settings_alarms_title">Prayer Alarms &amp; Notifications</string>
+    <string name="settings_alarms_desc">Configure Azan alerts and notification reminders for each prayer</string>
+    <string name="alarm_settings_title">Alarms &amp; Notifications</string>
+    <string name="alarm_settings_master_title">All Prayer Reminders</string>
+    <string name="alarm_settings_master_desc">Enable or silence all prayer notifications and alerts</string>
+    <string name="alarm_settings_prayers_section">Individual Alerts</string>
+    <string name="alarm_settings_back">Back to Settings</string>
+    <string name="alarm_settings_enabled">Reminder active</string>
+    <string name="alarm_settings_disabled">Reminder muted</string>
+    <string name="alarm_settings_reminder_prefix">Reminder</string>
+    <string name="alarm_settings_status_active">active</string>
+    <string name="alarm_settings_status_muted">muted</string>
+
+    <!-- Notification Channel & Messages -->
+    <string name="prayer_notification_channel_name">Prayer Times &amp; Adhan</string>
+    <string name="prayer_notification_channel_desc">Notifications and Adhan alerts for daily prayer times</string>
+    <string name="prayer_notification_title">Time for %1$s Prayer</string>
+    <string name="prayer_notification_text">It is time for %1$s in %2$s</string>
+    <string name="sunrise_notification_title">Sunrise Time</string>
+    <string name="sunrise_notification_text">It is now sunrise in %1$s</string>
+
+    <!-- Exact Alarm Permission Prompt -->
+    <string name="exact_alarm_permission_title">Exact Alarm Permission Required</string>
+    <string name="exact_alarm_permission_desc">To ensure Adhan alerts trigger precisely on time without system delay, please enable exact alarms in system settings.</string>
+    <string name="exact_alarm_permission_button">Enable in Settings</string>
+    <string name="exact_alarm_permission_dismiss">Later</string>
+
+    <!-- Battery Optimization Prompt -->
+    <string name="battery_optimization_title">Disable Battery Optimization</string>
+    <string name="battery_optimization_desc">To prevent your device from delaying or skipping Adhan notifications in deep sleep, set battery usage to Unrestricted.</string>
+    <string name="battery_optimization_button">Disable in Settings</string>
+
+    <!-- Widget -->
+    <string name="widget_prayer_times_title">Prayer Times</string>
+    <string name="widget_prayer_times_vertical_title">Prayer Times (Vertical)</string>
+    <string name="widget_prayer_times_horizontal_title">Prayer Times (Horizontal)</string>
+    <string name="widget_next_prayer_prefix">Next: %1$s at %2$s</string>
+    <string name="widget_tap_to_open">Tap to open app</string>
+    <string name="widget_location_loading">Loading location…</string>
+    <string name="widget_size_too_small">Widget size too small</string>
 </resources>
