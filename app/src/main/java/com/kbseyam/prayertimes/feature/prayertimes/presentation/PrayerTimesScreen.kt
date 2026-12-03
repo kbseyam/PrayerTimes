@@ -1,64 +1,70 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
-import androidx.compose.foundation.layout.Arrangement
+import android.Manifest
+import android.app.Activity
+import android.content.res.Configuration
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kbseyam.prayertimes.R
+import androidx.window.core.layout.WindowSizeClass
+import com.kbseyam.prayertimes.core.location.hasLocationPermission
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
-import java.time.DayOfWeek
+import com.kbseyam.prayertimes.core.ui.components.LocationPermissionDialog
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.LocationHeaderCard
+import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.NextDayFajrCard
+import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.NextPrayerHeroCard
+import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.PrayerCardItem
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun PrayerTimesRoute(
@@ -67,6 +73,15 @@ fun PrayerTimesRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+
+    val currentLocale = remember(configuration) {
+        configuration.locales[0]
+    }
+
+    LaunchedEffect(currentLocale) {
+        viewModel.onLanguageChanged(currentLocale)
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -85,8 +100,11 @@ fun PrayerTimesRoute(
     PrayerTimesScreen(
         uiState = uiState,
         onRefreshLocation = viewModel::onRefreshLocation,
-        onToggleNotification = viewModel::onTogglePrayerNotification,
         onClearError = viewModel::clearErrorMessage,
+        onPreviousDay = viewModel::onPreviousDay,
+        onNextDay = viewModel::onNextDay,
+        onToday = viewModel::onToday,
+        countdownRemaining = viewModel.countdownRemaining,
         modifier = modifier,
     )
 }
@@ -95,9 +113,12 @@ fun PrayerTimesRoute(
 fun PrayerTimesScreen(
     uiState: PrayerTimesUiState,
     onRefreshLocation: () -> Unit,
-    onToggleNotification: (PrayerType) -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
+    onPreviousDay: () -> Unit = {},
+    onNextDay: () -> Unit = {},
+    onToday: () -> Unit = {},
+    countdownRemaining: StateFlow<Duration> = MutableStateFlow(Duration.ZERO),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -108,6 +129,74 @@ fun PrayerTimesScreen(
         }
     }
 
+    val context = LocalContext.current
+    val activity = context as? Activity
+    var showPermissionDialog by remember { mutableStateOf(false) }
+    var isPermanentlyDenied by remember { mutableStateOf(false) }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permissions ->
+        val granted = (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
+                (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
+        if (granted) {
+            onRefreshLocation()
+        } else {
+            val shouldShowRationale = activity?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
+                        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
+            } ?: false
+            isPermanentlyDenied = !shouldShowRationale
+            showPermissionDialog = true
+        }
+    }
+
+    val handleRefreshLocationClick: () -> Unit = {
+        if (hasLocationPermission(context)) {
+            onRefreshLocation()
+        } else {
+            val shouldShowRationale = activity?.let {
+                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
+                        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
+            } ?: false
+
+            if (shouldShowRationale) {
+                isPermanentlyDenied = false
+                showPermissionDialog = true
+            } else {
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
+            }
+        }
+    }
+
+    if (showPermissionDialog) {
+        LocationPermissionDialog(
+            isPermanentlyDenied = isPermanentlyDenied,
+            onConfirm = {
+                showPermissionDialog = false
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
+            },
+            onDismiss = {
+                showPermissionDialog = false
+            },
+        )
+    }
+
+    val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -116,39 +205,90 @@ fun PrayerTimesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
             val schedule = uiState.schedule
             if (schedule != null) {
+                var cachedNextDayFajr by remember { mutableStateOf(schedule.nextDayFajr) }
+                schedule.nextDayFajr?.let { cachedNextDayFajr = it }
+
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 840.dp),
+                    contentPadding = PaddingValues(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        top = 16.dp,
+                        bottom = 96.dp,
+                    ),
                 ) {
-                    item {
+                    item(key = "header_location") {
                         LocationHeaderCard(
                             schedule = schedule,
                             isLoadingLocation = uiState.isLoadingLocation,
-                            onRefreshLocation = onRefreshLocation,
+                            onRefreshLocation = handleRefreshLocationClick,
+                            onPreviousDay = onPreviousDay,
+                            onNextDay = onNextDay,
+                            onToday = onToday,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
-                    item {
-                        NextPrayerHeroCard(
-                            schedule = schedule,
-                            use24HourFormat = uiState.use24HourFormat,
-                        )
+                    item(key = "hero_next_prayer") {
+                        AnimatedVisibility(
+                            visible = schedule.nextPrayer != null,
+                            enter = slideInVertically { -it / 3 } + fadeIn(),
+                            exit = slideOutVertically { -it / 3 } + fadeOut() + shrinkVertically(),
+                        ) {
+                            Column {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                NextPrayerHeroCard(
+                                    schedule = schedule,
+                                    use24HourFormat = use24HourFormat,
+                                    countdownRemaining = countdownRemaining,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+
+                    item(key = "prayer_list_header_spacer") {
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
 
                     items(
                         items = schedule.prayers,
-                        key = { (type) -> type.name },
-                    ) { prayerItem ->
+                        key = { it.type.name },
+                        contentType = { "prayer_card" },
+                    ) { item ->
                         PrayerCardItem(
-                            prayerItem = prayerItem,
+                            prayerItem = item,
                             date = schedule.date,
-                            use24HourFormat = uiState.use24HourFormat,
-                            onToggleNotification = { onToggleNotification(prayerItem.type) },
+                            use24HourFormat = use24HourFormat,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
                         )
+                    }
+
+                    item(key = "next_day_fajr", contentType = "next_day_fajr_card") {
+                        AnimatedVisibility(
+                            visible = schedule.nextDayFajr != null,
+                            enter = slideInVertically { it / 3 } + fadeIn() + expandVertically(),
+                            exit = slideOutVertically { it / 3 } + fadeOut() + shrinkVertically(),
+                        ) {
+                            val nextDayFajr = schedule.nextDayFajr ?: cachedNextDayFajr
+                            if (nextDayFajr != null) {
+                                NextDayFajrCard(
+                                    fajrItem = nextDayFajr,
+                                    use24HourFormat = use24HourFormat,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -156,239 +296,8 @@ fun PrayerTimesScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LocationHeaderCard(
-    schedule: DailyPrayerSchedule,
-    isLoadingLocation: Boolean,
-    onRefreshLocation: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${schedule.locationData.cityName}, ${schedule.locationData.countryName}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                val formattedGregorianDate = remember(schedule.date) {
-                    val formatter = DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", Locale.getDefault())
-                    schedule.date.format(formatter)
-                }
-                Text(
-                    text = formattedGregorianDate,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = schedule.hijriDateFormatted,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
-            IconButton(
-                onClick = onRefreshLocation,
-                enabled = !isLoadingLocation,
-            ) {
-                if (isLoadingLocation) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = stringResource(R.string.refresh_location),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NextPrayerHeroCard(
-    schedule: DailyPrayerSchedule,
-    use24HourFormat: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val nextPrayerItem = schedule.nextPrayer ?: return
-    val prayerNameResId = getPrayerDisplayNameResId(nextPrayerItem.type, schedule.date)
-    val formattedNextTime = remember(nextPrayerItem.localTime, use24HourFormat) {
-        formatLocalTime(nextPrayerItem.localTime, use24HourFormat)
-    }
-
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.next_prayer),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(prayerNameResId),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = formattedNextTime,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = formatDuration(schedule.timeRemainingToNext),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 24.sp,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PrayerCardItem(
-    prayerItem: PrayerItem,
-    date: LocalDate,
-    use24HourFormat: Boolean,
-    onToggleNotification: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isHighlighted = prayerItem.isNext || prayerItem.isCurrent
-    val containerColor = if (isHighlighted) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-
-    val contentColor = if (isHighlighted) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    val nameResId = getPrayerDisplayNameResId(prayerItem.type, date)
-    val formattedTime = remember(prayerItem.localTime, use24HourFormat) {
-        formatLocalTime(prayerItem.localTime, use24HourFormat)
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Text(
-                    text = stringResource(nameResId),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.SemiBold,
-                )
-                if (prayerItem.isNext) {
-                    Text(
-                        text = stringResource(R.string.next_prayer),
-                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = formattedTime,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.End,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-
-                IconButton(onClick = onToggleNotification) {
-                    val icon = if (prayerItem.isNotificationEnabled) {
-                        Icons.Default.Notifications
-                    } else {
-                        Icons.Default.NotificationsOff
-                    }
-                    val description = if (prayerItem.isNotificationEnabled) {
-                        stringResource(R.string.notification_enabled)
-                    } else {
-                        stringResource(R.string.notification_disabled)
-                    }
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = description,
-                        tint = if (prayerItem.isNotificationEnabled) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        },
                     )
                 }
             }
@@ -396,25 +305,95 @@ private fun PrayerCardItem(
     }
 }
 
-private fun getPrayerDisplayNameResId(type: PrayerType, date: LocalDate): Int {
-    return if ((type == PrayerType.DHUHR) && (date.dayOfWeek == DayOfWeek.FRIDAY)) {
-        R.string.prayer_jumuah
-    } else {
-        type.nameResId
+private val sampleSchedule = DailyPrayerSchedule(
+    date = LocalDate.now(),
+    hijrahDate = null,
+    hijriDateFormatted = "14 Ramadan 1447 AH",
+    locationData = LocationData(
+        latitude = 21.4225,
+        longitude = 39.8262,
+        cityName = "Makkah",
+        countryName = "Saudi Arabia",
+        timeZoneId = "Asia/Riyadh",
+    ),
+    prayers = listOf(
+        PrayerItem(type = PrayerType.FAJR, instant = Instant.now(), localTime = LocalTime.of(5, 0), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.SUNRISE, instant = Instant.now(), localTime = LocalTime.of(6, 20), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.DHUHR, instant = Instant.now(), localTime = LocalTime.of(12, 15), isCurrent = true, isNext = false),
+        PrayerItem(type = PrayerType.ASR, instant = Instant.now(), localTime = LocalTime.of(15, 30), isCurrent = false, isNext = true),
+        PrayerItem(type = PrayerType.MAGHRIB, instant = Instant.now(), localTime = LocalTime.of(18, 10), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.ISHA, instant = Instant.now(), localTime = LocalTime.of(19, 40), isCurrent = false, isNext = false),
+    ),
+    currentPrayer = PrayerItem(type = PrayerType.DHUHR, instant = Instant.now(), localTime = LocalTime.of(12, 15), isCurrent = true, isNext = false),
+    nextPrayer = PrayerItem(type = PrayerType.ASR, instant = Instant.now(), localTime = LocalTime.of(15, 30), isCurrent = false, isNext = true),
+    timeRemainingToNext = Duration.ofMinutes(45),
+    nextDayFajr = PrayerItem(type = PrayerType.FAJR, instant = Instant.now(), localTime = LocalTime.of(5, 1), isCurrent = false, isNext = false),
+)
+
+@Preview(name = "Light Theme - Phone", showBackground = true)
+@Composable
+private fun PrayerTimesScreenPreviewLight() {
+    PrayerTimesTheme(darkTheme = false) {
+        PrayerTimesScreen(
+            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
     }
 }
 
-private fun formatLocalTime(localTime: LocalTime, use24HourFormat: Boolean): String {
-    val pattern = if (use24HourFormat) "HH:mm" else "hh:mm a"
-    val formatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
-    return localTime.format(formatter)
+@Preview(name = "Dark Theme - Phone", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun PrayerTimesScreenPreviewDark() {
+    PrayerTimesTheme(darkTheme = true) {
+        PrayerTimesScreen(
+            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
 }
 
-private fun formatDuration(duration: Duration?): String {
-    if ((duration == null) || duration.isNegative) return "00:00:00"
-    val seconds = duration.seconds
-    val hours = seconds / 3600
-    val minutes = (seconds % 3600) / 60
-    val secs = seconds % 60
-    return String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, secs)
+@Preview(name = "Tablet - Expanded Width", showBackground = true, device = "spec:width=1280dp,height=800dp")
+@Composable
+private fun PrayerTimesScreenPreviewTablet() {
+    PrayerTimesTheme {
+        PrayerTimesScreen(
+            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
+@Composable
+private fun PrayerTimesScreenPreviewFontScaled() {
+    PrayerTimesTheme {
+        PrayerTimesScreen(
+            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Other Day - No Hero Countdown", showBackground = true)
+@Composable
+private fun PrayerTimesScreenPreviewOtherDay() {
+    PrayerTimesTheme {
+        PrayerTimesScreen(
+            uiState = PrayerTimesUiState(
+                schedule = sampleSchedule.copy(
+                    date = LocalDate.now().plusDays(1),
+                    nextPrayer = null,
+                    currentPrayer = null,
+                    timeRemainingToNext = null,
+                    nextDayFajr = null,
+                ),
+            ),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
 }
