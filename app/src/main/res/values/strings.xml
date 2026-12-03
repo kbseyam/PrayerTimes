@@ -81,6 +81,7 @@
 
     <!-- Themes -->
     <string name="theme_system">System Default</string>
+    <string name="theme_system_short">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
 

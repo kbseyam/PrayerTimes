@@ -1,27 +1,63 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.components
 
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 @Composable
 fun ThemeSelectionCard(
@@ -33,7 +69,7 @@ fun ThemeSelectionCard(
     val haptic = LocalHapticFeedback.current
 
     Card(
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -41,43 +77,331 @@ fun ThemeSelectionCard(
         ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.settings_theme_label),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.settings_theme_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    text = stringResource(R.string.settings_theme_label),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.settings_theme_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
 
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth(),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                themes.forEachIndexed { index, theme ->
-                    val isSelected = theme == selectedTheme
-
-                    SegmentedButton(
-                        selected = isSelected,
-                        onClick = {
+                themes.forEach { theme ->
+                    ThemeOptionCard(
+                        theme = theme,
+                        isSelected = theme == selectedTheme,
+                        onSelect = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelectTheme(theme)
                         },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = themes.size),
-                    ) {
-                        Text(
-                            text = stringResource(theme.displayNameResId),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
-                    }
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ThemeOptionCard(
+    theme: DarkThemeConfig,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val fullName = stringResource(theme.displayNameResId)
+    val shortName = stringResource(theme.shortNameResId)
+
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "ThemeOptionContainerColor",
+    )
+
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "ThemeOptionContentColor",
+    )
+
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "ThemeOptionBorderColor",
+    )
+
+    Surface(
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .selectable(
+                selected = isSelected,
+                onClick = onSelect,
+                role = Role.RadioButton,
+            )
+            .semantics {
+                contentDescription = fullName
+            },
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(width = 2.dp, color = borderColor),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ThemeMiniPreview(
+                theme = theme,
+                isSelected = isSelected,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = shortName,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics {},
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeMiniPreview(
+    theme: DarkThemeConfig,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val themeIcon = when (theme) {
+        DarkThemeConfig.SYSTEM -> Icons.Default.BrightnessAuto
+        DarkThemeConfig.LIGHT -> Icons.Default.LightMode
+        DarkThemeConfig.DARK -> Icons.Default.DarkMode
+    }
+
+    Box(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.small),
+    ) {
+        when (theme) {
+            DarkThemeConfig.LIGHT -> {
+                MiniScreenMockup(
+                    darkTheme = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            DarkThemeConfig.DARK -> {
+                MiniScreenMockup(
+                    darkTheme = true,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            DarkThemeConfig.SYSTEM -> {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    MiniScreenMockup(
+                        darkTheme = false,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                    MiniScreenMockup(
+                        darkTheme = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+        }
+
+        ThemeModeBadge(
+            icon = themeIcon,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(4.dp),
+        )
+
+        AnimatedVisibility(
+            visible = isSelected,
+            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                scaleOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(4.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(16.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniScreenMockup(
+    darkTheme: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    PrayerTimesTheme(darkTheme = darkTheme) {
+        Column(
+            modifier = modifier
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(12.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(2.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeModeBadge(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.size(24.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Light - System Selected", showBackground = true, widthDp = 360)
+@Composable
+private fun ThemeSelectionCardPreviewLight() {
+    PrayerTimesTheme(darkTheme = false) {
+        ThemeSelectionCard(
+            selectedTheme = DarkThemeConfig.SYSTEM,
+            onSelectTheme = {},
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
+
+@Preview(
+    name = "Dark - Dark Selected",
+    showBackground = true,
+    widthDp = 360,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun ThemeSelectionCardPreviewDark() {
+    PrayerTimesTheme(darkTheme = true) {
+        ThemeSelectionCard(
+            selectedTheme = DarkThemeConfig.DARK,
+            onSelectTheme = {},
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
+
+@Preview(
+    name = "Arabic RTL - Font Scale 1.5x",
+    showBackground = true,
+    widthDp = 360,
+    locale = "ar",
+    fontScale = 1.5f,
+)
+@Composable
+private fun ThemeSelectionCardPreviewArabicLargeFont() {
+    PrayerTimesTheme(darkTheme = false) {
+        ThemeSelectionCard(
+            selectedTheme = DarkThemeConfig.LIGHT,
+            onSelectTheme = {},
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }

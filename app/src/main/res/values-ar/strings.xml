@@ -81,6 +81,7 @@
 
     <!-- Themes -->
     <string name="theme_system">تلقائي حسب النظام</string>
+    <string name="theme_system_short">النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
 
