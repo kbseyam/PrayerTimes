@@ -68,7 +68,6 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun updateDarkTheme(darkThemeConfig: DarkThemeConfig) = withContext(ioDispatcher) {
         dataStoreManager.updateDarkTheme(darkThemeConfig)
-        refreshWidget()
     }
 
     override suspend fun updatePreset(
