@@ -1,0 +1,113 @@
+package com.kbseyam.prayertimes.navigation
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
+import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsRoute
+
+@Composable
+fun PrayerTimesNavHost(
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+    resetToPrayerTimesTrigger: Int = 0,
+) {
+    var selectedDestination by rememberSaveable { mutableStateOf(TopLevelDestination.PRAYER_TIMES) }
+
+    LaunchedEffect(resetToPrayerTimesTrigger) {
+        if (resetToPrayerTimesTrigger > 0) {
+            navController.popBackStack(MainDestination, inclusive = false)
+            selectedDestination = TopLevelDestination.PRAYER_TIMES
+        }
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = MainDestination,
+        modifier = modifier.fillMaxSize(),
+    ) {
+        composable<MainDestination> {
+            MainScreen(
+                selectedDestination = selectedDestination,
+                onDestinationSelected = { selectedDestination = it },
+                onNavigateToAlarmSettings = {
+                    navController.navigate(AlarmSettingsDestination) {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable<AlarmSettingsDestination> {
+            AlarmSettingsRoute(
+                viewModel = hiltViewModel(),
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+fun MainScreen(
+    selectedDestination: TopLevelDestination,
+    onDestinationSelected: (TopLevelDestination) -> Unit,
+    onNavigateToAlarmSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    NavigationSuiteScaffold(
+        navigationSuiteItems = {
+            TopLevelDestination.entries.forEach { destination ->
+                val isSelected = selectedDestination == destination
+                item(
+                    selected = isSelected,
+                    onClick = { onDestinationSelected(destination) },
+                    icon = {
+                        Icon(
+                            imageVector = if (isSelected) destination.selectedIcon else destination.icon,
+                            contentDescription = stringResource(destination.contentDescriptionId),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(destination.titleTextId),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
+            }
+        },
+        modifier = modifier.fillMaxSize(),
+    ) {
+        when (selectedDestination) {
+            TopLevelDestination.PRAYER_TIMES -> {
+                PrayerTimesRoute(
+                    viewModel = hiltViewModel(),
+                )
+            }
+            TopLevelDestination.SETTINGS -> {
+                SettingsRoute(
+                    viewModel = hiltViewModel(),
+                    onNavigateToAlarmSettings = onNavigateToAlarmSettings,
+                )
+            }
+        }
+    }
+}

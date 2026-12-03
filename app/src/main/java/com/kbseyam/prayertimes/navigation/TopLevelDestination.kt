@@ -1,0 +1,30 @@
+package com.kbseyam.prayertimes.navigation
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.kbseyam.prayertimes.R
+
+enum class TopLevelDestination(
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    @StringRes val titleTextId: Int,
+    @StringRes val contentDescriptionId: Int,
+) {
+    PRAYER_TIMES(
+        icon = Icons.Rounded.Schedule,
+        selectedIcon = Icons.Filled.Schedule,
+        titleTextId = R.string.nav_prayer_times,
+        contentDescriptionId = R.string.nav_prayer_times_desc,
+    ),
+    SETTINGS(
+        icon = Icons.Rounded.Settings,
+        selectedIcon = Icons.Filled.Settings,
+        titleTextId = R.string.nav_settings,
+        contentDescriptionId = R.string.nav_settings_desc,
+    ),
+}
