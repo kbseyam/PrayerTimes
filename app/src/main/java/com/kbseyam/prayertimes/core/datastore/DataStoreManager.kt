@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.core.datastore
 
+import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -17,6 +18,7 @@ import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.UserPreferences
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -26,8 +28,12 @@ import javax.inject.Singleton
 
 @Singleton
 class DataStoreManager @Inject constructor(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    @ApplicationContext private val context: Context,
 ) {
+    private val cachePrefs by lazy {
+        context.getSharedPreferences("user_preferences_cache", Context.MODE_PRIVATE)
+    }
     private object PreferencesKeys {
         val LATITUDE = doublePreferencesKey("latitude")
         val LONGITUDE = doublePreferencesKey("longitude")
@@ -48,7 +54,6 @@ class DataStoreManager @Inject constructor(
         val MAGHRIB_ADJUSTMENT = intPreferencesKey("maghrib_adjustment")
         val ISHA_ADJUSTMENT = intPreferencesKey("isha_adjustment")
 
-        val USE_24_HOUR_FORMAT = booleanPreferencesKey("use_24_hour_format")
         val IS_NOTIFICATION_ENABLED = booleanPreferencesKey("is_notification_enabled")
         val DISABLED_PRAYER_NOTIFICATIONS = stringSetPreferencesKey("disabled_prayer_notifications")
         val DARK_THEME_CONFIG = stringPreferencesKey("dark_theme_config")
@@ -105,15 +110,106 @@ class DataStoreManager @Inject constructor(
                 runCatching { DarkThemeConfig.valueOf(name) }.getOrNull()
             } ?: DarkThemeConfig.SYSTEM
 
-            UserPreferences(
+            val userPrefs = UserPreferences(
                 locationData = locationData,
                 calculationConfig = config,
-                use24HourFormat = preferences[PreferencesKeys.USE_24_HOUR_FORMAT] ?: false,
                 isNotificationEnabled = preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] ?: true,
                 disabledPrayerNotifications = disabledPrayers,
                 darkThemeConfig = darkThemeConfig
             )
+            cacheUserPreferences(userPrefs)
+            userPrefs
         }
+
+    private fun cacheUserPreferences(preferences: UserPreferences) {
+        cachePrefs.edit().apply {
+            putFloat("latitude", preferences.locationData.latitude.toFloat())
+            putFloat("longitude", preferences.locationData.longitude.toFloat())
+            putString("city_name", preferences.locationData.cityName)
+            putString("country_name", preferences.locationData.countryName)
+            putString("timezone_id", preferences.locationData.timeZoneId)
+            putBoolean("is_custom_location", preferences.locationData.isCustomLocation)
+
+            putString("calculation_method", preferences.calculationConfig.method.name)
+            putString("asr_juristic", preferences.calculationConfig.asrJuristic.name)
+            putString("high_latitude_rule", preferences.calculationConfig.highLatitudeRule.name)
+            putInt("hijri_offset_days", preferences.calculationConfig.hijriOffsetDays)
+
+            putInt("fajr_adjustment", preferences.calculationConfig.fajrAdjustmentMinutes)
+            putInt("sunrise_adjustment", preferences.calculationConfig.sunriseAdjustmentMinutes)
+            putInt("dhuhr_adjustment", preferences.calculationConfig.dhuhrAdjustmentMinutes)
+            putInt("asr_adjustment", preferences.calculationConfig.asrAdjustmentMinutes)
+            putInt("maghrib_adjustment", preferences.calculationConfig.maghribAdjustmentMinutes)
+            putInt("isha_adjustment", preferences.calculationConfig.ishaAdjustmentMinutes)
+
+            putBoolean("is_notification_enabled", preferences.isNotificationEnabled)
+            putStringSet("disabled_prayer_notifications", preferences.disabledPrayerNotifications.map { it.name }.toSet())
+            putString("dark_theme_config", preferences.darkThemeConfig.name)
+            apply()
+        }
+    }
+
+    fun getInitialUserPreferences(): UserPreferences {
+        if (!cachePrefs.contains("latitude")) {
+            return UserPreferences(
+                locationData = LocationData.MAKKAH_DEFAULT,
+                calculationConfig = CalculationConfig(),
+                isNotificationEnabled = true,
+                disabledPrayerNotifications = emptySet(),
+                darkThemeConfig = DarkThemeConfig.SYSTEM
+            )
+        }
+
+        val locationData = LocationData(
+            latitude = cachePrefs.getFloat("latitude", LocationData.MAKKAH_DEFAULT.latitude.toFloat()).toDouble(),
+            longitude = cachePrefs.getFloat("longitude", LocationData.MAKKAH_DEFAULT.longitude.toFloat()).toDouble(),
+            cityName = cachePrefs.getString("city_name", LocationData.MAKKAH_DEFAULT.cityName) ?: LocationData.MAKKAH_DEFAULT.cityName,
+            countryName = cachePrefs.getString("country_name", LocationData.MAKKAH_DEFAULT.countryName) ?: LocationData.MAKKAH_DEFAULT.countryName,
+            timeZoneId = cachePrefs.getString("timezone_id", LocationData.MAKKAH_DEFAULT.timeZoneId) ?: LocationData.MAKKAH_DEFAULT.timeZoneId,
+            isCustomLocation = cachePrefs.getBoolean("is_custom_location", false)
+        )
+
+        val method = cachePrefs.getString("calculation_method", null)?.let { name ->
+            runCatching { CalculationMethod.valueOf(name) }.getOrNull()
+        } ?: CalculationMethod.MUSLIM_WORLD_LEAGUE
+
+        val asrJuristic = cachePrefs.getString("asr_juristic", null)?.let { name ->
+            runCatching { AsrJuristic.valueOf(name) }.getOrNull()
+        } ?: AsrJuristic.SHAFI
+
+        val highLatitudeRule = cachePrefs.getString("high_latitude_rule", null)?.let { name ->
+            runCatching { HighLatitudeRule.valueOf(name) }.getOrNull()
+        } ?: HighLatitudeRule.MIDDLE_OF_NIGHT
+
+        val config = CalculationConfig(
+            method = method,
+            asrJuristic = asrJuristic,
+            highLatitudeRule = highLatitudeRule,
+            hijriOffsetDays = cachePrefs.getInt("hijri_offset_days", 0),
+            fajrAdjustmentMinutes = cachePrefs.getInt("fajr_adjustment", 0),
+            sunriseAdjustmentMinutes = cachePrefs.getInt("sunrise_adjustment", 0),
+            dhuhrAdjustmentMinutes = cachePrefs.getInt("dhuhr_adjustment", 0),
+            asrAdjustmentMinutes = cachePrefs.getInt("asr_adjustment", 0),
+            maghribAdjustmentMinutes = cachePrefs.getInt("maghrib_adjustment", 0),
+            ishaAdjustmentMinutes = cachePrefs.getInt("isha_adjustment", 0)
+        )
+
+        val disabledPrayers = (cachePrefs.getStringSet("disabled_prayer_notifications", null) ?: emptySet())
+            .mapNotNull { name -> runCatching { PrayerType.valueOf(name) }.getOrNull() }
+            .toSet()
+
+        val darkThemeConfig = cachePrefs.getString("dark_theme_config", null)?.let { name ->
+            runCatching { DarkThemeConfig.valueOf(name) }.getOrNull()
+        } ?: DarkThemeConfig.SYSTEM
+
+        return UserPreferences(
+            locationData = locationData,
+            calculationConfig = config,
+            isNotificationEnabled = cachePrefs.getBoolean("is_notification_enabled", true),
+            disabledPrayerNotifications = disabledPrayers,
+            darkThemeConfig = darkThemeConfig
+        )
+    }
 
     suspend fun updateLocation(locationData: LocationData) {
         dataStore.edit { preferences ->
@@ -162,12 +258,6 @@ class DataStoreManager @Inject constructor(
     suspend fun updateDarkTheme(config: DarkThemeConfig) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.DARK_THEME_CONFIG] = config.name
-        }
-    }
-
-    suspend fun updateUse24HourFormat(use24Hour: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.USE_24_HOUR_FORMAT] = use24Hour
         }
     }
 

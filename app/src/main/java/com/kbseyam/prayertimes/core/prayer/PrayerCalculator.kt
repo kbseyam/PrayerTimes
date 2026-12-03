@@ -79,13 +79,19 @@ class PrayerCalculator @Inject constructor(
             Pair(PrayerType.ISHA, prayerTimes.isha?.toInstant()?.plus(Duration.ofMinutes(config.ishaAdjustmentMinutes.toLong())))
         )
 
-        val nextPrayerType = rawPrayers.firstOrNull { (_, instant) ->
-            (instant != null) && instant.isAfter(referenceInstant)
-        }?.first
+        val isToday = (date == referenceInstant.atZone(zoneId).toLocalDate())
 
-        val currentPrayerType = rawPrayers.lastOrNull { (_, instant) ->
-            (instant != null) && !instant.isAfter(referenceInstant)
-        }?.first
+        val nextPrayerType = if (isToday) {
+            rawPrayers.firstOrNull { (_, instant) ->
+                (instant != null) && instant.isAfter(referenceInstant)
+            }?.first
+        } else null
+
+        val currentPrayerType = if (isToday) {
+            rawPrayers.lastOrNull { (_, instant) ->
+                (instant != null) && !instant.isAfter(referenceInstant)
+            }?.first?.takeIf { it.isActualPrayer }
+        } else null
 
         val items = rawPrayers.mapNotNull { (type, instant) ->
             if (instant == null) return@mapNotNull null
@@ -100,20 +106,66 @@ class PrayerCalculator @Inject constructor(
             )
         }
 
-        val nextItem = items.firstOrNull { item -> item.isNext }
-        val currentItem = items.firstOrNull { item -> item.isCurrent }
-        val timeRemaining = nextItem?.let { Duration.between(referenceInstant, it.instant) }
+        val baseNextItem = items.firstOrNull { item -> item.isNext }
+        val baseCurrentItem = items.firstOrNull { item -> item.isCurrent }
 
+        // Post-midnight edge case: between 00:00 and today's Fajr, calculate yesterday's Isha as current prayer
+        val resolvedCurrentItem = if (isToday && (baseNextItem?.type == PrayerType.FAJR || nextPrayerType == PrayerType.FAJR) && baseCurrentItem == null) {
+            val yesterdayComponents = DateComponents(date.minusDays(1).year, date.minusDays(1).monthValue, date.minusDays(1).dayOfMonth)
+            val yesterdayTimes = PrayerTimes(coordinates, yesterdayComponents, params)
+            yesterdayTimes.isha?.toInstant()?.plus(Duration.ofMinutes(config.ishaAdjustmentMinutes.toLong()))?.let { yesterdayIshaInstant ->
+                PrayerItem(
+                    type = PrayerType.ISHA,
+                    instant = yesterdayIshaInstant,
+                    localTime = yesterdayIshaInstant.atZone(zoneId).toLocalTime(),
+                    isNext = false,
+                    isCurrent = true,
+                    isNotificationEnabled = !disabledPrayerNotifications.contains(PrayerType.ISHA)
+                )
+            }
+        } else {
+            baseCurrentItem
+        }
+
+        val tomorrowFajrItem = if (isToday) {
+            val tomorrowComponents = DateComponents(date.plusDays(1).year, date.plusDays(1).monthValue, date.plusDays(1).dayOfMonth)
+            val tomorrowTimes = PrayerTimes(coordinates, tomorrowComponents, params)
+            tomorrowTimes.fajr?.toInstant()?.plus(Duration.ofMinutes(config.fajrAdjustmentMinutes.toLong()))?.let { tomorrowFajrInstant ->
+                PrayerItem(
+                    type = PrayerType.FAJR,
+                    instant = tomorrowFajrInstant,
+                    localTime = tomorrowFajrInstant.atZone(zoneId).toLocalTime(),
+                    isNext = false,
+                    isCurrent = false,
+                    isNotificationEnabled = !disabledPrayerNotifications.contains(PrayerType.FAJR)
+                )
+            }
+        } else {
+            null
+        }
+
+        // After Isha edge case: all today's prayers have passed, evaluate tomorrow's Fajr as next prayer
+        val resolvedNextItem = if (isToday && baseNextItem == null && rawPrayers.all { (_, instant) -> instant != null && !instant.isAfter(referenceInstant) }) {
+            tomorrowFajrItem?.copy(isNext = true)
+        } else {
+            baseNextItem
+        }
+
+        val timeRemaining = resolvedNextItem?.let { Duration.between(referenceInstant, it.instant) }
+
+        val hijrahDate = hijriOffsetProvider.getHijrahDate(date, config.hijriOffsetDays)
         val formattedHijriDate = hijriOffsetProvider.getFormattedHijriDate(date, config.hijriOffsetDays)
 
         return DailyPrayerSchedule(
             date = date,
+            hijrahDate = hijrahDate,
             hijriDateFormatted = formattedHijriDate,
             prayers = items,
-            nextPrayer = nextItem,
-            currentPrayer = currentItem,
+            nextPrayer = resolvedNextItem,
+            currentPrayer = resolvedCurrentItem,
             timeRemainingToNext = timeRemaining,
-            locationData = locationData
+            locationData = locationData,
+            nextDayFajr = tomorrowFajrItem
         )
     }
 

@@ -24,6 +24,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
+import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -58,10 +59,12 @@ class FusedLocationTrackerImpl @Inject constructor(
             dataStoreManager.userPreferencesFlow.first().locationData
         }.getOrDefault(LocationData.MAKKAH_DEFAULT)
 
+        val fallbackLocation = resolveGeocodedLocation(cachedLocation)
+
         if (!hasLocationPermission()) {
             return@withContext Resource.Error(
                 message = context.getString(R.string.location_error_permission_denied),
-                data = cachedLocation,
+                data = fallbackLocation,
             )
         }
 
@@ -69,7 +72,7 @@ class FusedLocationTrackerImpl @Inject constructor(
             val location: Location? = try {
                 fusedLocationProviderClient.getCurrentLocation(
                     Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                    CancellationTokenSource().token
+                    CancellationTokenSource().token,
                 ).await()
             } catch (_: Exception) {
                 fusedLocationProviderClient.lastLocation.await()
@@ -78,7 +81,7 @@ class FusedLocationTrackerImpl @Inject constructor(
             if (location == null) {
                 return@withContext Resource.Error(
                     message = context.getString(R.string.location_error_unavailable),
-                    data = cachedLocation,
+                    data = fallbackLocation,
                 )
             }
 
@@ -87,8 +90,8 @@ class FusedLocationTrackerImpl @Inject constructor(
             val timeZoneId = TimeZone.getDefault().id ?: ZoneId.systemDefault().id
 
             val addressResult = getAddressFromGeocoder(lat, lng)
-            val cityName = addressResult?.first?.takeIf { it.isNotBlank() } ?: cachedLocation.cityName
-            val countryName = addressResult?.second?.takeIf { it.isNotBlank() } ?: cachedLocation.countryName
+            val cityName = addressResult?.first?.takeIf { it.isNotBlank() } ?: fallbackLocation.cityName
+            val countryName = addressResult?.second?.takeIf { it.isNotBlank() } ?: fallbackLocation.countryName
 
             val newLocation = LocationData(
                 latitude = lat,
@@ -105,7 +108,7 @@ class FusedLocationTrackerImpl @Inject constructor(
             Resource.Error(
                 exception = e,
                 message = e.localizedMessage ?: context.getString(R.string.location_error_failed),
-                data = cachedLocation,
+                data = fallbackLocation,
             )
         }
     }
@@ -129,15 +132,43 @@ class FusedLocationTrackerImpl @Inject constructor(
         }
     }
 
+    override suspend fun regeocodeStoredLocation(locale: Locale?): LocationData? = withContext(ioDispatcher) {
+        val cachedLocation = runCatching {
+            dataStoreManager.userPreferencesFlow.first().locationData
+        }.getOrNull() ?: return@withContext null
+
+        resolveGeocodedLocation(cachedLocation, locale)
+    }
+
+    private suspend fun resolveGeocodedLocation(fallback: LocationData, locale: Locale? = null): LocationData {
+        val (geocodedCity, geocodedCountry) = getAddressFromGeocoder(
+            fallback.latitude,
+            fallback.longitude,
+            locale,
+        ) ?: return fallback
+
+        val city = geocodedCity.ifBlank { fallback.cityName }
+        val country = geocodedCountry.ifBlank { fallback.countryName }
+        val updated = fallback.copy(cityName = city, countryName = country)
+
+        if ((updated.cityName != fallback.cityName) || (updated.countryName != fallback.countryName)) {
+            dataStoreManager.updateLocation(updated)
+        }
+        return updated
+    }
+
     private suspend fun getAddressFromGeocoder(
         latitude: Double,
         longitude: Double,
+        locale: Locale? = null,
     ): Pair<String, String>? = withContext(ioDispatcher) {
+        val activeLocale = locale ?: context.resources.configuration.locales[0]
+        val currentGeocoder = Geocoder(context, activeLocale)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { continuation ->
                     try {
-                        geocoder.getFromLocation(
+                        currentGeocoder.getFromLocation(
                             latitude,
                             longitude,
                             1,
@@ -145,11 +176,12 @@ class FusedLocationTrackerImpl @Inject constructor(
                                 override fun onGeocode(addresses: MutableList<Address>) {
                                     val address = addresses.firstOrNull()
                                     if (address != null) {
-                                        val city = address.locality
-                                            ?: address.subAdminArea
-                                            ?: address.adminArea
+                                        val city = address.locality?.takeIf { it.isNotBlank() }
+                                            ?: address.subAdminArea?.takeIf { it.isNotBlank() }
+                                            ?: address.adminArea?.takeIf { it.isNotBlank() }
+                                            ?: address.featureName?.takeIf { it.isNotBlank() }
                                             ?: ""
-                                        val country = address.countryName ?: ""
+                                        val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
                                         continuation.resume(Pair(city, country))
                                     } else {
                                         continuation.resume(null)
@@ -167,14 +199,15 @@ class FusedLocationTrackerImpl @Inject constructor(
                 }
             } else {
                 @Suppress("DEPRECATION")
-                val addresses = geocoder.getFromLocation(latitude, longitude, 1)
+                val addresses = currentGeocoder.getFromLocation(latitude, longitude, 1)
                 val address = addresses?.firstOrNull()
                 if (address != null) {
-                    val city = address.locality
-                        ?: address.subAdminArea
-                        ?: address.adminArea
+                    val city = address.locality?.takeIf { it.isNotBlank() }
+                        ?: address.subAdminArea?.takeIf { it.isNotBlank() }
+                        ?: address.adminArea?.takeIf { it.isNotBlank() }
+                        ?: address.featureName?.takeIf { it.isNotBlank() }
                         ?: ""
-                    val country = address.countryName ?: ""
+                    val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
                     Pair(city, country)
                 } else {
                     null

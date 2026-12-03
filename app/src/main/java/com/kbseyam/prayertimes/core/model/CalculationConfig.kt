@@ -1,5 +1,8 @@
 package com.kbseyam.prayertimes.core.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class CalculationConfig(
     val method: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
     val asrJuristic: AsrJuristic = AsrJuristic.SHAFI,
