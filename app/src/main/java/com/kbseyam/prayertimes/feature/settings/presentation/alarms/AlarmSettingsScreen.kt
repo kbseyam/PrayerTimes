@@ -1,0 +1,295 @@
+package com.kbseyam.prayertimes.feature.settings.presentation.alarms
+
+import android.content.res.Configuration
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.MasterNotificationCard
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.PrayerAlarmCard
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+
+@Composable
+fun AlarmSettingsRoute(
+    viewModel: AlarmSettingsViewModel,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshPermissions()
+        onPauseOrDispose {}
+    }
+
+    AlarmSettingsScreen(
+        uiState = uiState,
+        onToggleMasterNotification = viewModel::onToggleMasterNotification,
+        onTogglePrayerNotification = viewModel::onTogglePrayerNotification,
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AlarmSettingsScreen(
+    uiState: AlarmSettingsUiState,
+    onToggleMasterNotification: (Boolean) -> Unit,
+    onTogglePrayerNotification: (PrayerType, Boolean) -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            MediumTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.alarm_settings_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.alarm_settings_back),
+                        )
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 840.dp)
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ),
+                contentPadding = PaddingValues(
+                    start = horizontalPadding,
+                    top = 16.dp,
+                    end = horizontalPadding,
+                    bottom = 80.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item(key = "master_notification_switch", contentType = "master_card") {
+                    MasterNotificationCard(
+                        isEnabled = uiState.isMasterNotificationEnabled,
+                        onToggle = onToggleMasterNotification,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (!uiState.canScheduleExactAlarms) {
+                    item(key = "exact_alarm_permission_card", contentType = "permission_card") {
+                        val context = LocalContext.current
+                        ExactAlarmPermissionCard(
+                            onRequestPermission = {
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                    val intent = android.content.Intent(
+                                        android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                        "package:${context.packageName}".toUri()
+                                    )
+                                    context.startActivity(intent)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                if (!uiState.isIgnoringBatteryOptimizations) {
+                    item(key = "battery_optimization_card", contentType = "permission_card") {
+                        val context = LocalContext.current
+                        BatteryOptimizationCard(
+                            onRequestDisableOptimization = {
+                                try {
+                                    val intent = android.content.Intent(
+                                        android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                                    )
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    val appDetailsIntent = android.content.Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        "package:${context.packageName}".toUri(),
+                                    )
+                                    context.startActivity(appDetailsIntent)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                item(key = "section_prayers_header", contentType = "header") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.alarm_settings_prayers_section),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                items(
+                    items = PrayerType.entries,
+                    key = { it.name },
+                    contentType = { "prayer_alarm_card" },
+                ) { prayerType ->
+                    val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
+                    PrayerAlarmCard(
+                        prayerType = prayerType,
+                        isPrayerEnabled = isPrayerEnabled,
+                        isMasterEnabled = uiState.isMasterNotificationEnabled,
+                        onToggle = { enabled ->
+                            onTogglePrayerNotification(prayerType, enabled)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val sampleAlarmSettingsUiState = AlarmSettingsUiState(
+    isMasterNotificationEnabled = true,
+    disabledPrayerNotifications = setOf(PrayerType.SUNRISE),
+    isLoading = false,
+)
+
+@Preview(name = "Alarm Settings Light", showBackground = true)
+@Composable
+private fun AlarmSettingsScreenPreviewLight() {
+    PrayerTimesTheme(darkTheme = false) {
+        AlarmSettingsScreen(
+            uiState = sampleAlarmSettingsUiState,
+            onToggleMasterNotification = {},
+            onTogglePrayerNotification = { _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Alarm Settings Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun AlarmSettingsScreenPreviewDark() {
+    PrayerTimesTheme(darkTheme = true) {
+        AlarmSettingsScreen(
+            uiState = sampleAlarmSettingsUiState,
+            onToggleMasterNotification = {},
+            onTogglePrayerNotification = { _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Alarm Settings Tablet Expanded", device = "spec:width=1280dp,height=800dp,dpi=240", showBackground = true)
+@Composable
+private fun AlarmSettingsScreenPreviewTablet() {
+    PrayerTimesTheme {
+        AlarmSettingsScreen(
+            uiState = sampleAlarmSettingsUiState,
+            onToggleMasterNotification = {},
+            onTogglePrayerNotification = { _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Alarm Settings Font Scale 1.5x", fontScale = 1.5f, showBackground = true)
+@Composable
+private fun AlarmSettingsScreenPreviewFontScaled() {
+    PrayerTimesTheme {
+        AlarmSettingsScreen(
+            uiState = sampleAlarmSettingsUiState,
+            onToggleMasterNotification = {},
+            onTogglePrayerNotification = { _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
