@@ -9,8 +9,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-private val LightColorScheme = lightColorScheme()
-private val DarkColorScheme = darkColorScheme()
+val AppLightColorScheme = lightColorScheme()
+val AppDarkColorScheme = darkColorScheme()
 
 @Composable
 fun PrayerTimesTheme(
@@ -23,8 +23,8 @@ fun PrayerTimesTheme(
         dynamicColor -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        darkTheme -> AppDarkColorScheme
+        else -> AppLightColorScheme
     }
 
     MaterialTheme(

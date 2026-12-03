@@ -1,9 +1,7 @@
 package com.kbseyam.prayertimes.widget
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.updateAll
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,15 +17,6 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
 
 suspend fun updatePrayerTimesWidgets(context: Context) {
     try {
-        val manager = GlanceAppWidgetManager(context)
-        val appWidgetManager = AppWidgetManager.getInstance(context)
-        val componentName = ComponentName(context, PrayerTimesWidgetReceiver::class.java)
-        val appWidgetIds = appWidgetManager.getAppWidgetIds(componentName)
-
-        val widget = PrayerTimesWidget()
-        for (appWidgetId in appWidgetIds) {
-            val glanceId = manager.getGlanceIdBy(appWidgetId)
-            widget.update(context, glanceId)
-        }
+        PrayerTimesWidget().updateAll(context)
     } catch (_: Exception) {}
 }

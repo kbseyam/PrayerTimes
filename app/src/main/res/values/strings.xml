@@ -204,4 +204,33 @@
     <string name="widget_tap_to_open">Tap to open app</string>
     <string name="widget_location_loading">Loading location…</string>
     <string name="widget_size_too_small">Widget size too small</string>
+
+    <!-- Widget Configuration -->
+    <string name="widget_config_title">Widget Settings</string>
+    <string name="widget_config_theme_title">Widget Theme</string>
+    <string name="widget_config_theme_desc">Choose a theme mode specifically for this widget instance</string>
+    <string name="widget_config_preview_label">Preview</string>
+    <string name="widget_theme_system">Follow System</string>
+    <string name="widget_theme_system_short">System</string>
+    <string name="widget_theme_system_desc">Automatically matches your device theme</string>
+    <string name="widget_theme_light">Light Mode</string>
+    <string name="widget_theme_light_short">Light</string>
+    <string name="widget_theme_light_desc">Always use light colors on this widget</string>
+    <string name="widget_theme_dark">Dark Mode</string>
+    <string name="widget_theme_dark_short">Dark</string>
+    <string name="widget_theme_dark_desc">Always use dark colors on this widget</string>
+    <string name="widget_config_save">Save</string>
+    <string name="widget_config_cancel">Cancel</string>
+    <string name="widget_config_save_error">Couldn\'t save widget settings. Please try again.</string>
+    <string name="widget_config_preview_portrait">Portrait</string>
+    <string name="widget_config_preview_landscape">Landscape</string>
+    <string name="widget_config_preview_a11y">Widget preview, %1$s</string>
+    <string name="widget_preview_next_dhuhr">• Dhuhr</string>
+    <string name="widget_preview_time_fajr">04:42 AM</string>
+    <string name="widget_preview_time_sunrise">06:05 AM</string>
+    <string name="widget_preview_time_dhuhr">12:15 PM</string>
+    <string name="widget_preview_time_asr">03:38 PM</string>
+    <string name="widget_preview_time_maghrib">06:24 PM</string>
+    <string name="widget_preview_time_isha">07:48 PM</string>
+    <string name="widget_next_prayer_bullet">• %1$s</string>
 </resources>

@@ -1,8 +1,12 @@
 package com.kbseyam.prayertimes.core.alarm
 
+import android.app.LocaleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
+import android.os.Build
+import android.os.LocaleList
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
@@ -17,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Locale
 
 class PrayerBootAndChangeReceiver : BroadcastReceiver() {
 
@@ -33,10 +38,13 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        val isApplicationLocaleChanged = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            action == Intent.ACTION_APPLICATION_LOCALE_CHANGED
         val isSupportedAction = action == Intent.ACTION_BOOT_COMPLETED ||
             action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_LOCALE_CHANGED ||
+            isApplicationLocaleChanged ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED
         if (!isSupportedAction) {
             return
@@ -57,16 +65,17 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
 
         CoroutineScope(dispatcher).launch {
             try {
-                if (action == Intent.ACTION_LOCALE_CHANGED) {
-                    try {
-                        locationTracker.regeocodeStoredLocation()
-                    } catch (_: Exception) {
-                    }
-                }
-
                 try {
                     widgetUpdater.updateWidget()
                 } catch (_: Exception) {
+                }
+
+                if (action == Intent.ACTION_LOCALE_CHANGED || isApplicationLocaleChanged) {
+                    try {
+                        val targetLocale = resolveTargetLocale(context, intent, isApplicationLocaleChanged)
+                        locationTracker.regeocodeStoredLocation(targetLocale)
+                    } catch (_: Exception) {
+                    }
                 }
 
                 val preferences = dataStoreManager.userPreferencesFlow.first()
@@ -88,5 +97,26 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    private fun resolveTargetLocale(
+        context: Context,
+        intent: Intent,
+        isApplicationLocaleChanged: Boolean,
+    ): Locale? {
+        if (isApplicationLocaleChanged && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val extraLocale = intent.getParcelableExtra(Intent.EXTRA_LOCALE_LIST, LocaleList::class.java)
+                ?.takeIf { !it.isEmpty }
+                ?.get(0)
+            if (extraLocale != null) {
+                return extraLocale
+            }
+            val appLocale = context.getSystemService(LocaleManager::class.java)
+                ?.applicationLocales
+                ?.takeIf { !it.isEmpty }
+                ?.get(0)
+            return appLocale ?: Resources.getSystem().configuration.locales[0]
+        }
+        return null
     }
 }

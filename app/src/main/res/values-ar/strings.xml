@@ -204,4 +204,33 @@
     <string name="widget_tap_to_open">اضغط لفتح التطبيق</string>
     <string name="widget_location_loading">جارٍ تحديد الموقع…</string>
     <string name="widget_size_too_small">حجم الويدجت صغير جداً</string>
+
+    <!-- Widget Configuration -->
+    <string name="widget_config_title">إعدادات الويدجت</string>
+    <string name="widget_config_theme_title">مظهر الويدجت</string>
+    <string name="widget_config_theme_desc">اختر وضع المظهر الخاص بهذه النسخة من الويدجت</string>
+    <string name="widget_config_preview_label">معاينة</string>
+    <string name="widget_theme_system">حسب النظام</string>
+    <string name="widget_theme_system_short">النظام</string>
+    <string name="widget_theme_system_desc">يتطابق تلقائياً مع مظهر جهازك</string>
+    <string name="widget_theme_light">الوضع الفاتح</string>
+    <string name="widget_theme_light_short">فاتح</string>
+    <string name="widget_theme_light_desc">استخدام الألوان الفاتحة دائماً لهذا الويدجت</string>
+    <string name="widget_theme_dark">الوضع الداكن</string>
+    <string name="widget_theme_dark_short">داكن</string>
+    <string name="widget_theme_dark_desc">استخدام الألوان الداكنة دائماً لهذا الويدجت</string>
+    <string name="widget_config_save">حفظ</string>
+    <string name="widget_config_cancel">إلغاء</string>
+    <string name="widget_config_save_error">تعذّر حفظ إعدادات الويدجت. يرجى المحاولة مرة أخرى.</string>
+    <string name="widget_config_preview_portrait">عمودي</string>
+    <string name="widget_config_preview_landscape">أفقي</string>
+    <string name="widget_config_preview_a11y">معاينة الويدجت، %1$s</string>
+    <string name="widget_preview_next_dhuhr">• الظهر</string>
+    <string name="widget_preview_time_fajr">04:42 ص</string>
+    <string name="widget_preview_time_sunrise">06:05 ص</string>
+    <string name="widget_preview_time_dhuhr">12:15 م</string>
+    <string name="widget_preview_time_asr">03:38 م</string>
+    <string name="widget_preview_time_maghrib">06:24 م</string>
+    <string name="widget_preview_time_isha">07:48 م</string>
+    <string name="widget_next_prayer_bullet">• %1$s</string>
 </resources>
