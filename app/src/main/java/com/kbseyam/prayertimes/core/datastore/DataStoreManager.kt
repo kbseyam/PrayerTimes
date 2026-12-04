@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.core.datastore
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -10,6 +11,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationConfig
 import com.kbseyam.prayertimes.core.model.CalculationMethod
@@ -17,10 +19,13 @@ import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.model.SavedManualCity
+import com.kbseyam.prayertimes.core.model.UserLocation
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 import javax.inject.Inject
@@ -34,13 +39,28 @@ class DataStoreManager @Inject constructor(
     private val cachePrefs by lazy {
         context.getSharedPreferences("user_preferences_cache", Context.MODE_PRIVATE)
     }
+
     private object PreferencesKeys {
         val LATITUDE = doublePreferencesKey("latitude")
         val LONGITUDE = doublePreferencesKey("longitude")
         val CITY_NAME = stringPreferencesKey("city_name")
         val COUNTRY_NAME = stringPreferencesKey("country_name")
+        val CITY_NAME_AR = stringPreferencesKey("city_name_ar")
+        val CITY_NAME_EN = stringPreferencesKey("city_name_en")
+        val COUNTRY_CODE = stringPreferencesKey("country_code")
+        val ELEVATION = intPreferencesKey("elevation")
         val TIMEZONE_ID = stringPreferencesKey("timezone_id")
         val IS_CUSTOM_LOCATION = booleanPreferencesKey("is_custom_location")
+        val IS_AUTO_GPS = booleanPreferencesKey("is_auto_gps")
+
+        val MANUAL_CITY_ID = intPreferencesKey("manual_city_id")
+        val MANUAL_CITY_NAME_AR = stringPreferencesKey("manual_city_name_ar")
+        val MANUAL_CITY_NAME_EN = stringPreferencesKey("manual_city_name_en")
+        val MANUAL_CITY_COUNTRY_CODE = stringPreferencesKey("manual_city_country_code")
+        val MANUAL_CITY_LATITUDE = doublePreferencesKey("manual_city_latitude")
+        val MANUAL_CITY_LONGITUDE = doublePreferencesKey("manual_city_longitude")
+        val MANUAL_CITY_ELEVATION = intPreferencesKey("manual_city_elevation")
+        val MANUAL_CITY_TIMEZONE_ID = stringPreferencesKey("manual_city_timezone_id")
 
         val CALCULATION_METHOD = stringPreferencesKey("calculation_method")
         val ASR_JURISTIC = stringPreferencesKey("asr_juristic")
@@ -59,7 +79,7 @@ class DataStoreManager @Inject constructor(
         val DARK_THEME_CONFIG = stringPreferencesKey("dark_theme_config")
     }
 
-    val userPreferencesFlow: Flow<UserPreferences> = dataStore.data
+    private val safeDataFlow: Flow<Preferences> = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
                 emit(emptyPreferences())
@@ -67,15 +87,28 @@ class DataStoreManager @Inject constructor(
                 throw exception
             }
         }
+
+    val userLocationFlow: Flow<UserLocation> = safeDataFlow
+        .map { preferences -> mapUserLocation(preferences) }
+        .distinctUntilChanged()
+
+    val savedManualCityFlow: Flow<SavedManualCity?> = safeDataFlow
+        .map { preferences -> mapSavedManualCity(preferences) }
+        .distinctUntilChanged()
+
+    val userPreferencesFlow: Flow<UserPreferences> = safeDataFlow
         .map { preferences ->
-            val locationData = LocationData(
-                latitude = preferences[PreferencesKeys.LATITUDE] ?: LocationData.MAKKAH_DEFAULT.latitude,
-                longitude = preferences[PreferencesKeys.LONGITUDE] ?: LocationData.MAKKAH_DEFAULT.longitude,
-                cityName = preferences[PreferencesKeys.CITY_NAME] ?: LocationData.MAKKAH_DEFAULT.cityName,
-                countryName = preferences[PreferencesKeys.COUNTRY_NAME] ?: LocationData.MAKKAH_DEFAULT.countryName,
-                timeZoneId = preferences[PreferencesKeys.TIMEZONE_ID] ?: LocationData.MAKKAH_DEFAULT.timeZoneId,
-                isCustomLocation = preferences[PreferencesKeys.IS_CUSTOM_LOCATION] ?: false
-            )
+            val userLocation = mapUserLocation(preferences)
+            val savedManualCity = mapSavedManualCity(preferences)
+            val legacyCountryName = preferences[PreferencesKeys.COUNTRY_NAME] ?: ""
+            val activeLocale = context.resources.configuration.locales[0]
+            val derivedLocation = userLocation.toLocationData(activeLocale).let { loc ->
+                if (loc.countryName.isBlank() && legacyCountryName.isNotBlank()) {
+                    loc.copy(countryName = legacyCountryName)
+                } else {
+                    loc
+                }
+            }
 
             val method = preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->
                 runCatching { CalculationMethod.valueOf(name) }.getOrNull()
@@ -99,7 +132,7 @@ class DataStoreManager @Inject constructor(
                 dhuhrAdjustmentMinutes = preferences[PreferencesKeys.DHUHR_ADJUSTMENT] ?: 0,
                 asrAdjustmentMinutes = preferences[PreferencesKeys.ASR_ADJUSTMENT] ?: 0,
                 maghribAdjustmentMinutes = preferences[PreferencesKeys.MAGHRIB_ADJUSTMENT] ?: 0,
-                ishaAdjustmentMinutes = preferences[PreferencesKeys.ISHA_ADJUSTMENT] ?: 0
+                ishaAdjustmentMinutes = preferences[PreferencesKeys.ISHA_ADJUSTMENT] ?: 0,
             )
 
             val disabledPrayers = (preferences[PreferencesKeys.DISABLED_PRAYER_NOTIFICATIONS] ?: emptySet())
@@ -111,24 +144,89 @@ class DataStoreManager @Inject constructor(
             } ?: DarkThemeConfig.SYSTEM
 
             val userPrefs = UserPreferences(
-                locationData = locationData,
+                userLocation = userLocation,
+                savedManualCity = savedManualCity,
+                locationData = derivedLocation,
                 calculationConfig = config,
                 isNotificationEnabled = preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] ?: true,
                 disabledPrayerNotifications = disabledPrayers,
-                darkThemeConfig = darkThemeConfig
+                darkThemeConfig = darkThemeConfig,
             )
             cacheUserPreferences(userPrefs)
             userPrefs
         }
 
+    private fun mapUserLocation(preferences: Preferences): UserLocation {
+        val hasNewOrOldCity = (preferences[PreferencesKeys.CITY_NAME_EN] != null) ||
+                (preferences[PreferencesKeys.CITY_NAME] != null) ||
+                (preferences[PreferencesKeys.LATITUDE] != null)
+
+        if (!hasNewOrOldCity) {
+            return UserLocation.MAKKAH_DEFAULT
+        }
+
+        val isAutoGps = preferences[PreferencesKeys.IS_AUTO_GPS]
+            ?: !(preferences[PreferencesKeys.IS_CUSTOM_LOCATION] ?: false)
+
+        return UserLocation(
+            cityNameAr = preferences[PreferencesKeys.CITY_NAME_AR],
+            cityNameEn = preferences[PreferencesKeys.CITY_NAME_EN]
+                ?: preferences[PreferencesKeys.CITY_NAME]
+                ?: UserLocation.MAKKAH_DEFAULT.cityNameEn,
+            countryCode = preferences[PreferencesKeys.COUNTRY_CODE] ?: "",
+            latitude = preferences[PreferencesKeys.LATITUDE] ?: UserLocation.MAKKAH_DEFAULT.latitude,
+            longitude = preferences[PreferencesKeys.LONGITUDE] ?: UserLocation.MAKKAH_DEFAULT.longitude,
+            elevation = preferences[PreferencesKeys.ELEVATION] ?: 0,
+            timeZoneId = preferences[PreferencesKeys.TIMEZONE_ID] ?: UserLocation.MAKKAH_DEFAULT.timeZoneId,
+            isAutoGps = isAutoGps,
+        )
+    }
+
+    private fun mapSavedManualCity(preferences: Preferences): SavedManualCity? {
+        val cityId = preferences[PreferencesKeys.MANUAL_CITY_ID] ?: return null
+        val cityNameEn = preferences[PreferencesKeys.MANUAL_CITY_NAME_EN] ?: return null
+        val countryCode = preferences[PreferencesKeys.MANUAL_CITY_COUNTRY_CODE] ?: return null
+        val latitude = preferences[PreferencesKeys.MANUAL_CITY_LATITUDE] ?: return null
+        val longitude = preferences[PreferencesKeys.MANUAL_CITY_LONGITUDE] ?: return null
+        val elevation = preferences[PreferencesKeys.MANUAL_CITY_ELEVATION] ?: 0
+        val timeZoneId = preferences[PreferencesKeys.MANUAL_CITY_TIMEZONE_ID] ?: return null
+
+        return SavedManualCity(
+            cityId = cityId,
+            cityNameAr = preferences[PreferencesKeys.MANUAL_CITY_NAME_AR],
+            cityNameEn = cityNameEn,
+            countryCode = countryCode,
+            latitude = latitude,
+            longitude = longitude,
+            elevation = elevation,
+            timeZoneId = timeZoneId,
+        )
+    }
+
     private fun cacheUserPreferences(preferences: UserPreferences) {
         cachePrefs.edit().apply {
-            putFloat("latitude", preferences.locationData.latitude.toFloat())
-            putFloat("longitude", preferences.locationData.longitude.toFloat())
+            putFloat("latitude", preferences.userLocation.latitude.toFloat())
+            putFloat("longitude", preferences.userLocation.longitude.toFloat())
             putString("city_name", preferences.locationData.cityName)
             putString("country_name", preferences.locationData.countryName)
-            putString("timezone_id", preferences.locationData.timeZoneId)
-            putBoolean("is_custom_location", preferences.locationData.isCustomLocation)
+            putString("city_name_ar", preferences.userLocation.cityNameAr)
+            putString("city_name_en", preferences.userLocation.cityNameEn)
+            putString("country_code", preferences.userLocation.countryCode)
+            putInt("elevation", preferences.userLocation.elevation)
+            putString("timezone_id", preferences.userLocation.timeZoneId)
+            putBoolean("is_custom_location", !preferences.userLocation.isAutoGps)
+            putBoolean("is_auto_gps", preferences.userLocation.isAutoGps)
+
+            preferences.savedManualCity?.let { manual ->
+                putInt("manual_city_id", manual.cityId)
+                putString("manual_city_name_ar", manual.cityNameAr)
+                putString("manual_city_name_en", manual.cityNameEn)
+                putString("manual_city_country_code", manual.countryCode)
+                putFloat("manual_city_latitude", manual.latitude.toFloat())
+                putFloat("manual_city_longitude", manual.longitude.toFloat())
+                putInt("manual_city_elevation", manual.elevation)
+                putString("manual_city_timezone_id", manual.timeZoneId)
+            }
 
             putString("calculation_method", preferences.calculationConfig.method.name)
             putString("asr_juristic", preferences.calculationConfig.asrJuristic.name)
@@ -151,23 +249,60 @@ class DataStoreManager @Inject constructor(
 
     fun getInitialUserPreferences(): UserPreferences {
         if (!cachePrefs.contains("latitude")) {
-            return UserPreferences(
-                locationData = LocationData.MAKKAH_DEFAULT,
-                calculationConfig = CalculationConfig(),
-                isNotificationEnabled = true,
-                disabledPrayerNotifications = emptySet(),
-                darkThemeConfig = DarkThemeConfig.SYSTEM
-            )
+            return UserPreferences()
         }
 
-        val locationData = LocationData(
-            latitude = cachePrefs.getFloat("latitude", LocationData.MAKKAH_DEFAULT.latitude.toFloat()).toDouble(),
-            longitude = cachePrefs.getFloat("longitude", LocationData.MAKKAH_DEFAULT.longitude.toFloat()).toDouble(),
-            cityName = cachePrefs.getString("city_name", LocationData.MAKKAH_DEFAULT.cityName) ?: LocationData.MAKKAH_DEFAULT.cityName,
-            countryName = cachePrefs.getString("country_name", LocationData.MAKKAH_DEFAULT.countryName) ?: LocationData.MAKKAH_DEFAULT.countryName,
-            timeZoneId = cachePrefs.getString("timezone_id", LocationData.MAKKAH_DEFAULT.timeZoneId) ?: LocationData.MAKKAH_DEFAULT.timeZoneId,
-            isCustomLocation = cachePrefs.getBoolean("is_custom_location", false)
+        val isAutoGps = if (cachePrefs.contains("is_auto_gps")) {
+            cachePrefs.getBoolean("is_auto_gps", true)
+        } else {
+            !cachePrefs.getBoolean("is_custom_location", false)
+        }
+
+        val userLocation = UserLocation(
+            cityNameAr = cachePrefs.getString("city_name_ar", null),
+            cityNameEn = cachePrefs.getString("city_name_en", null)
+                ?: cachePrefs.getString("city_name", null)
+                ?: UserLocation.MAKKAH_DEFAULT.cityNameEn,
+            countryCode = cachePrefs.getString("country_code", "") ?: "",
+            latitude = cachePrefs.getFloat("latitude", UserLocation.MAKKAH_DEFAULT.latitude.toFloat()).toDouble(),
+            longitude = cachePrefs.getFloat("longitude", UserLocation.MAKKAH_DEFAULT.longitude.toFloat()).toDouble(),
+            elevation = cachePrefs.getInt("elevation", 0),
+            timeZoneId = cachePrefs.getString("timezone_id", UserLocation.MAKKAH_DEFAULT.timeZoneId)
+                ?: UserLocation.MAKKAH_DEFAULT.timeZoneId,
+            isAutoGps = isAutoGps,
         )
+
+        val savedManualCity = if (cachePrefs.contains("manual_city_id")) {
+            val nameEn = cachePrefs.getString("manual_city_name_en", null)
+            val countryCode = cachePrefs.getString("manual_city_country_code", null)
+            val tz = cachePrefs.getString("manual_city_timezone_id", null)
+            if (nameEn != null && countryCode != null && tz != null) {
+                SavedManualCity(
+                    cityId = cachePrefs.getInt("manual_city_id", 0),
+                    cityNameAr = cachePrefs.getString("manual_city_name_ar", null),
+                    cityNameEn = nameEn,
+                    countryCode = countryCode,
+                    latitude = cachePrefs.getFloat("manual_city_latitude", 0f).toDouble(),
+                    longitude = cachePrefs.getFloat("manual_city_longitude", 0f).toDouble(),
+                    elevation = cachePrefs.getInt("manual_city_elevation", 0),
+                    timeZoneId = tz,
+                )
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+
+        val activeLocale = context.resources.configuration.locales[0]
+        val legacyCountry = cachePrefs.getString("country_name", "") ?: ""
+        val derivedLocation = userLocation.toLocationData(activeLocale).let { loc ->
+            if (loc.countryName.isBlank() && legacyCountry.isNotBlank()) {
+                loc.copy(countryName = legacyCountry)
+            } else {
+                loc
+            }
+        }
 
         val method = cachePrefs.getString("calculation_method", null)?.let { name ->
             runCatching { CalculationMethod.valueOf(name) }.getOrNull()
@@ -191,7 +326,7 @@ class DataStoreManager @Inject constructor(
             dhuhrAdjustmentMinutes = cachePrefs.getInt("dhuhr_adjustment", 0),
             asrAdjustmentMinutes = cachePrefs.getInt("asr_adjustment", 0),
             maghribAdjustmentMinutes = cachePrefs.getInt("maghrib_adjustment", 0),
-            ishaAdjustmentMinutes = cachePrefs.getInt("isha_adjustment", 0)
+            ishaAdjustmentMinutes = cachePrefs.getInt("isha_adjustment", 0),
         )
 
         val disabledPrayers = (cachePrefs.getStringSet("disabled_prayer_notifications", null) ?: emptySet())
@@ -203,23 +338,101 @@ class DataStoreManager @Inject constructor(
         } ?: DarkThemeConfig.SYSTEM
 
         return UserPreferences(
-            locationData = locationData,
+            userLocation = userLocation,
+            savedManualCity = savedManualCity,
+            locationData = derivedLocation,
             calculationConfig = config,
             isNotificationEnabled = cachePrefs.getBoolean("is_notification_enabled", true),
             disabledPrayerNotifications = disabledPrayers,
-            darkThemeConfig = darkThemeConfig
+            darkThemeConfig = darkThemeConfig,
         )
     }
 
-    suspend fun updateLocation(locationData: LocationData) {
+    suspend fun updateUserLocation(userLocation: UserLocation) {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.LATITUDE] = locationData.latitude
-            preferences[PreferencesKeys.LONGITUDE] = locationData.longitude
-            preferences[PreferencesKeys.CITY_NAME] = locationData.cityName
-            preferences[PreferencesKeys.COUNTRY_NAME] = locationData.countryName
-            preferences[PreferencesKeys.TIMEZONE_ID] = locationData.timeZoneId
-            preferences[PreferencesKeys.IS_CUSTOM_LOCATION] = locationData.isCustomLocation
+            writeUserLocation(preferences, userLocation)
         }
+    }
+
+    suspend fun selectManualCity(city: CityEntity) {
+        val userLocation = UserLocation(
+            cityNameAr = city.nameAr,
+            cityNameEn = city.nameEn,
+            countryCode = city.country,
+            latitude = city.latitude,
+            longitude = city.longitude,
+            elevation = city.elevation,
+            timeZoneId = city.timezone,
+            isAutoGps = false,
+        )
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MANUAL_CITY_ID] = city.id
+            if (city.nameAr != null) {
+                preferences[PreferencesKeys.MANUAL_CITY_NAME_AR] = city.nameAr
+            } else {
+                preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_AR)
+            }
+            preferences[PreferencesKeys.MANUAL_CITY_NAME_EN] = city.nameEn
+            preferences[PreferencesKeys.MANUAL_CITY_COUNTRY_CODE] = city.country
+            preferences[PreferencesKeys.MANUAL_CITY_LATITUDE] = city.latitude
+            preferences[PreferencesKeys.MANUAL_CITY_LONGITUDE] = city.longitude
+            preferences[PreferencesKeys.MANUAL_CITY_ELEVATION] = city.elevation
+            preferences[PreferencesKeys.MANUAL_CITY_TIMEZONE_ID] = city.timezone
+
+            writeUserLocation(preferences, userLocation)
+        }
+    }
+
+    suspend fun switchToSavedManualCity(): Boolean {
+        var switched = false
+        dataStore.edit { preferences ->
+            val savedManual = mapSavedManualCity(preferences) ?: return@edit
+            writeUserLocation(preferences, savedManual.toUserLocation(isAutoGps = false))
+            switched = true
+        }
+        return switched
+    }
+
+    suspend fun updateLocation(locationData: LocationData) {
+        val userLocation = UserLocation(
+            cityNameAr = locationData.cityNameAr,
+            cityNameEn = locationData.cityName,
+            countryCode = locationData.countryCode,
+            latitude = locationData.latitude,
+            longitude = locationData.longitude,
+            elevation = locationData.elevation,
+            timeZoneId = locationData.timeZoneId,
+            isAutoGps = !locationData.isCustomLocation,
+        )
+        dataStore.edit { preferences ->
+            writeUserLocation(preferences, userLocation)
+            if (locationData.countryName.isNotBlank()) {
+                preferences[PreferencesKeys.COUNTRY_NAME] = locationData.countryName
+            }
+        }
+    }
+
+    private fun writeUserLocation(preferences: MutablePreferences, userLocation: UserLocation) {
+        preferences[PreferencesKeys.LATITUDE] = userLocation.latitude
+        preferences[PreferencesKeys.LONGITUDE] = userLocation.longitude
+        if (!userLocation.cityNameAr.isNullOrBlank()) {
+            preferences[PreferencesKeys.CITY_NAME_AR] = userLocation.cityNameAr
+        } else {
+            preferences.remove(PreferencesKeys.CITY_NAME_AR)
+        }
+        preferences[PreferencesKeys.CITY_NAME_EN] = userLocation.cityNameEn
+        preferences[PreferencesKeys.CITY_NAME] = userLocation.cityNameEn
+        preferences[PreferencesKeys.COUNTRY_CODE] = userLocation.countryCode
+        val countryDisplay = userLocation.getLocalizedCountryName()
+        if (countryDisplay.isNotBlank()) {
+            preferences[PreferencesKeys.COUNTRY_NAME] = countryDisplay
+        } else {
+            preferences.remove(PreferencesKeys.COUNTRY_NAME)
+        }
+        preferences[PreferencesKeys.ELEVATION] = userLocation.elevation
+        preferences[PreferencesKeys.TIMEZONE_ID] = userLocation.timeZoneId
+        preferences[PreferencesKeys.IS_AUTO_GPS] = userLocation.isAutoGps
+        preferences[PreferencesKeys.IS_CUSTOM_LOCATION] = !userLocation.isAutoGps
     }
 
     suspend fun updateCalculationConfig(config: CalculationConfig) {

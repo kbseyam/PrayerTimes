@@ -13,10 +13,12 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.database.dao.CityDao
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.Resource
+import com.kbseyam.prayertimes.core.model.UserLocation
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -35,6 +37,7 @@ class FusedLocationTrackerImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val fusedLocationProviderClient: FusedLocationProviderClient,
     private val geocoder: Geocoder,
+    private val cityDao: CityDao,
     private val dataStoreManager: DataStoreManager,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : LocationTracker {
@@ -55,11 +58,12 @@ class FusedLocationTrackerImpl @Inject constructor(
 
     @SuppressLint("MissingPermission")
     override suspend fun getCurrentLocation(): Resource<LocationData> = withContext(ioDispatcher) {
-        val cachedLocation = runCatching {
-            dataStoreManager.userPreferencesFlow.first().locationData
-        }.getOrDefault(LocationData.MAKKAH_DEFAULT)
-
-        val fallbackLocation = resolveGeocodedLocation(cachedLocation)
+        val activeLocale = context.resources.configuration.locales[0]
+        val cachedPrefs = runCatching {
+            dataStoreManager.userPreferencesFlow.first()
+        }.getOrNull()
+        val cachedUserLocation = cachedPrefs?.userLocation ?: UserLocation.MAKKAH_DEFAULT
+        val fallbackLocation = cachedPrefs?.locationData ?: cachedUserLocation.toLocationData(activeLocale)
 
         if (!hasLocationPermission()) {
             return@withContext Resource.Error(
@@ -87,23 +91,44 @@ class FusedLocationTrackerImpl @Inject constructor(
 
             val lat = location.latitude
             val lng = location.longitude
-            val timeZoneId = TimeZone.getDefault().id ?: ZoneId.systemDefault().id
+            val deviceTimeZoneId = TimeZone.getDefault().id ?: ZoneId.systemDefault().id
 
-            val addressResult = getAddressFromGeocoder(lat, lng)
-            val cityName = addressResult?.first?.takeIf { it.isNotBlank() } ?: fallbackLocation.cityName
-            val countryName = addressResult?.second?.takeIf { it.isNotBlank() } ?: fallbackLocation.countryName
+            val nearestCity = runCatching { cityDao.getNearestCity(lat, lng) }.getOrNull()
 
-            val newLocation = LocationData(
-                latitude = lat,
-                longitude = lng,
-                cityName = cityName,
-                countryName = countryName,
-                timeZoneId = timeZoneId,
-                isCustomLocation = false,
-            )
+            val newUserLocation = if (nearestCity != null) {
+                val resolvedZone = nearestCity.timezone
+                    .takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
+                    ?: deviceTimeZoneId
+                UserLocation(
+                    cityNameAr = nearestCity.nameAr,
+                    cityNameEn = nearestCity.nameEn,
+                    countryCode = nearestCity.country,
+                    latitude = lat,
+                    longitude = lng,
+                    elevation = nearestCity.elevation,
+                    timeZoneId = resolvedZone,
+                    isAutoGps = true,
+                )
+            } else {
+                val addressResult = getAddressFromGeocoder(lat, lng, activeLocale)
+                val cityName = addressResult?.first?.takeIf { it.isNotBlank() }
+                    ?: cachedUserLocation.cityNameEn
+                val countryCode = addressResult?.third?.takeIf { it.isNotBlank() }
+                    ?: cachedUserLocation.countryCode
+                UserLocation(
+                    cityNameAr = null,
+                    cityNameEn = cityName,
+                    countryCode = countryCode,
+                    latitude = lat,
+                    longitude = lng,
+                    elevation = 0,
+                    timeZoneId = deviceTimeZoneId,
+                    isAutoGps = true,
+                )
+            }
 
-            dataStoreManager.updateLocation(newLocation)
-            Resource.Success(newLocation)
+            dataStoreManager.updateUserLocation(newUserLocation)
+            Resource.Success(newUserLocation.toLocationData(activeLocale))
         } catch (e: Exception) {
             Resource.Error(
                 exception = e,
@@ -117,10 +142,25 @@ class FusedLocationTrackerImpl @Inject constructor(
         latitude: Double,
         longitude: Double,
     ): LocationData? = withContext(ioDispatcher) {
-        val addressResult = getAddressFromGeocoder(latitude, longitude)
+        val activeLocale = context.resources.configuration.locales[0]
+        val nearestCity = runCatching { cityDao.getNearestCity(latitude, longitude) }.getOrNull()
+        if (nearestCity != null) {
+            return@withContext UserLocation(
+                cityNameAr = nearestCity.nameAr,
+                cityNameEn = nearestCity.nameEn,
+                countryCode = nearestCity.country,
+                latitude = latitude,
+                longitude = longitude,
+                elevation = nearestCity.elevation,
+                timeZoneId = nearestCity.timezone,
+                isAutoGps = false,
+            ).toLocationData(activeLocale)
+        }
+
+        val addressResult = getAddressFromGeocoder(latitude, longitude, activeLocale)
         val timeZoneId = TimeZone.getDefault().id ?: ZoneId.systemDefault().id
 
-        addressResult?.let { (city, country) ->
+        addressResult?.let { (city, country, countryCode) ->
             LocationData(
                 latitude = latitude,
                 longitude = longitude,
@@ -128,20 +168,43 @@ class FusedLocationTrackerImpl @Inject constructor(
                 countryName = country.ifBlank { context.getString(R.string.unknown_country) },
                 timeZoneId = timeZoneId,
                 isCustomLocation = true,
+                countryCode = countryCode,
             )
         }
     }
 
     override suspend fun regeocodeStoredLocation(locale: Locale?): LocationData? = withContext(ioDispatcher) {
-        val cachedLocation = runCatching {
-            dataStoreManager.userPreferencesFlow.first().locationData
+        val prefs = runCatching {
+            dataStoreManager.userPreferencesFlow.first()
         }.getOrNull() ?: return@withContext null
 
-        resolveGeocodedLocation(cachedLocation, locale)
+        val targetLocale = locale ?: context.resources.configuration.locales[0]
+        val stored = prefs.userLocation
+
+        if (stored.countryCode.isNotBlank() && stored.cityNameEn.isNotBlank()) {
+            return@withContext stored.toLocationData(targetLocale)
+        }
+
+        val nearestCity = runCatching {
+            cityDao.getNearestCity(stored.latitude, stored.longitude)
+        }.getOrNull()
+
+        if (nearestCity != null) {
+            val updated = stored.copy(
+                cityNameAr = nearestCity.nameAr,
+                cityNameEn = nearestCity.nameEn,
+                countryCode = nearestCity.country,
+                elevation = nearestCity.elevation,
+            )
+            dataStoreManager.updateUserLocation(updated)
+            return@withContext updated.toLocationData(targetLocale)
+        }
+
+        resolveGeocodedLocation(prefs.locationData, targetLocale)
     }
 
     private suspend fun resolveGeocodedLocation(fallback: LocationData, locale: Locale? = null): LocationData {
-        val (geocodedCity, geocodedCountry) = getAddressFromGeocoder(
+        val (geocodedCity, geocodedCountry, geocodedCountryCode) = getAddressFromGeocoder(
             fallback.latitude,
             fallback.longitude,
             locale,
@@ -149,9 +212,17 @@ class FusedLocationTrackerImpl @Inject constructor(
 
         val city = geocodedCity.ifBlank { fallback.cityName }
         val country = geocodedCountry.ifBlank { fallback.countryName }
-        val updated = fallback.copy(cityName = city, countryName = country)
+        val countryCode = geocodedCountryCode.ifBlank { fallback.countryCode }
+        val updated = fallback.copy(
+            cityName = city,
+            countryName = country,
+            countryCode = countryCode,
+        )
 
-        if ((updated.cityName != fallback.cityName) || (updated.countryName != fallback.countryName)) {
+        if ((updated.cityName != fallback.cityName) ||
+            (updated.countryName != fallback.countryName) ||
+            (updated.countryCode != fallback.countryCode)
+        ) {
             dataStoreManager.updateLocation(updated)
         }
         return updated
@@ -161,9 +232,9 @@ class FusedLocationTrackerImpl @Inject constructor(
         latitude: Double,
         longitude: Double,
         locale: Locale? = null,
-    ): Pair<String, String>? = withContext(ioDispatcher) {
+    ): Triple<String, String, String>? = withContext(ioDispatcher) {
         val activeLocale = locale ?: context.resources.configuration.locales[0]
-        val currentGeocoder = Geocoder(context, activeLocale)
+        val currentGeocoder = if (locale == null) geocoder else Geocoder(context, activeLocale)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { continuation ->
@@ -182,7 +253,8 @@ class FusedLocationTrackerImpl @Inject constructor(
                                             ?: address.featureName?.takeIf { it.isNotBlank() }
                                             ?: ""
                                         val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
-                                        continuation.resume(Pair(city, country))
+                                        val countryCode = address.countryCode?.takeIf { it.isNotBlank() } ?: ""
+                                        continuation.resume(Triple(city, country, countryCode))
                                     } else {
                                         continuation.resume(null)
                                     }
@@ -191,7 +263,7 @@ class FusedLocationTrackerImpl @Inject constructor(
                                 override fun onError(errorMessage: String?) {
                                     continuation.resume(null)
                                 }
-                            }
+                            },
                         )
                     } catch (_: Exception) {
                         continuation.resume(null)
@@ -208,7 +280,8 @@ class FusedLocationTrackerImpl @Inject constructor(
                         ?: address.featureName?.takeIf { it.isNotBlank() }
                         ?: ""
                     val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
-                    Pair(city, country)
+                    val countryCode = address.countryCode?.takeIf { it.isNotBlank() } ?: ""
+                    Triple(city, country, countryCode)
                 } else {
                     null
                 }

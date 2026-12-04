@@ -4,9 +4,11 @@ import androidx.compose.runtime.Immutable
 
 @Immutable
 data class UserPreferences(
-    val locationData: LocationData = LocationData.MAKKAH_DEFAULT,
+    val userLocation: UserLocation = UserLocation.MAKKAH_DEFAULT,
+    val savedManualCity: SavedManualCity? = null,
+    val locationData: LocationData = userLocation.toLocationData(),
     val calculationConfig: CalculationConfig = CalculationConfig(),
     val isNotificationEnabled: Boolean = true,
     val disabledPrayerNotifications: Set<PrayerType> = emptySet(),
-    val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM
+    val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,
 )

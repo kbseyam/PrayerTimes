@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.kbseyam.prayertimes.R
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.math.abs
 
 @Immutable
@@ -14,6 +15,9 @@ data class LocationData(
     val countryName: String,
     val timeZoneId: String,
     val isCustomLocation: Boolean = false,
+    val cityNameAr: String? = null,
+    val countryCode: String = "",
+    val elevation: Int = 0,
 ) {
     /**
      * Checks if this location corresponds to Makkah al-Mukarramah based purely on geographical coordinates.
@@ -24,16 +28,26 @@ data class LocationData(
     }
 
     /**
-     * Returns the city name directly as resolved by Geocoder (or fallback if empty).
+     * Returns the city name localized for the active configuration locale.
      */
     fun getLocalizedCityName(context: Context): String {
-        return cityName.ifBlank { context.getString(R.string.unknown_city) }
+        val locale = context.resources.configuration.locales[0]
+        val isArabic = locale.language.equals("ar", ignoreCase = true)
+        val resolved = if (isArabic && !cityNameAr.isNullOrBlank()) cityNameAr else cityName
+        return resolved.ifBlank { context.getString(R.string.unknown_city) }
     }
 
     /**
-     * Returns the country name directly as resolved by Geocoder (or fallback if empty).
+     * Returns the country name localized for the active configuration locale.
      */
     fun getLocalizedCountryName(context: Context): String {
+        val locale = context.resources.configuration.locales[0]
+        if (countryCode.isNotBlank()) {
+            val localized = runCatching {
+                Locale.Builder().setRegion(countryCode).build().getDisplayCountry(locale)
+            }.getOrDefault("")
+            if (localized.isNotBlank()) return localized
+        }
         return countryName.ifBlank { context.getString(R.string.unknown_country) }
     }
 
@@ -72,10 +86,13 @@ data class LocationData(
         val MAKKAH_DEFAULT = LocationData(
             latitude = MAKKAH_LATITUDE,
             longitude = MAKKAH_LONGITUDE,
-            cityName = "",
-            countryName = "",
+            cityName = "Makkah",
+            countryName = "Saudi Arabia",
             timeZoneId = MAKKAH_TIMEZONE,
             isCustomLocation = false,
+            cityNameAr = "مكة المكرمة",
+            countryCode = "SA",
+            elevation = 333,
         )
     }
 }

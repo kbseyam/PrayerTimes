@@ -35,7 +35,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
         // 1. Schedule remaining prayers for today
         for (prayer in todaySchedule.prayers) {
             if (prayer.isNotificationEnabled && prayer.instant.isAfter(now)) {
-                schedulePrayerAlarm(prayer, todaySchedule.locationData.cityName, isTomorrow = false)
+                schedulePrayerAlarm(prayer, todaySchedule.locationData.getLocalizedCityName(context), isTomorrow = false)
             } else if (!prayer.isNotificationEnabled) {
                 cancelAlarmForCode(prayer.type.ordinal)
             }
@@ -45,7 +45,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
         tomorrowSchedule?.let { schedule ->
             for (prayer in schedule.prayers) {
                 if (prayer.isNotificationEnabled && prayer.instant.isAfter(now)) {
-                    schedulePrayerAlarm(prayer, schedule.locationData.cityName, isTomorrow = true)
+                    schedulePrayerAlarm(prayer, schedule.locationData.getLocalizedCityName(context), isTomorrow = true)
                 } else if (!prayer.isNotificationEnabled) {
                     cancelAlarmForCode(TOMORROW_REQUEST_CODE_OFFSET + prayer.type.ordinal)
                 }
