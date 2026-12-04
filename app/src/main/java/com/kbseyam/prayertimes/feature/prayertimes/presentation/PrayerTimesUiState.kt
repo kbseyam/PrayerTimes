@@ -10,4 +10,5 @@ data class PrayerTimesUiState(
     val isLoadingLocation: Boolean = false,
     val userErrorMessage: String? = null,
     val selectedDate: LocalDate = LocalDate.now(),
+    val cityToday: LocalDate = selectedDate,
 )

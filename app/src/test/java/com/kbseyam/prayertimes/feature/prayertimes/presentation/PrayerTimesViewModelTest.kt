@@ -14,38 +14,49 @@ import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetPrayerTimes
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.TogglePrayerNotificationUseCase
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
 
 class PrayerTimesViewModelTest {
 
-    private val sampleSchedule = DailyPrayerSchedule(
-        date = LocalDate.now(),
-        hijrahDate = null,
-        hijriDateFormatted = "14 Ramadan 1447 AH",
-        locationData = LocationData.MAKKAH_DEFAULT,
-        prayers = listOf(
-            PrayerItem(PrayerType.FAJR, Instant.now().plusSeconds(3600), LocalTime.of(5, 0), isCurrent = false, isNext = true),
-        ),
-        currentPrayer = null,
-        nextPrayer = PrayerItem(PrayerType.FAJR, Instant.now().plusSeconds(3600), LocalTime.of(5, 0), isCurrent = false, isNext = true),
-        timeRemainingToNext = Duration.ofHours(1),
+    // 2026-12-04T04:15:00Z = 07:15 Dec 4 in Asia/Riyadh, 23:15 Dec 3 in America/New_York
+    private val fixedInstant = Instant.parse("2026-12-04T04:15:00Z")
+    private val mutableClock = MutableTestClock(fixedInstant)
+
+    private val newYorkLocation = LocationData(
+        latitude = 40.7128,
+        longitude = -74.0060,
+        cityName = "New York",
+        countryName = "United States",
+        timeZoneId = "America/New_York",
+        isCustomLocation = true,
+        countryCode = "US",
     )
 
-    private val repository = FakePrayerTimesRepository(sampleSchedule)
-    private val getPrayerTimesUseCase = GetPrayerTimesUseCase(repository, Dispatchers.Unconfined)
-    private val getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(repository)
+    private lateinit var repository: FakePrayerTimesRepository
+    private lateinit var getPrayerTimesUseCase: GetPrayerTimesUseCase
+    private lateinit var getInitialPrayerScheduleUseCase: GetInitialPrayerScheduleUseCase
     private val calculateNextPrayerUseCase = CalculateNextPrayerUseCase()
-    private val fetchLocationUseCase = FetchLocationUseCase(repository, Dispatchers.Unconfined)
-    private val togglePrayerNotificationUseCase = TogglePrayerNotificationUseCase(repository, Dispatchers.Unconfined)
+    private lateinit var fetchLocationUseCase: FetchLocationUseCase
+    private lateinit var togglePrayerNotificationUseCase: TogglePrayerNotificationUseCase
     private val prayerAlarmScheduler = FakePrayerAlarmScheduler()
 
     private val widgetUpdater = object : PrayerTimesWidgetUpdater {
@@ -56,7 +67,25 @@ class PrayerTimesViewModelTest {
 
     @Before
     fun setUp() {
-        viewModel = PrayerTimesViewModel(
+        mutableClock.setInstant(fixedInstant)
+        repository = FakePrayerTimesRepository(
+            initialLocation = LocationData.MAKKAH_DEFAULT,
+            clock = mutableClock,
+        )
+        getPrayerTimesUseCase = GetPrayerTimesUseCase(repository, Dispatchers.Unconfined)
+        getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(repository)
+        fetchLocationUseCase = FetchLocationUseCase(repository, Dispatchers.Unconfined)
+        togglePrayerNotificationUseCase = TogglePrayerNotificationUseCase(repository, Dispatchers.Unconfined)
+
+        viewModel = createViewModel()
+    }
+
+    private fun createViewModel(
+        updater: PrayerTimesWidgetUpdater = widgetUpdater,
+        ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined,
+        mainDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined,
+    ): PrayerTimesViewModel {
+        return PrayerTimesViewModel(
             getPrayerTimesUseCase = getPrayerTimesUseCase,
             getInitialPrayerScheduleUseCase = getInitialPrayerScheduleUseCase,
             calculateNextPrayerUseCase = calculateNextPrayerUseCase,
@@ -64,16 +93,18 @@ class PrayerTimesViewModelTest {
             togglePrayerNotificationUseCase = togglePrayerNotificationUseCase,
             prayerAlarmScheduler = prayerAlarmScheduler,
             prayerTimesRepository = repository,
-            widgetUpdater = widgetUpdater,
-            ioDispatcher = Dispatchers.Unconfined,
-            mainDispatcher = Dispatchers.Unconfined,
+            widgetUpdater = updater,
+            clock = mutableClock,
+            ioDispatcher = ioDispatcher,
+            mainDispatcher = mainDispatcher,
         )
     }
 
     @Test
     fun `initial uiState contains schedule`() {
         assertNotNull(viewModel.uiState.value.schedule)
-        assertEquals(LocalDate.now(), viewModel.uiState.value.selectedDate)
+        assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.selectedDate)
+        assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.cityToday)
     }
 
     @Test
@@ -85,12 +116,58 @@ class PrayerTimesViewModelTest {
 
     @Test
     fun `onNextDay and onPreviousDay update selectedDate`() {
-        val today = LocalDate.now()
+        val cityToday = LocalDate.of(2026, 12, 4)
         viewModel.onNextDay()
-        assertEquals(today.plusDays(1), viewModel.uiState.value.selectedDate)
+        assertEquals(cityToday.plusDays(1), viewModel.uiState.value.selectedDate)
 
         viewModel.onPreviousDay()
-        assertEquals(today, viewModel.uiState.value.selectedDate)
+        assertEquals(cityToday, viewModel.uiState.value.selectedDate)
+    }
+
+    @Test
+    fun `initial date and switching city follow selected city timezone`() {
+        assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.selectedDate)
+        assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.schedule?.date)
+
+        repository.emitLocation(newYorkLocation)
+
+        assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.cityToday)
+        assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.selectedDate)
+        assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.schedule?.date)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `midnight rollover in selected city timezone updates date when viewing today`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val beforeMidnightNewYork = Instant.parse("2026-12-04T04:59:59Z") // 23:59:59 EST Dec 3
+        mutableClock.setInstant(beforeMidnightNewYork)
+        repository = FakePrayerTimesRepository(
+            initialLocation = newYorkLocation,
+            clock = mutableClock,
+        )
+        getPrayerTimesUseCase = GetPrayerTimesUseCase(repository, testDispatcher)
+        getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(repository)
+        fetchLocationUseCase = FetchLocationUseCase(repository, testDispatcher)
+        togglePrayerNotificationUseCase = TogglePrayerNotificationUseCase(repository, testDispatcher)
+
+        val vm = createViewModel(ioDispatcher = testDispatcher, mainDispatcher = testDispatcher)
+        runCurrent()
+        assertEquals(LocalDate.of(2026, 12, 3), vm.uiState.value.cityToday)
+        assertEquals(LocalDate.of(2026, 12, 3), vm.uiState.value.selectedDate)
+
+        vm.startTicker()
+        runCurrent()
+
+        mutableClock.setInstant(beforeMidnightNewYork.plusSeconds(1)) // 00:00:00 EST Dec 4
+        advanceTimeBy(1.seconds)
+        runCurrent()
+
+        assertEquals(LocalDate.of(2026, 12, 4), vm.uiState.value.cityToday)
+        assertEquals(LocalDate.of(2026, 12, 4), vm.uiState.value.selectedDate)
+        assertEquals(LocalDate.of(2026, 12, 4), vm.uiState.value.schedule?.date)
+
+        vm.stopTicker()
     }
 
     @Test
@@ -101,18 +178,7 @@ class PrayerTimesViewModelTest {
                 updateCalls++
             }
         }
-        val vm = PrayerTimesViewModel(
-            getPrayerTimesUseCase = getPrayerTimesUseCase,
-            getInitialPrayerScheduleUseCase = getInitialPrayerScheduleUseCase,
-            calculateNextPrayerUseCase = calculateNextPrayerUseCase,
-            fetchLocationUseCase = fetchLocationUseCase,
-            togglePrayerNotificationUseCase = togglePrayerNotificationUseCase,
-            prayerAlarmScheduler = prayerAlarmScheduler,
-            prayerTimesRepository = repository,
-            widgetUpdater = countingUpdater,
-            ioDispatcher = Dispatchers.Unconfined,
-            mainDispatcher = Dispatchers.Unconfined,
-        )
+        val vm = createViewModel(updater = countingUpdater)
 
         vm.onLanguageChanged(java.util.Locale.ENGLISH)
         vm.onLanguageChanged(java.util.Locale.ENGLISH)
@@ -123,6 +189,21 @@ class PrayerTimesViewModelTest {
     }
 }
 
+private class MutableTestClock(
+    private var currentInstant: Instant,
+    private val zone: ZoneId = ZoneOffset.UTC,
+) : Clock() {
+    fun setInstant(instant: Instant) {
+        currentInstant = instant
+    }
+
+    override fun getZone(): ZoneId = zone
+
+    override fun withZone(zone: ZoneId): Clock = MutableTestClock(currentInstant, zone)
+
+    override fun instant(): Instant = currentInstant
+}
+
 private class FakePrayerAlarmScheduler : PrayerAlarmScheduler {
     override fun scheduleAlarms(schedule: DailyPrayerSchedule) {}
     override fun schedulePrayerAlarm(prayerItem: PrayerItem, locationName: String) {}
@@ -131,25 +212,67 @@ private class FakePrayerAlarmScheduler : PrayerAlarmScheduler {
     override fun canScheduleExactAlarms(): Boolean = true
 }
 
-private class FakePrayerTimesRepository(private val schedule: DailyPrayerSchedule) : PrayerTimesRepository {
-    override fun getInitialPrayerSchedule(date: LocalDate, referenceInstant: Instant): DailyPrayerSchedule {
-        return schedule
+private class FakePrayerTimesRepository(
+    initialLocation: LocationData,
+    private val clock: Clock,
+) : PrayerTimesRepository {
+
+    private val locationFlow = MutableStateFlow(initialLocation)
+
+    fun emitLocation(locationData: LocationData) {
+        locationFlow.value = locationData
     }
 
-    override fun getPrayerScheduleFlow(date: LocalDate, referenceInstant: Instant): Flow<DailyPrayerSchedule> {
-        return flowOf(schedule)
+    override fun getInitialPrayerSchedule(date: LocalDate?, referenceInstant: Instant): DailyPrayerSchedule {
+        return buildSchedule(locationFlow.value, date, referenceInstant, dayOffset = 0L)
     }
 
-    override fun observeLocation(): Flow<LocationData> {
-        return flowOf(LocationData.MAKKAH_DEFAULT)
+    override fun getPrayerScheduleFlow(
+        date: LocalDate?,
+        referenceInstant: Instant?,
+        dayOffset: Long,
+    ): Flow<DailyPrayerSchedule> {
+        return locationFlow.map { location ->
+            buildSchedule(location, date, referenceInstant ?: clock.instant(), dayOffset)
+        }
     }
+
+    private fun buildSchedule(
+        locationData: LocationData,
+        date: LocalDate?,
+        referenceInstant: Instant,
+        dayOffset: Long,
+    ): DailyPrayerSchedule {
+        val zoneId = locationData.getZoneId()
+        val resolvedDate = date ?: referenceInstant.atZone(zoneId).toLocalDate().plusDays(dayOffset)
+        val nextInstant = referenceInstant.plusSeconds(3600)
+        val fajrItem = PrayerItem(
+            type = PrayerType.FAJR,
+            instant = nextInstant,
+            localTime = LocalTime.of(5, 0),
+            isCurrent = false,
+            isNext = true,
+        )
+        return DailyPrayerSchedule(
+            date = resolvedDate,
+            hijrahDate = null,
+            hijriDateFormatted = "14 Ramadan 1447 AH",
+            locationData = locationData,
+            prayers = listOf(fajrItem),
+            currentPrayer = null,
+            nextPrayer = fajrItem,
+            timeRemainingToNext = Duration.ofHours(1),
+        )
+    }
+
+    override fun observeLocation(): Flow<LocationData> = locationFlow
 
     override suspend fun refreshLocation(): Resource<LocationData> {
-        return Resource.Success(LocationData.MAKKAH_DEFAULT)
+        return Resource.Success(locationFlow.value)
     }
 
-    override suspend fun regeocodeLocation(locale: java.util.Locale?): LocationData? {
-        return LocationData.MAKKAH_DEFAULT
+    override suspend fun regeocodeLocation(locale: java.util.Locale?): LocationData {
+        return locationFlow.value
     }
 
     override suspend fun togglePrayerNotification(prayerType: PrayerType, enabled: Boolean) {}

@@ -65,6 +65,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 @Composable
 fun PrayerTimesRoute(
@@ -105,6 +106,7 @@ fun PrayerTimesRoute(
         onNextDay = viewModel::onNextDay,
         onToday = viewModel::onToday,
         countdownRemaining = viewModel.countdownRemaining,
+        currentInstant = viewModel.currentInstant,
         modifier = modifier,
     )
 }
@@ -119,6 +121,7 @@ fun PrayerTimesScreen(
     onNextDay: () -> Unit = {},
     onToday: () -> Unit = {},
     countdownRemaining: StateFlow<Duration> = MutableStateFlow(Duration.ZERO),
+    currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -227,6 +230,9 @@ fun PrayerTimesScreen(
                         LocationHeaderCard(
                             schedule = schedule,
                             isLoadingLocation = uiState.isLoadingLocation,
+                            use24HourFormat = use24HourFormat,
+                            currentInstant = currentInstant,
+                            isCurrentDay = (schedule.date == uiState.cityToday),
                             onRefreshLocation = handleRefreshLocationClick,
                             onPreviousDay = onPreviousDay,
                             onNextDay = onNextDay,
@@ -305,8 +311,10 @@ fun PrayerTimesScreen(
     }
 }
 
+private val previewCityDate = LocalDate.now(ZoneId.of("Asia/Riyadh"))
+
 private val sampleSchedule = DailyPrayerSchedule(
-    date = LocalDate.now(),
+    date = previewCityDate,
     hijrahDate = null,
     hijriDateFormatted = "14 Ramadan 1447 AH",
     locationData = LocationData(
@@ -335,7 +343,11 @@ private val sampleSchedule = DailyPrayerSchedule(
 private fun PrayerTimesScreenPreviewLight() {
     PrayerTimesTheme(darkTheme = false) {
         PrayerTimesScreen(
-            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            uiState = PrayerTimesUiState(
+                schedule = sampleSchedule,
+                selectedDate = previewCityDate,
+                cityToday = previewCityDate,
+            ),
             onRefreshLocation = {},
             onClearError = {},
         )
@@ -347,7 +359,11 @@ private fun PrayerTimesScreenPreviewLight() {
 private fun PrayerTimesScreenPreviewDark() {
     PrayerTimesTheme(darkTheme = true) {
         PrayerTimesScreen(
-            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            uiState = PrayerTimesUiState(
+                schedule = sampleSchedule,
+                selectedDate = previewCityDate,
+                cityToday = previewCityDate,
+            ),
             onRefreshLocation = {},
             onClearError = {},
         )
@@ -359,7 +375,11 @@ private fun PrayerTimesScreenPreviewDark() {
 private fun PrayerTimesScreenPreviewTablet() {
     PrayerTimesTheme {
         PrayerTimesScreen(
-            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            uiState = PrayerTimesUiState(
+                schedule = sampleSchedule,
+                selectedDate = previewCityDate,
+                cityToday = previewCityDate,
+            ),
             onRefreshLocation = {},
             onClearError = {},
         )
@@ -371,7 +391,11 @@ private fun PrayerTimesScreenPreviewTablet() {
 private fun PrayerTimesScreenPreviewFontScaled() {
     PrayerTimesTheme {
         PrayerTimesScreen(
-            uiState = PrayerTimesUiState(schedule = sampleSchedule),
+            uiState = PrayerTimesUiState(
+                schedule = sampleSchedule,
+                selectedDate = previewCityDate,
+                cityToday = previewCityDate,
+            ),
             onRefreshLocation = {},
             onClearError = {},
         )
@@ -385,12 +409,14 @@ private fun PrayerTimesScreenPreviewOtherDay() {
         PrayerTimesScreen(
             uiState = PrayerTimesUiState(
                 schedule = sampleSchedule.copy(
-                    date = LocalDate.now().plusDays(1),
+                    date = previewCityDate.plusDays(1),
                     nextPrayer = null,
                     currentPrayer = null,
                     timeRemainingToNext = null,
                     nextDayFajr = null,
                 ),
+                selectedDate = previewCityDate.plusDays(1),
+                cityToday = previewCityDate,
             ),
             onRefreshLocation = {},
             onClearError = {},

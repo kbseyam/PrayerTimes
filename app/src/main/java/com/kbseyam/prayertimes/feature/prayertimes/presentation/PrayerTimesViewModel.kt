@@ -18,6 +18,7 @@ import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.TogglePrayerNo
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,14 +27,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -47,14 +52,26 @@ class PrayerTimesViewModel @Inject constructor(
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
     private val prayerTimesRepository: PrayerTimesRepository,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
+    private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val initialSchedule: DailyPrayerSchedule = getInitialPrayerScheduleUseCase()
+    private val initialSchedule: DailyPrayerSchedule = getInitialPrayerScheduleUseCase(
+        referenceInstant = clock.instant(),
+    )
 
-    private val _uiState = MutableStateFlow(PrayerTimesUiState(schedule = initialSchedule))
+    private val _uiState = MutableStateFlow(
+        PrayerTimesUiState(
+            schedule = initialSchedule,
+            selectedDate = initialSchedule.date,
+            cityToday = initialSchedule.date,
+        ),
+    )
     val uiState: StateFlow<PrayerTimesUiState> = _uiState.asStateFlow()
+
+    private val _currentInstant = MutableStateFlow(clock.instant())
+    val currentInstant: StateFlow<Instant> = _currentInstant.asStateFlow()
 
     val countdownRemaining: StateFlow<Duration> = _uiState
         .map { it.schedule?.timeRemainingToNext ?: Duration.ZERO }
@@ -64,53 +81,91 @@ class PrayerTimesViewModel @Inject constructor(
             initialValue = initialSchedule.timeRemainingToNext ?: Duration.ZERO,
         )
 
+    private data class ScheduleTrigger(
+        val dayOffset: Long = 0L,
+        val cityTodayMarker: LocalDate,
+    )
+
+    private val scheduleTrigger = MutableStateFlow(
+        ScheduleTrigger(
+            dayOffset = 0L,
+            cityTodayMarker = initialSchedule.date,
+        ),
+    )
+
     private var tickerJob: Job? = null
     private var lastProcessedLocale: java.util.Locale? = null
 
     init {
-        val initialDate = _uiState.value.selectedDate
-        observePrayerSchedule(initialDate)
+        observeScheduleUpdates()
     }
 
     fun onPreviousDay() {
-        val previousDay = _uiState.value.selectedDate.minusDays(1)
+        val state = _uiState.value
+        val currentOffset = ChronoUnit.DAYS.between(state.cityToday, state.selectedDate)
+        val newOffset = currentOffset - 1L
+        val previousDay = state.cityToday.plusDays(newOffset)
         _uiState.update { it.copy(selectedDate = previousDay) }
-        observePrayerSchedule(previousDay)
+        scheduleTrigger.value = ScheduleTrigger(
+            dayOffset = newOffset,
+            cityTodayMarker = state.cityToday,
+        )
     }
 
     fun onNextDay() {
-        val nextDay = _uiState.value.selectedDate.plusDays(1)
+        val state = _uiState.value
+        val currentOffset = ChronoUnit.DAYS.between(state.cityToday, state.selectedDate)
+        val newOffset = currentOffset + 1L
+        val nextDay = state.cityToday.plusDays(newOffset)
         _uiState.update { it.copy(selectedDate = nextDay) }
-        observePrayerSchedule(nextDay)
+        scheduleTrigger.value = ScheduleTrigger(
+            dayOffset = newOffset,
+            cityTodayMarker = state.cityToday,
+        )
     }
 
     fun onToday() {
-        val today = LocalDate.now()
-        _uiState.update { it.copy(selectedDate = today) }
-        observePrayerSchedule(today)
+        val now = clock.instant()
+        val state = _uiState.value
+        val cityZoneId = state.schedule?.locationData?.getZoneId() ?: ZoneId.systemDefault()
+        val cityToday = now.atZone(cityZoneId).toLocalDate()
+        _uiState.update { it.copy(selectedDate = cityToday, cityToday = cityToday) }
+        scheduleTrigger.value = ScheduleTrigger(
+            dayOffset = 0L,
+            cityTodayMarker = cityToday,
+        )
     }
 
-    private fun observePrayerSchedule(date: LocalDate) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeScheduleUpdates() {
         viewModelScope.launch(ioDispatcher) {
-            getPrayerTimesUseCase(date).collectLatest { schedule ->
-                withContext(mainDispatcher) {
-                    _uiState.update {
-                        it.copy(
-                            schedule = schedule,
-                            userErrorMessage = null,
-                        )
+            scheduleTrigger
+                .flatMapLatest { trigger ->
+                    getPrayerTimesUseCase(dayOffset = trigger.dayOffset)
+                }
+                .collectLatest { schedule ->
+                    val now = clock.instant()
+                    val cityToday = now.atZone(schedule.locationData.getZoneId()).toLocalDate()
+                    withContext(mainDispatcher) {
+                        _uiState.update {
+                            it.copy(
+                                schedule = schedule,
+                                selectedDate = schedule.date,
+                                cityToday = cityToday,
+                                userErrorMessage = null,
+                            )
+                        }
+                    }
+                    if (schedule.date == cityToday) {
+                        val tomorrow = cityToday.plusDays(1)
+                        val tomorrowSchedule = try {
+                            getPrayerTimesUseCase(date = tomorrow, referenceInstant = now).first()
+                        } catch (_: Exception) {
+                            null
+                        }
+                        prayerAlarmScheduler.scheduleAlarms(schedule, tomorrowSchedule)
                     }
                 }
-                if (schedule.date == LocalDate.now()) {
-                    val tomorrow = LocalDate.now().plusDays(1)
-                    val tomorrowSchedule = try {
-                        getPrayerTimesUseCase(tomorrow).first()
-                    } catch (_: Exception) {
-                        null
-                    }
-                    prayerAlarmScheduler.scheduleAlarms(schedule, tomorrowSchedule)
-                }
-            }
         }
     }
 
@@ -118,23 +173,40 @@ class PrayerTimesViewModel @Inject constructor(
         if (tickerJob?.isActive == true) return
 
         tickerJob = viewModelScope.launch(ioDispatcher) {
+            syncForInstant(clock.instant())
             while (true) {
                 delay(1000.milliseconds)
-                val currentSchedule = _uiState.value.schedule
-                val selectedDate = _uiState.value.selectedDate
-                val today = LocalDate.now()
+                syncForInstant(clock.instant())
+            }
+        }
+    }
 
-                if (currentSchedule != null && currentSchedule.date == today) {
-                    val updatedSchedule = calculateNextPrayerUseCase(currentSchedule, Instant.now())
-                    withContext(mainDispatcher) {
-                        _uiState.update { it.copy(schedule = updatedSchedule) }
-                    }
-                } else if (selectedDate != today && currentSchedule != null && currentSchedule.date == selectedDate.minusDays(1)) {
-                    withContext(mainDispatcher) {
-                        _uiState.update { it.copy(selectedDate = today) }
-                    }
-                    observePrayerSchedule(today)
+    private suspend fun syncForInstant(now: Instant) {
+        _currentInstant.value = now
+        val state = _uiState.value
+        val currentSchedule = state.schedule ?: return
+        val newCityToday = now.atZone(currentSchedule.locationData.getZoneId()).toLocalDate()
+
+        if (newCityToday != state.cityToday) {
+            val wasViewingToday = (state.selectedDate == state.cityToday)
+            val newSelectedDate = if (wasViewingToday) newCityToday else state.selectedDate
+            val newOffset = ChronoUnit.DAYS.between(newCityToday, newSelectedDate)
+            withContext(mainDispatcher) {
+                _uiState.update {
+                    it.copy(
+                        selectedDate = newSelectedDate,
+                        cityToday = newCityToday,
+                    )
                 }
+            }
+            scheduleTrigger.value = ScheduleTrigger(
+                dayOffset = newOffset,
+                cityTodayMarker = newCityToday,
+            )
+        } else if (currentSchedule.date == newCityToday) {
+            val updatedSchedule = calculateNextPrayerUseCase(currentSchedule, now)
+            withContext(mainDispatcher) {
+                _uiState.update { it.copy(schedule = updatedSchedule) }
             }
         }
     }
@@ -194,10 +266,12 @@ class PrayerTimesViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             togglePrayerNotificationUseCase(prayerType, enabled)
             _uiState.value.schedule?.let { currentSchedule ->
-                if (currentSchedule.date == LocalDate.now()) {
-                    val tomorrow = LocalDate.now().plusDays(1)
+                val now = clock.instant()
+                val cityToday = now.atZone(currentSchedule.locationData.getZoneId()).toLocalDate()
+                if (currentSchedule.date == cityToday) {
+                    val tomorrow = cityToday.plusDays(1)
                     val tomorrowSchedule = try {
-                        getPrayerTimesUseCase(tomorrow).first()
+                        getPrayerTimesUseCase(date = tomorrow, referenceInstant = now).first()
                     } catch (_: Exception) {
                         null
                     }

@@ -10,8 +10,11 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerType
 import java.text.NumberFormat
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.util.Locale
@@ -33,6 +36,24 @@ fun getPrayerDisplayNameResId(type: PrayerType, date: LocalDate): Int {
     } else {
         type.nameResId
     }
+}
+
+fun resolveCityLocalDate(
+    instant: Instant,
+    timeZoneId: String,
+    fallbackZoneId: ZoneId = ZoneId.systemDefault(),
+): LocalDate {
+    val zoneId = runCatching { ZoneId.of(timeZoneId) }.getOrDefault(fallbackZoneId)
+    return ZonedDateTime.ofInstant(instant, zoneId).toLocalDate()
+}
+
+fun resolveCityLocalTime(
+    instant: Instant,
+    timeZoneId: String,
+    fallbackZoneId: ZoneId = ZoneId.systemDefault(),
+): LocalTime {
+    val zoneId = runCatching { ZoneId.of(timeZoneId) }.getOrDefault(fallbackZoneId)
+    return ZonedDateTime.ofInstant(instant, zoneId).toLocalTime()
 }
 
 fun formatLocalTime(

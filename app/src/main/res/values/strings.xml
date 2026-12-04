@@ -117,6 +117,7 @@
     <string name="location_city_country_format">%1$s, %2$s</string>
     <string name="location_icon_desc">Current Location</string>
     <string name="time_icon_desc">Remaining time</string>
+    <string name="city_local_time_icon_desc">City local time</string>
     <string name="auto_configure_icon_desc">Preset optimization</string>
     <string name="selected_icon_desc">Selected</string>
 
