@@ -10,7 +10,7 @@ class GetInitialPrayerScheduleUseCase @Inject constructor(
     private val prayerTimesRepository: PrayerTimesRepository,
 ) {
     operator fun invoke(
-        date: LocalDate = LocalDate.now(),
+        date: LocalDate? = null,
         referenceInstant: Instant = Instant.now(),
     ): DailyPrayerSchedule {
         return prayerTimesRepository.getInitialPrayerSchedule(date, referenceInstant)

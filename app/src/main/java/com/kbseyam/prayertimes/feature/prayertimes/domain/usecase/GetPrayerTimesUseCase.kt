@@ -15,10 +15,11 @@ class GetPrayerTimesUseCase @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     operator fun invoke(
-        date: LocalDate = LocalDate.now(),
-        referenceInstant: Instant = Instant.now(),
+        date: LocalDate? = null,
+        referenceInstant: Instant? = null,
+        dayOffset: Long = 0L,
     ): Flow<DailyPrayerSchedule> {
-        return prayerTimesRepository.getPrayerScheduleFlow(date, referenceInstant)
+        return prayerTimesRepository.getPrayerScheduleFlow(date, referenceInstant, dayOffset)
             .flowOn(ioDispatcher)
     }
 }

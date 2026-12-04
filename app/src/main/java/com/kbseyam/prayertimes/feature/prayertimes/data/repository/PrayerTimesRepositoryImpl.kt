@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
@@ -25,31 +26,38 @@ class PrayerTimesRepositoryImpl @Inject constructor(
     private val prayerCalculator: PrayerCalculator,
     private val dataStoreManager: DataStoreManager,
     private val locationTracker: LocationTracker,
+    private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : PrayerTimesRepository {
 
     override fun getInitialPrayerSchedule(
-        date: LocalDate,
+        date: LocalDate?,
         referenceInstant: Instant,
     ): DailyPrayerSchedule {
         val initialPrefs = dataStoreManager.getInitialUserPreferences()
+        val cityZoneId = initialPrefs.locationData.getZoneId()
+        val resolvedDate = date ?: referenceInstant.atZone(cityZoneId).toLocalDate()
         return prayerCalculator.calculateSchedule(
-            date = date,
+            date = resolvedDate,
             userPreferences = initialPrefs,
             referenceInstant = referenceInstant,
         )
     }
 
     override fun getPrayerScheduleFlow(
-        date: LocalDate,
-        referenceInstant: Instant,
+        date: LocalDate?,
+        referenceInstant: Instant?,
+        dayOffset: Long,
     ): Flow<DailyPrayerSchedule> {
         return dataStoreManager.userPreferencesFlow
             .map { preferences ->
+                val instant = referenceInstant ?: clock.instant()
+                val cityZoneId = preferences.locationData.getZoneId()
+                val resolvedDate = date ?: instant.atZone(cityZoneId).toLocalDate().plusDays(dayOffset)
                 prayerCalculator.calculateSchedule(
-                    date = date,
+                    date = resolvedDate,
                     userPreferences = preferences,
-                    referenceInstant = referenceInstant,
+                    referenceInstant = instant,
                 )
             }
             .flowOn(ioDispatcher)

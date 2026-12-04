@@ -11,10 +11,16 @@ import java.util.Locale
 
 interface PrayerTimesRepository {
     fun getInitialPrayerSchedule(
-        date: LocalDate = LocalDate.now(),
+        date: LocalDate? = null,
         referenceInstant: Instant = Instant.now(),
     ): DailyPrayerSchedule
-    fun getPrayerScheduleFlow(date: LocalDate, referenceInstant: Instant): Flow<DailyPrayerSchedule>
+
+    fun getPrayerScheduleFlow(
+        date: LocalDate? = null,
+        referenceInstant: Instant? = null,
+        dayOffset: Long = 0L,
+    ): Flow<DailyPrayerSchedule>
+
     fun observeLocation(): Flow<LocationData>
     suspend fun refreshLocation(): Resource<LocationData>
     suspend fun regeocodeLocation(locale: Locale? = null): LocationData?

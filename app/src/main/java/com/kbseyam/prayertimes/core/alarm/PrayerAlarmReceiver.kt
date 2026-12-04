@@ -78,7 +78,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
                 val preferences = dataStoreManager.userPreferencesFlow.first()
                 if (preferences.isNotificationEnabled) {
-                    val today = LocalDate.now()
+                    val today = LocalDate.now(preferences.locationData.getZoneId())
                     val todaySchedule = prayerCalculator.calculateSchedule(
                         date = today,
                         userPreferences = preferences
