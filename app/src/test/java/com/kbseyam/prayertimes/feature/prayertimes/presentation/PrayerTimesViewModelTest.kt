@@ -92,6 +92,35 @@ class PrayerTimesViewModelTest {
         viewModel.onPreviousDay()
         assertEquals(today, viewModel.uiState.value.selectedDate)
     }
+
+    @Test
+    fun `onLanguageChanged skips initial call and updates only when locale changes`() {
+        var updateCalls = 0
+        val countingUpdater = object : PrayerTimesWidgetUpdater {
+            override suspend fun updateWidget() {
+                updateCalls++
+            }
+        }
+        val vm = PrayerTimesViewModel(
+            getPrayerTimesUseCase = getPrayerTimesUseCase,
+            getInitialPrayerScheduleUseCase = getInitialPrayerScheduleUseCase,
+            calculateNextPrayerUseCase = calculateNextPrayerUseCase,
+            fetchLocationUseCase = fetchLocationUseCase,
+            togglePrayerNotificationUseCase = togglePrayerNotificationUseCase,
+            prayerAlarmScheduler = prayerAlarmScheduler,
+            prayerTimesRepository = repository,
+            widgetUpdater = countingUpdater,
+            ioDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = Dispatchers.Unconfined,
+        )
+
+        vm.onLanguageChanged(java.util.Locale.ENGLISH)
+        vm.onLanguageChanged(java.util.Locale.ENGLISH)
+        assertEquals(0, updateCalls)
+
+        vm.onLanguageChanged(java.util.Locale.forLanguageTag("ar"))
+        assertEquals(1, updateCalls)
+    }
 }
 
 private class FakePrayerAlarmScheduler : PrayerAlarmScheduler {

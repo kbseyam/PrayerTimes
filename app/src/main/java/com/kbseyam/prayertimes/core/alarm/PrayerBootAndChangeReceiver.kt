@@ -65,17 +65,17 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
 
         CoroutineScope(dispatcher).launch {
             try {
-                try {
-                    widgetUpdater.updateWidget()
-                } catch (_: Exception) {
-                }
-
                 if (action == Intent.ACTION_LOCALE_CHANGED || isApplicationLocaleChanged) {
                     try {
                         val targetLocale = resolveTargetLocale(context, intent, isApplicationLocaleChanged)
                         locationTracker.regeocodeStoredLocation(targetLocale)
                     } catch (_: Exception) {
                     }
+                }
+
+                try {
+                    widgetUpdater.updateWidget()
+                } catch (_: Exception) {
                 }
 
                 val preferences = dataStoreManager.userPreferencesFlow.first()

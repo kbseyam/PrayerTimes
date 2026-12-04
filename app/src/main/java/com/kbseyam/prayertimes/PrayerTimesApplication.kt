@@ -22,11 +22,14 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
     @DefaultDispatcher
     lateinit var defaultDispatcher: CoroutineDispatcher
 
+    private var lastNightModeMask: Int = 0
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
 
     override fun onCreate() {
         super.onCreate()
+        lastNightModeMask = resources.configuration.uiMode and AndroidConfiguration.UI_MODE_NIGHT_MASK
         CoroutineScope(defaultDispatcher + SupervisorJob()).launch {
             delay(3.seconds)
             WidgetUpdateWorker.enqueuePeriodicUpdate(this@PrayerTimesApplication)
@@ -35,10 +38,14 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
 
     override fun onConfigurationChanged(newConfig: AndroidConfiguration) {
         super.onConfigurationChanged(newConfig)
-        CoroutineScope(defaultDispatcher + SupervisorJob()).launch {
-            try {
-                updatePrayerTimesWidgets(this@PrayerTimesApplication)
-            } catch (_: Exception) {}
+        val newNightModeMask = newConfig.uiMode and AndroidConfiguration.UI_MODE_NIGHT_MASK
+        if (newNightModeMask != lastNightModeMask) {
+            lastNightModeMask = newNightModeMask
+            CoroutineScope(defaultDispatcher + SupervisorJob()).launch {
+                try {
+                    updatePrayerTimesWidgets(this@PrayerTimesApplication)
+                } catch (_: Exception) {}
+            }
         }
     }
 }

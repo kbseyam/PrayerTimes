@@ -65,6 +65,7 @@ class PrayerTimesViewModel @Inject constructor(
         )
 
     private var tickerJob: Job? = null
+    private var lastProcessedLocale: java.util.Locale? = null
 
     init {
         val initialDate = _uiState.value.selectedDate
@@ -144,6 +145,11 @@ class PrayerTimesViewModel @Inject constructor(
     }
 
     fun onLanguageChanged(locale: java.util.Locale) {
+        val previous = lastProcessedLocale
+        lastProcessedLocale = locale
+        if (previous == null || previous == locale) {
+            return
+        }
         viewModelScope.launch(ioDispatcher) {
             prayerTimesRepository.regeocodeLocation(locale)
             widgetUpdater.updateWidget()

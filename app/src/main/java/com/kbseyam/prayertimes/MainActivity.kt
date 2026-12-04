@@ -17,18 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.navigation.PrayerTimesNavHost
-import com.kbseyam.prayertimes.widget.updatePrayerTimesWidgets
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -72,10 +68,6 @@ class MainActivity : ComponentActivity() {
         )
 
         handleWidgetIntent(intent)
-
-        lifecycleScope.launch(Dispatchers.Default) {
-            updatePrayerTimesWidgets(applicationContext)
-        }
 
         setContent {
             val darkThemeConfig by remember {

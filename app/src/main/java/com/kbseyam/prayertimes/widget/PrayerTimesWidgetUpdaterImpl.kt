@@ -1,8 +1,11 @@
 package com.kbseyam.prayertimes.widget
 
 import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,8 +18,16 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
     }
 }
 
+private val widgetUpdateMutex = Mutex()
+
 suspend fun updatePrayerTimesWidgets(context: Context) {
-    try {
-        PrayerTimesWidget().updateAll(context)
-    } catch (_: Exception) {}
+    widgetUpdateMutex.withLock {
+        try {
+            val glanceIds = GlanceAppWidgetManager(context)
+                .getGlanceIds(PrayerTimesWidget::class.java)
+            if (glanceIds.isNotEmpty()) {
+                PrayerTimesWidget().updateAll(context)
+            }
+        } catch (_: Exception) {}
+    }
 }
