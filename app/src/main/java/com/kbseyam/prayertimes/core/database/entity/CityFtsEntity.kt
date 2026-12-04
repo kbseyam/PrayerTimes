@@ -1,0 +1,12 @@
+package com.kbseyam.prayertimes.core.database.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.Fts4
+
+@Fts4(contentEntity = CityEntity::class)
+@Entity(tableName = "cities_fts")
+data class CityFtsEntity(
+    @ColumnInfo(name = "search_aliases")
+    val searchAliases: String,
+)
