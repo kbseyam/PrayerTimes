@@ -14,3 +14,5 @@ object SettingsDestination
 @Serializable
 object AlarmSettingsDestination
 
+@Serializable
+object CitySearchDestination

@@ -1,0 +1,571 @@
+package com.kbseyam.prayertimes.feature.citysearch.presentation
+
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import kotlinx.collections.immutable.persistentListOf
+import java.util.Locale
+
+@Composable
+fun CitySearchRoute(
+    viewModel: CitySearchViewModel,
+    onNavigateBack: () -> Unit,
+    onCitySelected: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                CitySearchEvent.CitySelected -> onCitySelected()
+            }
+        }
+    }
+
+    CitySearchScreen(
+        searchQuery = searchQuery,
+        uiState = uiState,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onClearSearch = viewModel::onClearSearch,
+        onCityClick = viewModel::onSelectCity,
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun CitySearchScreen(
+    searchQuery: String,
+    uiState: CitySearchUiState,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onCityClick: (CityEntity) -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+
+    val configuration = LocalConfiguration.current
+    val activeLocale: Locale = remember(configuration) {
+        configuration.locales[0]
+    }
+
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 840.dp)
+                            .padding(
+                                start = 4.dp,
+                                end = horizontalPadding,
+                                top = 8.dp,
+                                bottom = 12.dp,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.city_search_back),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = onSearchQueryChange,
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(focusRequester),
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.city_search_label),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.city_search_hint),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = null,
+                                )
+                            },
+                            trailingIcon = {
+                                AnimatedVisibility(
+                                    visible = searchQuery.isNotEmpty(),
+                                    enter = fadeIn(),
+                                    exit = fadeOut(),
+                                ) {
+                                    IconButton(onClick = onClearSearch) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.city_search_clear),
+                                        )
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.extraLarge,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = { keyboardController?.hide() },
+                            ),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            when {
+                uiState.isLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
+                uiState.localCities.isEmpty() && uiState.cities.isEmpty() -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = horizontalPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SearchOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.city_search_empty,
+                                uiState.debouncedQuery.ifBlank { searchQuery },
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 840.dp),
+                        contentPadding = PaddingValues(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            top = 12.dp,
+                            bottom = 80.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val showLocalSection = !uiState.isSearchMode && uiState.localCities.isNotEmpty()
+                        if (showLocalSection) {
+                            item(key = "city_local_header", contentType = "header") {
+                                Text(
+                                    text = stringResource(R.string.city_search_local_header),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                                )
+                            }
+
+                            items(
+                                items = uiState.localCities,
+                                key = { city -> "local_${city.id}" },
+                                contentType = { "city_item" },
+                            ) { city ->
+                                val isSelected = city.id == uiState.savedManualCityId
+                                CityResultItem(
+                                    city = city,
+                                    activeLocale = activeLocale,
+                                    isSelected = isSelected,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        keyboardController?.hide()
+                                        onCityClick(city)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+
+                        if (uiState.cities.isNotEmpty()) {
+                            item(key = "city_results_header", contentType = "header") {
+                                Text(
+                                    text = stringResource(
+                                        if (uiState.isSearchMode) {
+                                            R.string.city_search_results_header
+                                        } else {
+                                            R.string.city_search_popular_header
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(
+                                        start = 4.dp,
+                                        end = 4.dp,
+                                        top = if (showLocalSection) 12.dp else 4.dp,
+                                        bottom = 4.dp,
+                                    ),
+                                )
+                            }
+
+                            items(
+                                items = uiState.cities,
+                                key = { city -> city.id },
+                                contentType = { "city_item" },
+                            ) { city ->
+                                val isSelected = city.id == uiState.savedManualCityId
+                                CityResultItem(
+                                    city = city,
+                                    activeLocale = activeLocale,
+                                    isSelected = isSelected,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        keyboardController?.hide()
+                                        onCityClick(city)
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityResultItem(
+    city: CityEntity,
+    activeLocale: Locale,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val localizedCityName = remember(city.id, activeLocale) {
+        city.getLocalizedName(activeLocale)
+    }
+    val localizedCountryName = remember(city.country, activeLocale) {
+        city.getLocalizedCountryName(activeLocale)
+    }
+
+    val containerColor = if (isSelected) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val headlineColor = if (isSelected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val supportingColor = if (isSelected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val leadingColor = if (isSelected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
+    ListItem(
+        headlineContent = {
+            Text(
+                text = localizedCityName,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = localizedCountryName,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingContent = {
+            Icon(
+                imageVector = Icons.Rounded.LocationCity,
+                contentDescription = null,
+            )
+        },
+        trailingContent = if (isSelected) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.selected_icon_desc),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        } else {
+            null
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = containerColor,
+            headlineColor = headlineColor,
+            supportingColor = supportingColor,
+            leadingIconColor = leadingColor,
+        ),
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+    )
+}
+
+private val sampleCities = persistentListOf(
+    CityEntity(
+        id = 104515,
+        nameAr = "مكة المكرمة",
+        nameEn = "Makkah",
+        searchAliases = "Makkah Mecca مكه المكرمه",
+        country = "SA",
+        latitude = 21.42664,
+        longitude = 39.82563,
+        elevation = 333,
+        timezone = "Asia/Riyadh",
+        population = 1578722,
+    ),
+    CityEntity(
+        id = 108410,
+        nameAr = "الرياض",
+        nameEn = "Riyadh",
+        searchAliases = "Riyadh الرياض",
+        country = "SA",
+        latitude = 24.68773,
+        longitude = 46.72185,
+        elevation = 612,
+        timezone = "Asia/Riyadh",
+        population = 4205961,
+    ),
+    CityEntity(
+        id = 360630,
+        nameAr = "القاهرة",
+        nameEn = "Cairo",
+        searchAliases = "Cairo القاهره",
+        country = "EG",
+        latitude = 30.06263,
+        longitude = 31.24967,
+        elevation = 23,
+        timezone = "Africa/Cairo",
+        population = 7734614,
+    ),
+)
+
+@Preview(name = "Light Theme - Phone", showBackground = true)
+@Composable
+private fun CitySearchScreenPreviewLight() {
+    PrayerTimesTheme(darkTheme = false) {
+        CitySearchScreen(
+            searchQuery = "",
+            uiState = CitySearchUiState(
+                localCities = persistentListOf(sampleCities[0], sampleCities[1]),
+                cities = persistentListOf(sampleCities[2]),
+                isSearchMode = false,
+                savedManualCityId = 104515,
+                isLoading = false,
+            ),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onCityClick = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Dark Theme - Phone", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun CitySearchScreenPreviewDark() {
+    PrayerTimesTheme(darkTheme = true) {
+        CitySearchScreen(
+            searchQuery = "Riy",
+            uiState = CitySearchUiState(
+                cities = persistentListOf(sampleCities[1]),
+                isSearchMode = true,
+                debouncedQuery = "Riy",
+                savedManualCityId = 104515,
+                isLoading = false,
+            ),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onCityClick = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Tablet - Expanded Width", showBackground = true, device = "spec:width=1280dp,height=800dp")
+@Composable
+private fun CitySearchScreenPreviewTablet() {
+    PrayerTimesTheme {
+        CitySearchScreen(
+            searchQuery = "",
+            uiState = CitySearchUiState(
+                cities = sampleCities,
+                isSearchMode = false,
+                savedManualCityId = 108410,
+                isLoading = false,
+            ),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onCityClick = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
+@Composable
+private fun CitySearchScreenPreviewFontScaled() {
+    PrayerTimesTheme {
+        CitySearchScreen(
+            searchQuery = "",
+            uiState = CitySearchUiState(
+                cities = sampleCities,
+                isSearchMode = false,
+                savedManualCityId = 104515,
+                isLoading = false,
+            ),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onCityClick = {},
+            onNavigateBack = {},
+        )
+    }
+}

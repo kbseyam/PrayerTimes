@@ -18,6 +18,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsRoute
@@ -51,12 +52,28 @@ fun PrayerTimesNavHost(
                         launchSingleTop = true
                     }
                 },
+                onNavigateToCitySearch = {
+                    navController.navigate(CitySearchDestination) {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
         composable<AlarmSettingsDestination> {
             AlarmSettingsRoute(
                 viewModel = hiltViewModel(),
                 onNavigateBack = {
+                    navController.popBackStack()
+                },
+            )
+        }
+        composable<CitySearchDestination> {
+            CitySearchRoute(
+                viewModel = hiltViewModel(),
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onCitySelected = {
                     navController.popBackStack()
                 },
             )
@@ -69,6 +86,7 @@ fun MainScreen(
     selectedDestination: TopLevelDestination,
     onDestinationSelected: (TopLevelDestination) -> Unit,
     onNavigateToAlarmSettings: () -> Unit,
+    onNavigateToCitySearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavigationSuiteScaffold(
@@ -106,6 +124,7 @@ fun MainScreen(
                 SettingsRoute(
                     viewModel = hiltViewModel(),
                     onNavigateToAlarmSettings = onNavigateToAlarmSettings,
+                    onNavigateToCitySearch = onNavigateToCitySearch,
                 )
             }
         }

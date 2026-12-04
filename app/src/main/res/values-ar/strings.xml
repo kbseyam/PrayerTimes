@@ -145,10 +145,23 @@
     <!-- Location Settings -->
     <string name="settings_section_location">الموقع الجغرافي</string>
     <string name="settings_location_mode_label">وضع الموقع</string>
-    <string name="settings_location_mode_desc">التبديل بين تحديد الموقع التلقائي ونظام الموقع اليدوي الثابت</string>
-    <string name="settings_location_mode_gps">تحديد تلقائي عبر GPS</string>
-    <string name="settings_location_mode_custom">موقع يدوي مخصص</string>
+    <string name="settings_location_mode_desc">التبديل بين تحديد الموقع التلقائي عبر GPS واختيار مدينة يدوياً</string>
+    <string name="settings_location_mode_gps">استخدام GPS</string>
+    <string name="settings_location_mode_custom">موقع يدوي</string>
     <string name="settings_current_location">الموقع الحالي: %1$s، %2$s</string>
+    <string name="settings_select_city">اختر مدينة</string>
+    <string name="settings_manual_city_desc">اختيار المدينة يدوياً</string>
+
+    <!-- City Search -->
+    <string name="city_search_title">اختر المدينة</string>
+    <string name="city_search_label">ابحث عن مدينة</string>
+    <string name="city_search_hint">ابحث بالعربية أو الإنجليزية…</string>
+    <string name="city_search_back">رجوع</string>
+    <string name="city_search_clear">مسح البحث</string>
+    <string name="city_search_local_header">مدن في بلدك</string>
+    <string name="city_search_popular_header">أشهر المدن</string>
+    <string name="city_search_results_header">نتائج البحث</string>
+    <string name="city_search_empty">لم يتم العثور على مدن مطابقة لـ \"%1$s\"</string>
 
     <!-- Auto-configuration -->
     <string name="settings_auto_configure_title">الضبط التلقائي للمنهج والمذهب</string>

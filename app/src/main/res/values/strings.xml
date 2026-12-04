@@ -145,10 +145,23 @@
     <!-- Location Settings -->
     <string name="settings_section_location">Location</string>
     <string name="settings_location_mode_label">Location Mode</string>
-    <string name="settings_location_mode_desc">Switch between automatic GPS location and fixed custom location</string>
-    <string name="settings_location_mode_gps">Automatic GPS</string>
-    <string name="settings_location_mode_custom">Custom Location</string>
+    <string name="settings_location_mode_desc">Switch between automatic GPS location and fixed manual city location</string>
+    <string name="settings_location_mode_gps">Use GPS</string>
+    <string name="settings_location_mode_custom">Manual Location</string>
     <string name="settings_current_location">Current Location: %1$s, %2$s</string>
+    <string name="settings_select_city">Select a city</string>
+    <string name="settings_manual_city_desc">Choose city manually</string>
+
+    <!-- City Search -->
+    <string name="city_search_title">Select City</string>
+    <string name="city_search_label">Search city</string>
+    <string name="city_search_hint">Search in Arabic or English…</string>
+    <string name="city_search_back">Back</string>
+    <string name="city_search_clear">Clear search</string>
+    <string name="city_search_local_header">In Your Country</string>
+    <string name="city_search_popular_header">Popular Cities</string>
+    <string name="city_search_results_header">Search Results</string>
+    <string name="city_search_empty">No cities found matching \"%1$s\"</string>
 
     <!-- Auto-configuration -->
     <string name="settings_auto_configure_title">Auto-Configure Method &amp; Madhab</string>
