@@ -13,10 +13,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.kbseyam.prayertimes.MainActivity
 import com.kbseyam.prayertimes.R
-import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.PrayerType
-import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -24,18 +22,14 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 class PrayerAlarmReceiver : BroadcastReceiver() {
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface AlarmReceiverEntryPoint {
-        fun prayerAlarmScheduler(): PrayerAlarmScheduler
-        fun dataStoreManager(): DataStoreManager
-        fun prayerCalculator(): PrayerCalculator
+        fun prayerAlarmSynchronizer(): PrayerAlarmSynchronizer
         fun widgetUpdater(): PrayerTimesWidgetUpdater
         @IoDispatcher fun ioDispatcher(): CoroutineDispatcher
     }
@@ -63,9 +57,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             AlarmReceiverEntryPoint::class.java,
         )
 
-        val scheduler = entryPoint.prayerAlarmScheduler()
-        val dataStoreManager = entryPoint.dataStoreManager()
-        val prayerCalculator = entryPoint.prayerCalculator()
+        val alarmSynchronizer = entryPoint.prayerAlarmSynchronizer()
         val widgetUpdater = entryPoint.widgetUpdater()
         val dispatcher = entryPoint.ioDispatcher()
 
@@ -76,19 +68,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 } catch (_: Exception) {
                 }
 
-                val preferences = dataStoreManager.userPreferencesFlow.first()
-                if (preferences.isNotificationEnabled) {
-                    val today = LocalDate.now(preferences.locationData.getZoneId())
-                    val todaySchedule = prayerCalculator.calculateSchedule(
-                        date = today,
-                        userPreferences = preferences
-                    )
-                    val tomorrowSchedule = prayerCalculator.calculateSchedule(
-                        date = today.plusDays(1),
-                        userPreferences = preferences
-                    )
-                    scheduler.scheduleAlarms(todaySchedule, tomorrowSchedule)
-                }
+                alarmSynchronizer.syncAlarms()
             } catch (_: Exception) {
                 // Silently finish if data not available
             } finally {

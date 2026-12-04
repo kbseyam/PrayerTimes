@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.data.repository
 
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
@@ -26,6 +27,7 @@ class PrayerTimesRepositoryImpl @Inject constructor(
     private val prayerCalculator: PrayerCalculator,
     private val dataStoreManager: DataStoreManager,
     private val locationTracker: LocationTracker,
+    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : PrayerTimesRepository {
@@ -70,7 +72,11 @@ class PrayerTimesRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshLocation(): Resource<LocationData> = withContext(ioDispatcher) {
-        locationTracker.getCurrentLocation()
+        val result = locationTracker.getCurrentLocation()
+        if (result is Resource.Success) {
+            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+        }
+        result
     }
 
     override suspend fun regeocodeLocation(locale: Locale?): LocationData? = withContext(ioDispatcher) {

@@ -1,6 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
-import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
@@ -57,7 +57,7 @@ class PrayerTimesViewModelTest {
     private val calculateNextPrayerUseCase = CalculateNextPrayerUseCase()
     private lateinit var fetchLocationUseCase: FetchLocationUseCase
     private lateinit var togglePrayerNotificationUseCase: TogglePrayerNotificationUseCase
-    private val prayerAlarmScheduler = FakePrayerAlarmScheduler()
+    private val prayerAlarmSynchronizer = FakePrayerAlarmSynchronizer()
 
     private val widgetUpdater = object : PrayerTimesWidgetUpdater {
         override suspend fun updateWidget() {}
@@ -91,7 +91,7 @@ class PrayerTimesViewModelTest {
             calculateNextPrayerUseCase = calculateNextPrayerUseCase,
             fetchLocationUseCase = fetchLocationUseCase,
             togglePrayerNotificationUseCase = togglePrayerNotificationUseCase,
-            prayerAlarmScheduler = prayerAlarmScheduler,
+            prayerAlarmSynchronizer = prayerAlarmSynchronizer,
             prayerTimesRepository = repository,
             widgetUpdater = updater,
             clock = mutableClock,
@@ -125,15 +125,18 @@ class PrayerTimesViewModelTest {
     }
 
     @Test
-    fun `initial date and switching city follow selected city timezone`() {
+    fun `initial date and switching city follow selected city timezone without duplicate alarm sync`() {
         assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.selectedDate)
         assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.schedule?.date)
+        assertEquals(listOf(false), prayerAlarmSynchronizer.syncCalls)
 
         repository.emitLocation(newYorkLocation)
 
         assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.cityToday)
         assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.selectedDate)
         assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.schedule?.date)
+        // Location changes are already synced by the repository; ViewModel does not duplicate sync
+        assertEquals(listOf(false), prayerAlarmSynchronizer.syncCalls)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -204,12 +207,12 @@ private class MutableTestClock(
     override fun instant(): Instant = currentInstant
 }
 
-private class FakePrayerAlarmScheduler : PrayerAlarmScheduler {
-    override fun scheduleAlarms(schedule: DailyPrayerSchedule) {}
-    override fun schedulePrayerAlarm(prayerItem: PrayerItem, locationName: String) {}
-    override fun cancelPrayerAlarm(prayerType: PrayerType) {}
-    override fun cancelAlarms() {}
-    override fun canScheduleExactAlarms(): Boolean = true
+private class FakePrayerAlarmSynchronizer : PrayerAlarmSynchronizer {
+    val syncCalls = mutableListOf<Boolean>()
+
+    override suspend fun syncAlarms(clearExisting: Boolean) {
+        syncCalls += clearExisting
+    }
 }
 
 private class FakePrayerTimesRepository(

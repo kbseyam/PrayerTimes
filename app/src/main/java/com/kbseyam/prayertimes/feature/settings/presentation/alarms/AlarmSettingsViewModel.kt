@@ -5,6 +5,7 @@ import android.os.PowerManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateAllNotificationsUseCase
@@ -27,6 +28,7 @@ class AlarmSettingsViewModel @Inject constructor(
     private val updateAllNotificationsUseCase: UpdateAllNotificationsUseCase,
     private val updatePrayerNotificationUseCase: UpdatePrayerNotificationUseCase,
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
+    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
 ) : ViewModel() {
 
     private val refreshTrigger = MutableStateFlow(0L)
@@ -66,6 +68,8 @@ class AlarmSettingsViewModel @Inject constructor(
             updateAllNotificationsUseCase(enabled)
             if (!enabled) {
                 prayerAlarmScheduler.cancelAlarms()
+            } else {
+                prayerAlarmSynchronizer.syncAlarms()
             }
         }
     }
@@ -75,6 +79,8 @@ class AlarmSettingsViewModel @Inject constructor(
             updatePrayerNotificationUseCase(prayerType, enabled)
             if (!enabled) {
                 prayerAlarmScheduler.cancelPrayerAlarm(prayerType)
+            } else {
+                prayerAlarmSynchronizer.syncAlarms()
             }
         }
     }

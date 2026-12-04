@@ -5,7 +5,7 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -118,5 +118,100 @@ class PrayerAlarmSchedulerImplTest {
     fun `cancelAlarms marks all cancelled`() {
         scheduler.cancelAlarms()
         assertTrue(scheduler.allCancelled)
+    }
+
+    @Test
+    fun `buildAlarmSchedulePlan cancels past and disabled prayers and missing tomorrow schedule`() {
+        val now = Instant.parse("2026-12-04T10:00:00Z")
+        val today = LocalDate.of(2026, 12, 4)
+        val todaySchedule = DailyPrayerSchedule(
+            date = today,
+            hijrahDate = null,
+            hijriDateFormatted = "14 Ramadan 1447 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = listOf(
+                // Already passed in new city -> must be cancelled
+                PrayerItem(PrayerType.FAJR, now.minusSeconds(3600), LocalTime.of(5, 0), isNotificationEnabled = true),
+                // Disabled -> must be cancelled
+                PrayerItem(PrayerType.DHUHR, now.plusSeconds(3600), LocalTime.of(12, 0), isNotificationEnabled = false),
+                // Upcoming & enabled -> must be scheduled
+                PrayerItem(PrayerType.ASR, now.plusSeconds(7200), LocalTime.of(15, 0), isNotificationEnabled = true),
+            ),
+            currentPrayer = null,
+            nextPrayer = null,
+            timeRemainingToNext = null,
+        )
+
+        val plan = PrayerAlarmSchedulerImpl.buildAlarmSchedulePlan(
+            todaySchedule = todaySchedule,
+            tomorrowSchedule = null,
+            todayLocationName = "Makkah",
+            tomorrowLocationName = null,
+            now = now,
+        )
+
+        assertEquals(listOf(PrayerType.ASR.ordinal), plan.alarmsToSchedule.map { it.requestCode })
+        assertTrue(plan.requestCodesToCancel.contains(PrayerType.FAJR.ordinal))
+        assertTrue(plan.requestCodesToCancel.contains(PrayerType.DHUHR.ordinal))
+        assertTrue(plan.requestCodesToCancel.contains(PrayerType.SUNRISE.ordinal))
+        for (type in PrayerType.entries) {
+            assertTrue(
+                plan.requestCodesToCancel.contains(
+                    PrayerAlarmSchedulerImpl.TOMORROW_REQUEST_CODE_OFFSET + type.ordinal
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `buildAlarmSchedulePlan schedules upcoming enabled today and tomorrow prayers`() {
+        val now = Instant.parse("2026-12-04T10:00:00Z")
+        val today = LocalDate.of(2026, 12, 4)
+        val todaySchedule = DailyPrayerSchedule(
+            date = today,
+            hijrahDate = null,
+            hijriDateFormatted = "14 Ramadan 1447 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = listOf(
+                PrayerItem(PrayerType.MAGHRIB, now.plusSeconds(3600), LocalTime.of(18, 0), isNotificationEnabled = true),
+            ),
+            currentPrayer = null,
+            nextPrayer = null,
+            timeRemainingToNext = null,
+        )
+        val tomorrowSchedule = DailyPrayerSchedule(
+            date = today.plusDays(1),
+            hijrahDate = null,
+            hijriDateFormatted = "15 Ramadan 1447 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = listOf(
+                PrayerItem(PrayerType.FAJR, now.plusSeconds(36000), LocalTime.of(5, 0), isNotificationEnabled = true),
+                PrayerItem(PrayerType.SUNRISE, now.plusSeconds(40000), LocalTime.of(6, 20), isNotificationEnabled = false),
+            ),
+            currentPrayer = null,
+            nextPrayer = null,
+            timeRemainingToNext = null,
+        )
+
+        val plan = PrayerAlarmSchedulerImpl.buildAlarmSchedulePlan(
+            todaySchedule = todaySchedule,
+            tomorrowSchedule = tomorrowSchedule,
+            todayLocationName = "Riyadh",
+            tomorrowLocationName = "Riyadh",
+            now = now,
+        )
+
+        assertEquals(
+            listOf(
+                PrayerType.MAGHRIB.ordinal,
+                PrayerAlarmSchedulerImpl.TOMORROW_REQUEST_CODE_OFFSET + PrayerType.FAJR.ordinal,
+            ),
+            plan.alarmsToSchedule.map { it.requestCode }
+        )
+        assertTrue(
+            plan.requestCodesToCancel.contains(
+                PrayerAlarmSchedulerImpl.TOMORROW_REQUEST_CODE_OFFSET + PrayerType.SUNRISE.ordinal
+            )
+        )
     }
 }

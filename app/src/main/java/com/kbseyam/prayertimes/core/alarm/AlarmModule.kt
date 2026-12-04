@@ -20,6 +20,12 @@ abstract class AlarmModule {
         impl: PrayerAlarmSchedulerImpl
     ): PrayerAlarmScheduler
 
+    @Binds
+    @Singleton
+    abstract fun bindPrayerAlarmSynchronizer(
+        impl: PrayerAlarmSynchronizerImpl
+    ): PrayerAlarmSynchronizer
+
     companion object {
         @Provides
         @Singleton

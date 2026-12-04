@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.data.repository
 
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
@@ -24,12 +25,17 @@ import javax.inject.Singleton
 class SettingsRepositoryImpl @Inject constructor(
     private val dataStoreManager: DataStoreManager,
     private val locationTracker: LocationTracker,
+    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SettingsRepository {
 
     override fun getUserPreferences(): Flow<UserPreferences> {
         return dataStoreManager.userPreferencesFlow.flowOn(ioDispatcher)
+    }
+
+    private suspend fun refreshAlarms(clearExisting: Boolean = false) {
+        runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = clearExisting) }
     }
 
     private suspend fun refreshWidget() {
@@ -65,6 +71,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun updateLocationMode(isCustomLocation: Boolean) = withContext(ioDispatcher) {
         if (isCustomLocation) {
             if (dataStoreManager.switchToSavedManualCity()) {
+                refreshAlarms(clearExisting = true)
                 refreshWidget()
             }
         } else {
@@ -76,6 +83,7 @@ class SettingsRepositoryImpl @Inject constructor(
             // Resolve current GPS coordinates & nearest city offline via CityDao.getNearestCity
             val result = locationTracker.getCurrentLocation()
             if (!wasAutoGps || result is Resource.Success) {
+                refreshAlarms(clearExisting = true)
                 refreshWidget()
             }
         }

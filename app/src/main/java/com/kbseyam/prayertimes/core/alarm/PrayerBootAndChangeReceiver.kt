@@ -7,10 +7,8 @@ import android.content.Intent
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
-import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
-import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -18,9 +16,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import java.util.Locale
 
 class PrayerBootAndChangeReceiver : BroadcastReceiver() {
@@ -28,9 +24,7 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface BootReceiverEntryPoint {
-        fun prayerAlarmScheduler(): PrayerAlarmScheduler
-        fun dataStoreManager(): DataStoreManager
-        fun prayerCalculator(): PrayerCalculator
+        fun prayerAlarmSynchronizer(): PrayerAlarmSynchronizer
         fun widgetUpdater(): PrayerTimesWidgetUpdater
         fun locationTracker(): LocationTracker
         @IoDispatcher fun ioDispatcher(): CoroutineDispatcher
@@ -56,9 +50,7 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
             BootReceiverEntryPoint::class.java,
         )
 
-        val scheduler = entryPoint.prayerAlarmScheduler()
-        val dataStoreManager = entryPoint.dataStoreManager()
-        val prayerCalculator = entryPoint.prayerCalculator()
+        val alarmSynchronizer = entryPoint.prayerAlarmSynchronizer()
         val widgetUpdater = entryPoint.widgetUpdater()
         val locationTracker = entryPoint.locationTracker()
         val dispatcher = entryPoint.ioDispatcher()
@@ -78,19 +70,7 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
                 } catch (_: Exception) {
                 }
 
-                val preferences = dataStoreManager.userPreferencesFlow.first()
-                if (preferences.isNotificationEnabled) {
-                    val today = LocalDate.now(preferences.locationData.getZoneId())
-                    val schedule = prayerCalculator.calculateSchedule(
-                        date = today,
-                        userPreferences = preferences
-                    )
-                    val tomorrowSchedule = prayerCalculator.calculateSchedule(
-                        date = today.plusDays(1),
-                        userPreferences = preferences
-                    )
-                    scheduler.scheduleAlarms(schedule, tomorrowSchedule)
-                }
+                alarmSynchronizer.syncAlarms(clearExisting = true)
             } catch (_: Exception) {
                 // Silently finish if data not available
             } finally {

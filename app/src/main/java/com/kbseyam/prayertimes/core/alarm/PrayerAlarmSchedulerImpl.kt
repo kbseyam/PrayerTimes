@@ -9,6 +9,7 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,7 +17,8 @@ import javax.inject.Singleton
 @Singleton
 class PrayerAlarmSchedulerImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val alarmManager: AlarmManager
+    private val alarmManager: AlarmManager,
+    private val clock: Clock,
 ) : PrayerAlarmScheduler {
 
     override fun canScheduleExactAlarms(): Boolean {
@@ -31,25 +33,20 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
         todaySchedule: DailyPrayerSchedule,
         tomorrowSchedule: DailyPrayerSchedule?
     ) {
-        val now = Instant.now()
-        // 1. Schedule remaining prayers for today
-        for (prayer in todaySchedule.prayers) {
-            if (prayer.isNotificationEnabled && prayer.instant.isAfter(now)) {
-                schedulePrayerAlarm(prayer, todaySchedule.locationData.getLocalizedCityName(context), isTomorrow = false)
-            } else if (!prayer.isNotificationEnabled) {
-                cancelAlarmForCode(prayer.type.ordinal)
-            }
-        }
-
-        // 2. Schedule upcoming prayers for tomorrow (if provided)
-        tomorrowSchedule?.let { schedule ->
-            for (prayer in schedule.prayers) {
-                if (prayer.isNotificationEnabled && prayer.instant.isAfter(now)) {
-                    schedulePrayerAlarm(prayer, schedule.locationData.getLocalizedCityName(context), isTomorrow = true)
-                } else if (!prayer.isNotificationEnabled) {
-                    cancelAlarmForCode(TOMORROW_REQUEST_CODE_OFFSET + prayer.type.ordinal)
-                }
-            }
+        val plan = buildAlarmSchedulePlan(
+            todaySchedule = todaySchedule,
+            tomorrowSchedule = tomorrowSchedule,
+            todayLocationName = todaySchedule.locationData.getLocalizedCityName(context),
+            tomorrowLocationName = tomorrowSchedule?.locationData?.getLocalizedCityName(context),
+            now = clock.instant(),
+        )
+        plan.requestCodesToCancel.forEach(::cancelAlarmForCode)
+        plan.alarmsToSchedule.forEach { alarm ->
+            schedulePrayerAlarm(
+                prayerItem = alarm.prayerItem,
+                locationName = alarm.locationName,
+                isTomorrow = alarm.isTomorrow,
+            )
         }
     }
 
@@ -62,7 +59,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
         locationName: String,
         isTomorrow: Boolean
     ) {
-        if (!prayerItem.instant.isAfter(Instant.now())) {
+        if (!prayerItem.instant.isAfter(clock.instant())) {
             return
         }
 
@@ -129,5 +126,66 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
 
     companion object {
         const val TOMORROW_REQUEST_CODE_OFFSET = 100
+
+        internal data class PlannedPrayerAlarm(
+            val requestCode: Int,
+            val prayerItem: PrayerItem,
+            val locationName: String,
+            val isTomorrow: Boolean,
+        )
+
+        internal data class AlarmSchedulePlan(
+            val alarmsToSchedule: List<PlannedPrayerAlarm>,
+            val requestCodesToCancel: List<Int>,
+        )
+
+        internal fun buildAlarmSchedulePlan(
+            todaySchedule: DailyPrayerSchedule,
+            tomorrowSchedule: DailyPrayerSchedule?,
+            todayLocationName: String,
+            tomorrowLocationName: String?,
+            now: Instant,
+        ): AlarmSchedulePlan {
+            val alarmsToSchedule = mutableListOf<PlannedPrayerAlarm>()
+            val requestCodesToCancel = mutableListOf<Int>()
+
+            val todayByType = todaySchedule.prayers.associateBy { it.type }
+            for (type in PrayerType.entries) {
+                val requestCode = type.ordinal
+                val prayer = todayByType[type]
+                if (prayer != null && prayer.isNotificationEnabled && prayer.instant.isAfter(now)) {
+                    alarmsToSchedule += PlannedPrayerAlarm(
+                        requestCode = requestCode,
+                        prayerItem = prayer,
+                        locationName = todayLocationName,
+                        isTomorrow = false,
+                    )
+                } else {
+                    requestCodesToCancel += requestCode
+                }
+            }
+
+            val tomorrowByType = tomorrowSchedule?.prayers?.associateBy { it.type }.orEmpty()
+            val resolvedTomorrowLocation = tomorrowLocationName ?: todayLocationName
+            for (type in PrayerType.entries) {
+                val requestCode = TOMORROW_REQUEST_CODE_OFFSET + type.ordinal
+                val prayer = tomorrowByType[type]
+                if (prayer != null && prayer.isNotificationEnabled && prayer.instant.isAfter(now)) {
+                    alarmsToSchedule += PlannedPrayerAlarm(
+                        requestCode = requestCode,
+                        prayerItem = prayer,
+                        locationName = resolvedTomorrowLocation,
+                        isTomorrow = true,
+                    )
+                } else {
+                    requestCodesToCancel += requestCode
+                }
+            }
+
+            return AlarmSchedulePlan(
+                alarmsToSchedule = alarmsToSchedule,
+                requestCodesToCancel = requestCodesToCancel,
+            )
+        }
     }
 }

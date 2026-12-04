@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.database.dao.CityDao
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
@@ -31,6 +32,7 @@ class CitySearchRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val cityDao: CityDao,
     private val dataStoreManager: DataStoreManager,
+    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CitySearchRepository {
@@ -90,6 +92,7 @@ class CitySearchRepositoryImpl @Inject constructor(
 
     override suspend fun selectManualCity(city: CityEntity) = withContext(ioDispatcher) {
         dataStoreManager.selectManualCity(city)
+        runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
         runCatching { widgetUpdater.updateWidget() }
         Unit
     }

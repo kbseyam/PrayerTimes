@@ -2,7 +2,7 @@ package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -49,7 +48,7 @@ class PrayerTimesViewModel @Inject constructor(
     private val calculateNextPrayerUseCase: CalculateNextPrayerUseCase,
     private val fetchLocationUseCase: FetchLocationUseCase,
     private val togglePrayerNotificationUseCase: TogglePrayerNotificationUseCase,
-    private val prayerAlarmScheduler: PrayerAlarmScheduler,
+    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val prayerTimesRepository: PrayerTimesRepository,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
     private val clock: Clock,
@@ -139,6 +138,7 @@ class PrayerTimesViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeScheduleUpdates() {
         viewModelScope.launch(ioDispatcher) {
+            var lastObservedLocation: LocationData? = null
             scheduleTrigger
                 .flatMapLatest { trigger ->
                     getPrayerTimesUseCase(dayOffset = trigger.dayOffset)
@@ -146,6 +146,8 @@ class PrayerTimesViewModel @Inject constructor(
                 .collectLatest { schedule ->
                     val now = clock.instant()
                     val cityToday = now.atZone(schedule.locationData.getZoneId()).toLocalDate()
+                    val locationChanged = (lastObservedLocation != null) && (lastObservedLocation != schedule.locationData)
+                    lastObservedLocation = schedule.locationData
                     withContext(mainDispatcher) {
                         _uiState.update {
                             it.copy(
@@ -156,14 +158,10 @@ class PrayerTimesViewModel @Inject constructor(
                             )
                         }
                     }
-                    if (schedule.date == cityToday) {
-                        val tomorrow = cityToday.plusDays(1)
-                        val tomorrowSchedule = try {
-                            getPrayerTimesUseCase(date = tomorrow, referenceInstant = now).first()
-                        } catch (_: Exception) {
-                            null
-                        }
-                        prayerAlarmScheduler.scheduleAlarms(schedule, tomorrowSchedule)
+                    // Location-change alarm clearing/rescheduling is handled directly by the
+                    // repository that updates the city, avoiding a second cancel+schedule pass here.
+                    if (!locationChanged && (schedule.date == cityToday)) {
+                        prayerAlarmSynchronizer.syncAlarms(clearExisting = false)
                     }
                 }
         }
@@ -265,19 +263,7 @@ class PrayerTimesViewModel @Inject constructor(
     fun onTogglePrayerNotification(prayerType: PrayerType, enabled: Boolean) {
         viewModelScope.launch(ioDispatcher) {
             togglePrayerNotificationUseCase(prayerType, enabled)
-            _uiState.value.schedule?.let { currentSchedule ->
-                val now = clock.instant()
-                val cityToday = now.atZone(currentSchedule.locationData.getZoneId()).toLocalDate()
-                if (currentSchedule.date == cityToday) {
-                    val tomorrow = cityToday.plusDays(1)
-                    val tomorrowSchedule = try {
-                        getPrayerTimesUseCase(date = tomorrow, referenceInstant = now).first()
-                    } catch (_: Exception) {
-                        null
-                    }
-                    prayerAlarmScheduler.scheduleAlarms(currentSchedule, tomorrowSchedule)
-                }
-            }
+            prayerAlarmSynchronizer.syncAlarms()
         }
     }
 }
