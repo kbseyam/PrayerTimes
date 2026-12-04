@@ -57,7 +57,10 @@ class SettingsViewModel @Inject constructor(
     private fun observeUserPreferences() {
         viewModelScope.launch(ioDispatcher) {
             getUserSettingsUseCase().collectLatest { preferences ->
-                val recommendedPreset = getPresetForCountry(preferences.locationData.countryName)
+                val recommendedPreset = getPresetForCountry(
+                    countryName = preferences.locationData.countryName,
+                    countryCode = preferences.userLocation.countryCode,
+                )
                 val isMatched = (preferences.calculationConfig.method == recommendedPreset.method) &&
                         (preferences.calculationConfig.asrJuristic == recommendedPreset.madhab)
 
@@ -69,9 +72,10 @@ class SettingsViewModel @Inject constructor(
                             selectedHighLatitudeRule = preferences.calculationConfig.highLatitudeRule,
                             hijriOffsetDays = preferences.calculationConfig.hijriOffsetDays,
                             locationData = preferences.locationData,
-                            isCustomLocation = preferences.locationData.isCustomLocation,
+                            savedManualCity = preferences.savedManualCity,
+                            isCustomLocation = !preferences.userLocation.isAutoGps,
                             darkThemeConfig = preferences.darkThemeConfig,
-                            isPresetMatched = isMatched
+                            isPresetMatched = isMatched,
                         )
                     }
                 }
@@ -104,8 +108,24 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onToggleLocationMode(isCustomLocation: Boolean) {
+        if (isCustomLocation && _uiState.value.savedManualCity == null) {
+            return
+        }
         viewModelScope.launch(ioDispatcher) {
-            updateLocationModeUseCase(isCustomLocation)
+            if (!isCustomLocation) {
+                withContext(mainDispatcher) {
+                    _uiState.update { it.copy(isFetchingGpsLocation = true) }
+                }
+            }
+            try {
+                updateLocationModeUseCase(isCustomLocation)
+            } finally {
+                if (!isCustomLocation) {
+                    withContext(mainDispatcher) {
+                        _uiState.update { it.copy(isFetchingGpsLocation = false) }
+                    }
+                }
+            }
         }
     }
 
@@ -116,15 +136,19 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onAutoConfigureForCountry() {
-        val countryName = _uiState.value.locationData.countryName
-        val preset = getPresetForCountry(countryName)
+        val locationData = _uiState.value.locationData
+        val countryName = locationData.countryName
+        val preset = getPresetForCountry(
+            countryName = countryName,
+            countryCode = locationData.countryCode,
+        )
         viewModelScope.launch(ioDispatcher) {
             applyCountryPresetUseCase(preset.method, preset.madhab)
             withContext(mainDispatcher) {
                 _uiState.update {
                     it.copy(
                         isAutoConfiguredMessageShown = true,
-                        autoConfiguredCountryName = countryName
+                        autoConfiguredCountryName = countryName,
                     )
                 }
             }
@@ -135,13 +159,30 @@ class SettingsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isAutoConfiguredMessageShown = false,
-                autoConfiguredCountryName = null
+                autoConfiguredCountryName = null,
             )
         }
     }
 
     companion object {
-        fun getPresetForCountry(countryName: String): CountryPreset {
+        fun getPresetForCountry(
+            countryName: String,
+            countryCode: String = "",
+        ): CountryPreset {
+            val code = countryCode.uppercase(Locale.ROOT)
+            when (code) {
+                "SA" -> return CountryPreset(CalculationMethod.UMM_AL_QURA, AsrJuristic.SHAFI)
+                "EG" -> return CountryPreset(CalculationMethod.EGYPTIAN, AsrJuristic.SHAFI)
+                "PK", "IN", "BD" -> return CountryPreset(CalculationMethod.KARACHI, AsrJuristic.HANAFI)
+                "AE" -> return CountryPreset(CalculationMethod.DUBAI, AsrJuristic.SHAFI)
+                "TR" -> return CountryPreset(CalculationMethod.TURKEY, AsrJuristic.HANAFI)
+                "SG" -> return CountryPreset(CalculationMethod.SINGAPORE, AsrJuristic.SHAFI)
+                "US", "CA" -> return CountryPreset(CalculationMethod.NORTH_AMERICA, AsrJuristic.SHAFI)
+                "KW" -> return CountryPreset(CalculationMethod.KUWAIT, AsrJuristic.SHAFI)
+                "QA" -> return CountryPreset(CalculationMethod.QATAR, AsrJuristic.SHAFI)
+                "IR" -> return CountryPreset(CalculationMethod.TEHRAN, AsrJuristic.SHAFI)
+            }
+
             val normalized = countryName.lowercase(Locale.ROOT)
             return when {
                 normalized.contains("saudi") || normalized.contains("makkah") || normalized.contains("ksa") ||

@@ -72,6 +72,7 @@ import com.kbseyam.prayertimes.feature.settings.presentation.components.ThemeSel
 fun SettingsRoute(
     viewModel: SettingsViewModel,
     onNavigateToAlarmSettings: () -> Unit,
+    onNavigateToCitySearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,6 +88,7 @@ fun SettingsRoute(
         onAutoConfigureForCountry = viewModel::onAutoConfigureForCountry,
         onClearAutoConfiguredMessage = viewModel::clearAutoConfiguredMessage,
         onNavigateToAlarmSettings = onNavigateToAlarmSettings,
+        onNavigateToCitySearch = onNavigateToCitySearch,
         modifier = modifier,
     )
 }
@@ -104,6 +106,7 @@ fun SettingsScreen(
     onAutoConfigureForCountry: () -> Unit,
     onClearAutoConfiguredMessage: () -> Unit,
     onNavigateToAlarmSettings: () -> Unit,
+    onNavigateToCitySearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -136,7 +139,11 @@ fun SettingsScreen(
 
     val handleToggleLocationMode: (Boolean) -> Unit = { isCustom ->
         if (isCustom) {
-            onToggleLocationMode(true)
+            if (uiState.savedManualCity != null) {
+                onToggleLocationMode(true)
+            } else {
+                onNavigateToCitySearch()
+            }
         } else {
             if (hasLocationPermission(context)) {
                 onToggleLocationMode(false)
@@ -319,8 +326,11 @@ fun SettingsScreen(
                 item(key = "location_mode_card", contentType = "location") {
                     LocationModeCard(
                         locationData = uiState.locationData,
+                        savedManualCity = uiState.savedManualCity,
                         isCustomLocation = uiState.isCustomLocation,
+                        isFetchingGps = uiState.isFetchingGpsLocation,
                         onToggleLocationMode = handleToggleLocationMode,
+                        onSelectManualCityClick = onNavigateToCitySearch,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -371,6 +381,7 @@ private fun SettingsScreenPreviewLight() {
             onAutoConfigureForCountry = {},
             onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
+            onNavigateToCitySearch = {},
         )
     }
 }
@@ -390,6 +401,7 @@ private fun SettingsScreenPreviewDark() {
             onAutoConfigureForCountry = {},
             onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
+            onNavigateToCitySearch = {},
         )
     }
 }
@@ -409,6 +421,7 @@ private fun SettingsScreenPreviewTablet() {
             onAutoConfigureForCountry = {},
             onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
+            onNavigateToCitySearch = {},
         )
     }
 }
@@ -428,6 +441,7 @@ private fun SettingsScreenPreviewFontScaled() {
             onAutoConfigureForCountry = {},
             onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
+            onNavigateToCitySearch = {},
         )
     }
 }

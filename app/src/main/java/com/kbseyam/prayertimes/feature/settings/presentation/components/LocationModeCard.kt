@@ -1,6 +1,11 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.components
 
+import android.content.res.Configuration
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,39 +13,59 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.SavedManualCity
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 @Composable
 fun LocationModeCard(
     locationData: LocationData,
+    savedManualCity: SavedManualCity?,
     isCustomLocation: Boolean,
+    isFetchingGps: Boolean,
     onToggleLocationMode: (Boolean) -> Unit,
+    onSelectManualCityClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) {
+        configuration.locales[0]
+    }
 
     Card(
-        modifier = modifier.semantics(mergeDescendants = true) {},
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -101,7 +126,16 @@ fun LocationModeCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                if (isFetchingGps) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
 
             Row(
@@ -130,8 +164,129 @@ fun LocationModeCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val manualCityText = if (savedManualCity != null) {
+                val cityName = savedManualCity.getLocalizedCityName(activeLocale)
+                val countryName = savedManualCity.getLocalizedCountryName(activeLocale)
+                if (countryName.isNotBlank()) {
+                    stringResource(R.string.location_city_country_format, cityName, countryName)
+                } else {
+                    cityName
+                }
+            } else {
+                stringResource(R.string.settings_select_city)
+            }
+
+            val selectorContainerColor by animateColorAsState(
+                targetValue = if (isCustomLocation) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                },
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "LocationModeSelectorContainerColor",
+            )
+            val selectorContentColor by animateColorAsState(
+                targetValue = if (isCustomLocation) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                },
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "LocationModeSelectorContentColor",
+            )
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable(
+                        enabled = isCustomLocation,
+                        role = Role.Button,
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectManualCityClick()
+                    }
+                    .semantics(mergeDescendants = true) {},
+                shape = MaterialTheme.shapes.medium,
+                color = selectorContainerColor,
+                contentColor = selectorContentColor,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = stringResource(R.string.settings_manual_city_desc),
+                        tint = selectorContentColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = manualCityText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = selectorContentColor,
+                    )
+                }
+            }
         }
+    }
+}
+
+@Preview(name = "LocationModeCard - GPS", showBackground = true)
+@Composable
+private fun LocationModeCardGpsPreview() {
+    PrayerTimesTheme {
+        LocationModeCard(
+            locationData = LocationData.MAKKAH_DEFAULT,
+            savedManualCity = null,
+            isCustomLocation = false,
+            isFetchingGps = false,
+            onToggleLocationMode = {},
+            onSelectManualCityClick = {},
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
+
+@Preview(name = "LocationModeCard - Manual Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun LocationModeCardManualDarkPreview() {
+    PrayerTimesTheme(darkTheme = true) {
+        LocationModeCard(
+            locationData = LocationData.MAKKAH_DEFAULT,
+            savedManualCity = SavedManualCity(
+                cityId = 108410,
+                cityNameAr = "الرياض",
+                cityNameEn = "Riyadh",
+                countryCode = "SA",
+                latitude = 24.68773,
+                longitude = 46.72185,
+                elevation = 612,
+                timeZoneId = "Asia/Riyadh",
+            ),
+            isCustomLocation = true,
+            isFetchingGps = false,
+            onToggleLocationMode = {},
+            onSelectManualCityClick = {},
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }

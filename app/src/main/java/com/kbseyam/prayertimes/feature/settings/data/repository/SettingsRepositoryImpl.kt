@@ -2,11 +2,13 @@ package com.kbseyam.prayertimes.feature.settings.data.repository
 
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
+import com.kbseyam.prayertimes.core.location.LocationTracker
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.settings.domain.repository.SettingsRepository
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
@@ -21,6 +23,7 @@ import javax.inject.Singleton
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
     private val dataStoreManager: DataStoreManager,
+    private val locationTracker: LocationTracker,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SettingsRepository {
@@ -30,7 +33,7 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     private suspend fun refreshWidget() {
-        widgetUpdater.updateWidget()
+        runCatching { widgetUpdater.updateWidget() }
     }
 
     override suspend fun updateCalculationMethod(method: CalculationMethod) = withContext(ioDispatcher) {
@@ -60,10 +63,22 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateLocationMode(isCustomLocation: Boolean) = withContext(ioDispatcher) {
-        val current = dataStoreManager.userPreferencesFlow.first()
-        val updatedLocation = current.locationData.copy(isCustomLocation = isCustomLocation)
-        dataStoreManager.updateLocation(updatedLocation)
-        refreshWidget()
+        if (isCustomLocation) {
+            if (dataStoreManager.switchToSavedManualCity()) {
+                refreshWidget()
+            }
+        } else {
+            val current = dataStoreManager.userPreferencesFlow.first()
+            val wasAutoGps = current.userLocation.isAutoGps
+            if (!wasAutoGps) {
+                dataStoreManager.updateUserLocation(current.userLocation.copy(isAutoGps = true))
+            }
+            // Resolve current GPS coordinates & nearest city offline via CityDao.getNearestCity
+            val result = locationTracker.getCurrentLocation()
+            if (!wasAutoGps || result is Resource.Success) {
+                refreshWidget()
+            }
+        }
     }
 
     override suspend fun updateDarkTheme(darkThemeConfig: DarkThemeConfig) = withContext(ioDispatcher) {

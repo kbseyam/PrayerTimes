@@ -6,6 +6,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.SavedManualCity
 
 @Immutable
 data class SettingsUiState(
@@ -14,9 +15,11 @@ data class SettingsUiState(
     val selectedHighLatitudeRule: HighLatitudeRule = HighLatitudeRule.MIDDLE_OF_NIGHT,
     val hijriOffsetDays: Int = 0,
     val locationData: LocationData = LocationData.MAKKAH_DEFAULT,
+    val savedManualCity: SavedManualCity? = null,
     val isCustomLocation: Boolean = false,
+    val isFetchingGpsLocation: Boolean = false,
     val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,
     val isPresetMatched: Boolean = false,
     val isAutoConfiguredMessageShown: Boolean = false,
-    val autoConfiguredCountryName: String? = null
+    val autoConfiguredCountryName: String? = null,
 )
