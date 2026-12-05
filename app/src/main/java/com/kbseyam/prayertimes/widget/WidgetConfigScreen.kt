@@ -96,6 +96,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
@@ -705,9 +706,7 @@ private fun PreviewHorizontalPrayerCard(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(
                     text = time,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
+                    style = MaterialTheme.typography.labelSmall.withTabularFigures(),
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -766,9 +765,7 @@ private fun PreviewVerticalPrayerRow(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(
                     text = time,
-                    style = textStyle.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
+                    style = textStyle.withTabularFigures(),
                     color = contentColor,
                     maxLines = 1,
                 )
