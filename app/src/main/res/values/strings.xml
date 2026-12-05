@@ -179,6 +179,11 @@
     <string name="sunrise_notification_title">Sunrise Time</string>
     <string name="sunrise_notification_text">It is now sunrise in %1$s</string>
 
+    <!-- Notification Permission Prompt -->
+    <string name="notification_permission_title">Notification Permission Required</string>
+    <string name="notification_permission_desc">To receive Adhan alerts and daily prayer reminders, please allow notifications for Prayer Times.</string>
+    <string name="notification_permission_button">Allow Notifications</string>
+
     <!-- Exact Alarm Permission Prompt -->
     <string name="exact_alarm_permission_title">Exact Alarm Permission Required</string>
     <string name="exact_alarm_permission_desc">To ensure Adhan alerts trigger precisely on time without system delay, please enable exact alarms in system settings.</string>

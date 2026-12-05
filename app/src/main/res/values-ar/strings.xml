@@ -179,6 +179,11 @@
     <string name="sunrise_notification_title">حان الآن وقت الشروق</string>
     <string name="sunrise_notification_text">حان الآن وقت الشروق حسب توقيت %1$s</string>
 
+    <!-- Notification Permission Prompt -->
+    <string name="notification_permission_title">إذن الإشعارات مطلوب</string>
+    <string name="notification_permission_desc">لتلقي تنبيهات الأذان وتذكيرات الصلاة اليومية، يرجى السماح بالإشعارات لتطبيق مواقيت الصلاة.</string>
+    <string name="notification_permission_button">السماح بالإشعارات</string>
+
     <!-- Exact Alarm Permission Prompt -->
     <string name="exact_alarm_permission_title">إذن المنبه الدقيق مطلوب</string>
     <string name="exact_alarm_permission_desc">لضمان انطلاق تنبيهات الأذان في وقت الصلاة بدقة دون تأخير من النظام، يرجى تفعيل المنبهات الدقيقة في إعدادات النظام.</string>

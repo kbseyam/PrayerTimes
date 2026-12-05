@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 
+import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -34,19 +35,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 @Composable
 fun MasterNotificationCard(
     isEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
+    val effectiveChecked = isEnabled && enabled
 
     val containerColor by animateColorAsState(
-        targetValue = if (isEnabled) {
+        targetValue = if (effectiveChecked) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
@@ -56,19 +61,52 @@ fun MasterNotificationCard(
     )
 
     val contentColor by animateColorAsState(
-        targetValue = if (isEnabled) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
+            else -> MaterialTheme.colorScheme.onSurface
         },
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "MasterContentColorAnimation",
     )
 
+    val descriptionColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+            isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "MasterDescriptionColorAnimation",
+    )
+
+    val iconContainerColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            isEnabled -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "MasterIconContainerColorAnimation",
+    )
+
+    val iconContentColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            isEnabled -> MaterialTheme.colorScheme.onPrimary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "MasterIconContentColorAnimation",
+    )
+
     ElevatedCard(
         modifier = modifier
             .semantics(mergeDescendants = true) {}
-            .clickable(role = Role.Switch) {
+            .clickable(
+                enabled = enabled,
+                role = Role.Switch,
+            ) {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggle(!isEnabled)
             },
@@ -86,16 +124,8 @@ fun MasterNotificationCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (isEnabled) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                contentColor = if (isEnabled) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                color = iconContainerColor,
+                contentColor = iconContentColor,
                 modifier = Modifier.size(44.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -121,11 +151,7 @@ fun MasterNotificationCard(
                 Text(
                     text = stringResource(R.string.alarm_settings_master_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (isEnabled) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color = descriptionColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -134,16 +160,40 @@ fun MasterNotificationCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             Switch(
-                checked = isEnabled,
+                checked = effectiveChecked,
                 onCheckedChange = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onToggle(it)
                 },
+                enabled = enabled,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = MaterialTheme.colorScheme.primary,
                 ),
             )
         }
+    }
+}
+
+@Preview(name = "Master Notification Card Enabled Light", showBackground = true)
+@Composable
+private fun MasterNotificationCardEnabledPreview() {
+    PrayerTimesTheme(darkTheme = false) {
+        MasterNotificationCard(
+            isEnabled = true,
+            onToggle = {},
+        )
+    }
+}
+
+@Preview(name = "Master Notification Card Disabled Dark", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Composable
+private fun MasterNotificationCardDisabledPreview() {
+    PrayerTimesTheme(darkTheme = true) {
+        MasterNotificationCard(
+            isEnabled = true,
+            onToggle = {},
+            enabled = false,
+        )
     }
 }

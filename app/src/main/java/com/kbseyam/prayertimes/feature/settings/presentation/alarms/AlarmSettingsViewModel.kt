@@ -1,7 +1,12 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.PowerManager
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
@@ -40,6 +45,7 @@ class AlarmSettingsViewModel @Inject constructor(
         AlarmSettingsUiState(
             isMasterNotificationEnabled = prefs.isNotificationEnabled,
             disabledPrayerNotifications = prefs.disabledPrayerNotifications,
+            hasNotificationPermission = checkNotificationPermission(),
             canScheduleExactAlarms = prayerAlarmScheduler.canScheduleExactAlarms(),
             isIgnoringBatteryOptimizations = checkBatteryOptimization(),
             isLoading = false,
@@ -48,6 +54,7 @@ class AlarmSettingsViewModel @Inject constructor(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AlarmSettingsUiState(
+            hasNotificationPermission = checkNotificationPermission(),
             canScheduleExactAlarms = prayerAlarmScheduler.canScheduleExactAlarms(),
             isIgnoringBatteryOptimizations = checkBatteryOptimization(),
             isLoading = true,
@@ -56,6 +63,16 @@ class AlarmSettingsViewModel @Inject constructor(
 
     fun refreshPermissions() {
         refreshTrigger.update { it + 1 }
+    }
+
+    private fun checkNotificationPermission(): Boolean {
+        val runtimeGranted = (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) ||
+            (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED)
+        val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        return runtimeGranted && notificationsEnabled
     }
 
     private fun checkBatteryOptimization(): Boolean {

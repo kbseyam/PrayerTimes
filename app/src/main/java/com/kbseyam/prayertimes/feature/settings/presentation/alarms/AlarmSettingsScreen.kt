@@ -1,6 +1,15 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -35,10 +44,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -48,9 +61,8 @@ import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.MasterNotificationCard
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.PrayerAlarmCard
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.net.toUri
 
 @Composable
 fun AlarmSettingsRoute(
@@ -70,6 +82,7 @@ fun AlarmSettingsRoute(
         onToggleMasterNotification = viewModel::onToggleMasterNotification,
         onTogglePrayerNotification = viewModel::onTogglePrayerNotification,
         onNavigateBack = onNavigateBack,
+        onRefreshPermissions = viewModel::refreshPermissions,
         modifier = modifier,
     )
 }
@@ -82,11 +95,49 @@ fun AlarmSettingsScreen(
     onTogglePrayerNotification: (PrayerType, Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onRefreshPermissions: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+
+    val context = LocalContext.current
+    val activity = context as? Activity
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { isGranted ->
+        if (!isGranted) {
+            val shouldShowRationale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                activity?.let {
+                    ActivityCompat.shouldShowRequestPermissionRationale(
+                        it,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    )
+                } ?: false
+            } else {
+                false
+            }
+            if (!shouldShowRationale) {
+                openAppNotificationSettings(context)
+            }
+        }
+        onRefreshPermissions()
+    }
+
+    val handleRequestNotificationPermission: () -> Unit = {
+        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) &&
+            (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED)
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openAppNotificationSettings(context)
+        }
+    }
 
     Scaffold(
         modifier = modifier
@@ -144,52 +195,60 @@ fun AlarmSettingsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                item(key = "master_notification_switch", contentType = "master_card") {
-                    MasterNotificationCard(
-                        isEnabled = uiState.isMasterNotificationEnabled,
-                        onToggle = onToggleMasterNotification,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                if (!uiState.canScheduleExactAlarms) {
-                    item(key = "exact_alarm_permission_card", contentType = "permission_card") {
-                        val context = LocalContext.current
-                        ExactAlarmPermissionCard(
-                            onRequestPermission = {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                                    val intent = android.content.Intent(
-                                        android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                        "package:${context.packageName}".toUri()
-                                    )
-                                    context.startActivity(intent)
-                                }
-                            },
+                if (!uiState.hasNotificationPermission) {
+                    item(key = "notification_permission_card", contentType = "permission_card") {
+                        NotificationPermissionCard(
+                            onRequestPermission = handleRequestNotificationPermission,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
 
-                if (!uiState.isIgnoringBatteryOptimizations) {
-                    item(key = "battery_optimization_card", contentType = "permission_card") {
-                        val context = LocalContext.current
-                        BatteryOptimizationCard(
-                            onRequestDisableOptimization = {
-                                try {
-                                    val intent = android.content.Intent(
-                                        android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
-                                    )
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    val appDetailsIntent = android.content.Intent(
-                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                item(key = "master_notification_switch", contentType = "master_card") {
+                    MasterNotificationCard(
+                        isEnabled = uiState.isMasterNotificationEnabled,
+                        onToggle = onToggleMasterNotification,
+                        enabled = uiState.hasNotificationPermission,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (uiState.hasNotificationPermission) {
+                    if (!uiState.canScheduleExactAlarms) {
+                        item(key = "exact_alarm_permission_card", contentType = "permission_card") {
+                            ExactAlarmPermissionCard(
+                                onRequestPermission = {
+                                    val intent = Intent(
+                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                         "package:${context.packageName}".toUri(),
                                     )
-                                    context.startActivity(appDetailsIntent)
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                                    context.startActivity(intent)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+
+                    if (!uiState.isIgnoringBatteryOptimizations) {
+                        item(key = "battery_optimization_card", contentType = "permission_card") {
+                            BatteryOptimizationCard(
+                                onRequestDisableOptimization = {
+                                    try {
+                                        val intent = Intent(
+                                            Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                                        )
+                                        context.startActivity(intent)
+                                    } catch (_: Exception) {
+                                        val appDetailsIntent = Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            "package:${context.packageName}".toUri(),
+                                        )
+                                        context.startActivity(appDetailsIntent)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
 
@@ -224,7 +283,7 @@ fun AlarmSettingsScreen(
                     PrayerAlarmCard(
                         prayerType = prayerType,
                         isPrayerEnabled = isPrayerEnabled,
-                        isMasterEnabled = uiState.isMasterNotificationEnabled,
+                        isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
                         onToggle = { enabled ->
                             onTogglePrayerNotification(prayerType, enabled)
                         },
@@ -236,9 +295,25 @@ fun AlarmSettingsScreen(
     }
 }
 
+private fun openAppNotificationSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        val fallbackIntent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            "package:${context.packageName}".toUri(),
+        )
+        context.startActivity(fallbackIntent)
+    }
+}
+
 private val sampleAlarmSettingsUiState = AlarmSettingsUiState(
     isMasterNotificationEnabled = true,
     disabledPrayerNotifications = setOf(PrayerType.SUNRISE),
+    hasNotificationPermission = true,
     isLoading = false,
 )
 
@@ -261,6 +336,23 @@ private fun AlarmSettingsScreenPreviewDark() {
     PrayerTimesTheme(darkTheme = true) {
         AlarmSettingsScreen(
             uiState = sampleAlarmSettingsUiState,
+            onToggleMasterNotification = {},
+            onTogglePrayerNotification = { _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Alarm Settings Missing Notification Permission", showBackground = true)
+@Composable
+private fun AlarmSettingsScreenMissingPermissionPreview() {
+    PrayerTimesTheme(darkTheme = false) {
+        AlarmSettingsScreen(
+            uiState = sampleAlarmSettingsUiState.copy(
+                hasNotificationPermission = false,
+                canScheduleExactAlarms = false,
+                isIgnoringBatteryOptimizations = false,
+            ),
             onToggleMasterNotification = {},
             onTogglePrayerNotification = { _, _ -> },
             onNavigateBack = {},
