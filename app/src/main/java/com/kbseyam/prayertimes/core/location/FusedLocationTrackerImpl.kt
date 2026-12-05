@@ -196,7 +196,7 @@ class FusedLocationTrackerImpl @Inject constructor(
                 countryCode = nearestCity.country,
                 elevation = nearestCity.elevation,
             )
-            dataStoreManager.updateUserLocation(updated)
+            dataStoreManager.updateUserLocation(updated, triggerPresetPrompt = false)
             return@withContext updated.toLocationData(targetLocale)
         }
 
@@ -223,7 +223,7 @@ class FusedLocationTrackerImpl @Inject constructor(
             (updated.countryName != fallback.countryName) ||
             (updated.countryCode != fallback.countryCode)
         ) {
-            dataStoreManager.updateLocation(updated)
+            dataStoreManager.updateLocation(updated, triggerPresetPrompt = false)
         }
         return updated
     }

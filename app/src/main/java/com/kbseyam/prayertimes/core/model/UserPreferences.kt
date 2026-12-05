@@ -11,4 +11,5 @@ data class UserPreferences(
     val isNotificationEnabled: Boolean = true,
     val disabledPrayerNotifications: Set<PrayerType> = emptySet(),
     val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,
+    val pendingPresetPromptCountryCode: String? = null,
 )

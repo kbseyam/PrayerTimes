@@ -15,6 +15,7 @@ import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationConfig
 import com.kbseyam.prayertimes.core.model.CalculationMethod
+import com.kbseyam.prayertimes.core.model.CountryPreset
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.IOException
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -77,6 +79,7 @@ class DataStoreManager @Inject constructor(
         val IS_NOTIFICATION_ENABLED = booleanPreferencesKey("is_notification_enabled")
         val DISABLED_PRAYER_NOTIFICATIONS = stringSetPreferencesKey("disabled_prayer_notifications")
         val DARK_THEME_CONFIG = stringPreferencesKey("dark_theme_config")
+        val PENDING_PRESET_PROMPT_COUNTRY = stringPreferencesKey("pending_preset_prompt_country")
     }
 
     private val safeDataFlow: Flow<Preferences> = dataStore.data
@@ -143,6 +146,9 @@ class DataStoreManager @Inject constructor(
                 runCatching { DarkThemeConfig.valueOf(name) }.getOrNull()
             } ?: DarkThemeConfig.SYSTEM
 
+            val pendingPresetPromptCountryCode = preferences[PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY]
+                ?.takeIf { it.isNotBlank() }
+
             val userPrefs = UserPreferences(
                 userLocation = userLocation,
                 savedManualCity = savedManualCity,
@@ -151,6 +157,7 @@ class DataStoreManager @Inject constructor(
                 isNotificationEnabled = preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] ?: true,
                 disabledPrayerNotifications = disabledPrayers,
                 darkThemeConfig = darkThemeConfig,
+                pendingPresetPromptCountryCode = pendingPresetPromptCountryCode,
             )
             cacheUserPreferences(userPrefs)
             userPrefs
@@ -348,9 +355,12 @@ class DataStoreManager @Inject constructor(
         )
     }
 
-    suspend fun updateUserLocation(userLocation: UserLocation) {
+    suspend fun updateUserLocation(
+        userLocation: UserLocation,
+        triggerPresetPrompt: Boolean = true,
+    ) {
         dataStore.edit { preferences ->
-            writeUserLocation(preferences, userLocation)
+            writeUserLocation(preferences, userLocation, triggerPresetPrompt = triggerPresetPrompt)
         }
     }
 
@@ -379,7 +389,7 @@ class DataStoreManager @Inject constructor(
             preferences[PreferencesKeys.MANUAL_CITY_ELEVATION] = city.elevation
             preferences[PreferencesKeys.MANUAL_CITY_TIMEZONE_ID] = city.timezone
 
-            writeUserLocation(preferences, userLocation)
+            writeUserLocation(preferences, userLocation, triggerPresetPrompt = true)
         }
     }
 
@@ -387,13 +397,20 @@ class DataStoreManager @Inject constructor(
         var switched = false
         dataStore.edit { preferences ->
             val savedManual = mapSavedManualCity(preferences) ?: return@edit
-            writeUserLocation(preferences, savedManual.toUserLocation(isAutoGps = false))
+            writeUserLocation(
+                preferences = preferences,
+                userLocation = savedManual.toUserLocation(isAutoGps = false),
+                triggerPresetPrompt = true,
+            )
             switched = true
         }
         return switched
     }
 
-    suspend fun updateLocation(locationData: LocationData) {
+    suspend fun updateLocation(
+        locationData: LocationData,
+        triggerPresetPrompt: Boolean = true,
+    ) {
         val userLocation = UserLocation(
             cityNameAr = locationData.cityNameAr,
             cityNameEn = locationData.cityName,
@@ -405,14 +422,21 @@ class DataStoreManager @Inject constructor(
             isAutoGps = !locationData.isCustomLocation,
         )
         dataStore.edit { preferences ->
-            writeUserLocation(preferences, userLocation)
+            writeUserLocation(preferences, userLocation, triggerPresetPrompt = triggerPresetPrompt)
             if (locationData.countryName.isNotBlank()) {
                 preferences[PreferencesKeys.COUNTRY_NAME] = locationData.countryName
             }
         }
     }
 
-    private fun writeUserLocation(preferences: MutablePreferences, userLocation: UserLocation) {
+    private fun writeUserLocation(
+        preferences: MutablePreferences,
+        userLocation: UserLocation,
+        triggerPresetPrompt: Boolean,
+    ) {
+        val previousCountryCode = mapUserLocation(preferences).countryCode.trim().uppercase(Locale.ROOT)
+        val newCountryCode = userLocation.countryCode.trim().uppercase(Locale.ROOT)
+
         preferences[PreferencesKeys.LATITUDE] = userLocation.latitude
         preferences[PreferencesKeys.LONGITUDE] = userLocation.longitude
         if (!userLocation.cityNameAr.isNullOrBlank()) {
@@ -433,6 +457,83 @@ class DataStoreManager @Inject constructor(
         preferences[PreferencesKeys.TIMEZONE_ID] = userLocation.timeZoneId
         preferences[PreferencesKeys.IS_AUTO_GPS] = userLocation.isAutoGps
         preferences[PreferencesKeys.IS_CUSTOM_LOCATION] = !userLocation.isAutoGps
+
+        val activeLocale = context.resources.configuration.locales[0]
+        val currentMethod = preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->
+            runCatching { CalculationMethod.valueOf(name) }.getOrNull()
+        } ?: CalculationMethod.UMM_AL_QURA
+        val currentMadhab = preferences[PreferencesKeys.ASR_JURISTIC]?.let { name ->
+            runCatching { AsrJuristic.valueOf(name) }.getOrNull()
+        } ?: AsrJuristic.SHAFI
+        val newPreset = CountryPreset.forCountry(
+            countryName = userLocation.getLocalizedCountryName(activeLocale),
+            countryCode = newCountryCode,
+        )
+        val isPresetMatched = (currentMethod == newPreset.method) && (currentMadhab == newPreset.madhab)
+
+        if (isPresetMatched) {
+            preferences.remove(PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY)
+        } else if (triggerPresetPrompt && newCountryCode.isNotBlank() && (newCountryCode != previousCountryCode)) {
+            preferences[PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY] = newCountryCode
+        }
+    }
+
+    suspend fun updateCalculationMethod(method: CalculationMethod) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CALCULATION_METHOD] = method.name
+            clearPromptIfPresetMatches(preferences, methodOverride = method)
+        }
+    }
+
+    suspend fun updateAsrJuristic(asrJuristic: AsrJuristic) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ASR_JURISTIC] = asrJuristic.name
+            clearPromptIfPresetMatches(preferences, madhabOverride = asrJuristic)
+        }
+    }
+
+    suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HIGH_LATITUDE_RULE] = rule.name
+        }
+    }
+
+    suspend fun updatePreset(method: CalculationMethod, asrJuristic: AsrJuristic) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CALCULATION_METHOD] = method.name
+            preferences[PreferencesKeys.ASR_JURISTIC] = asrJuristic.name
+            preferences.remove(PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY)
+        }
+    }
+
+    suspend fun dismissPendingPresetPrompt() {
+        dataStore.edit { preferences ->
+            preferences.remove(PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY)
+        }
+    }
+
+    private fun clearPromptIfPresetMatches(
+        preferences: MutablePreferences,
+        methodOverride: CalculationMethod? = null,
+        madhabOverride: AsrJuristic? = null,
+    ) {
+        val userLocation = mapUserLocation(preferences)
+        val activeLocale = context.resources.configuration.locales[0]
+        val derivedLocation = userLocation.toLocationData(activeLocale)
+        val recommended = CountryPreset.forCountry(
+            countryName = derivedLocation.countryName,
+            countryCode = userLocation.countryCode,
+        )
+        val currentMethod = methodOverride ?: preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->
+            runCatching { CalculationMethod.valueOf(name) }.getOrNull()
+        } ?: CalculationMethod.UMM_AL_QURA
+        val currentMadhab = madhabOverride ?: preferences[PreferencesKeys.ASR_JURISTIC]?.let { name ->
+            runCatching { AsrJuristic.valueOf(name) }.getOrNull()
+        } ?: AsrJuristic.SHAFI
+
+        if ((currentMethod == recommended.method) && (currentMadhab == recommended.madhab)) {
+            preferences.remove(PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY)
+        }
     }
 
     suspend fun updateCalculationConfig(config: CalculationConfig) {
@@ -447,6 +548,11 @@ class DataStoreManager @Inject constructor(
             preferences[PreferencesKeys.ASR_ADJUSTMENT] = config.asrAdjustmentMinutes
             preferences[PreferencesKeys.MAGHRIB_ADJUSTMENT] = config.maghribAdjustmentMinutes
             preferences[PreferencesKeys.ISHA_ADJUSTMENT] = config.ishaAdjustmentMinutes
+            clearPromptIfPresetMatches(
+                preferences = preferences,
+                methodOverride = config.method,
+                madhabOverride = config.asrJuristic,
+            )
         }
     }
 

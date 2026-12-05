@@ -43,23 +43,20 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateCalculationMethod(method: CalculationMethod) = withContext(ioDispatcher) {
-        val current = dataStoreManager.userPreferencesFlow.first()
-        val updatedConfig = current.calculationConfig.copy(method = method)
-        dataStoreManager.updateCalculationConfig(updatedConfig)
+        dataStoreManager.updateCalculationMethod(method)
+        refreshAlarms(clearExisting = true)
         refreshWidget()
     }
 
     override suspend fun updateMadhab(madhab: AsrJuristic) = withContext(ioDispatcher) {
-        val current = dataStoreManager.userPreferencesFlow.first()
-        val updatedConfig = current.calculationConfig.copy(asrJuristic = madhab)
-        dataStoreManager.updateCalculationConfig(updatedConfig)
+        dataStoreManager.updateAsrJuristic(madhab)
+        refreshAlarms(clearExisting = true)
         refreshWidget()
     }
 
     override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) = withContext(ioDispatcher) {
-        val current = dataStoreManager.userPreferencesFlow.first()
-        val updatedConfig = current.calculationConfig.copy(highLatitudeRule = rule)
-        dataStoreManager.updateCalculationConfig(updatedConfig)
+        dataStoreManager.updateHighLatitudeRule(rule)
+        refreshAlarms(clearExisting = true)
         refreshWidget()
     }
 
@@ -97,9 +94,8 @@ class SettingsRepositoryImpl @Inject constructor(
         method: CalculationMethod,
         madhab: AsrJuristic,
     ) = withContext(ioDispatcher) {
-        val current = dataStoreManager.userPreferencesFlow.first()
-        val updatedConfig = current.calculationConfig.copy(method = method, asrJuristic = madhab)
-        dataStoreManager.updateCalculationConfig(updatedConfig)
+        dataStoreManager.updatePreset(method, madhab)
+        refreshAlarms(clearExisting = true)
         refreshWidget()
     }
 
