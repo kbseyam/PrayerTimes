@@ -171,6 +171,14 @@
     <string name="settings_auto_configured_msg">تم تطبيق الإعدادات الموصى بها بنجاح لدولة %1$s</string>
     <string name="settings_preset_matched">الإعداد الحالي نشط ومطابق لدولة %1$s</string>
 
+    <!-- Location Change Preset Prompt Dialog -->
+    <string name="preset_prompt_dialog_title">تطبيق إعدادات الصلاة لدولة %1$s؟</string>
+    <string name="preset_prompt_dialog_desc">تم تغيير موقعك إلى %1$s. هل ترغب في تحديث إعدادات حساب الصلاة لتتوافق مع هذه المنطقة؟</string>
+    <string name="preset_prompt_method_label">طريقة الحساب: %1$s</string>
+    <string name="preset_prompt_madhab_label">المذهب الفقهي: %1$s</string>
+    <string name="preset_prompt_btn_apply">تطبيق الإعدادات</string>
+    <string name="preset_prompt_btn_keep">الإبقاء على الحالي</string>
+
     <!-- Appearance Settings -->
     <string name="settings_section_appearance">المظهر والتنسيق</string>
     <string name="settings_theme_label">سمة التطبيق</string>

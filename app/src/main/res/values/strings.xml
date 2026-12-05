@@ -171,6 +171,14 @@
     <string name="settings_auto_configured_msg">Successfully applied calculation presets for %1$s</string>
     <string name="settings_preset_matched">Preset active for %1$s</string>
 
+    <!-- Location Change Preset Prompt Dialog -->
+    <string name="preset_prompt_dialog_title">Apply %1$s Prayer Presets?</string>
+    <string name="preset_prompt_dialog_desc">Your location changed to %1$s. Would you like to update your prayer calculation settings to match this region?</string>
+    <string name="preset_prompt_method_label">Calculation Method: %1$s</string>
+    <string name="preset_prompt_madhab_label">Juristic School (Madhab): %1$s</string>
+    <string name="preset_prompt_btn_apply">Apply Presets</string>
+    <string name="preset_prompt_btn_keep">Keep Current</string>
+
     <!-- Appearance Settings -->
     <string name="settings_section_appearance">Appearance &amp; Format</string>
     <string name="settings_theme_label">App Theme</string>

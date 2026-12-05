@@ -11,13 +11,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.kbseyam.prayertimes.core.ui.components.CountryPresetDialog
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
@@ -88,7 +91,20 @@ fun MainScreen(
     onNavigateToAlarmSettings: () -> Unit,
     onNavigateToCitySearch: () -> Unit,
     modifier: Modifier = Modifier,
+    mainViewModel: MainViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
+    val presetPromptState by mainViewModel.presetPromptState.collectAsStateWithLifecycle()
+
+    presetPromptState?.let { prompt ->
+        CountryPresetDialog(
+            countryName = prompt.locationData.getLocalizedCountryName(context),
+            recommendedPreset = prompt.recommendedPreset,
+            onApply = mainViewModel::onApplyRecommendedPreset,
+            onDismiss = mainViewModel::onDismissPresetPrompt,
+        )
+    }
+
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             TopLevelDestination.entries.forEach { destination ->
