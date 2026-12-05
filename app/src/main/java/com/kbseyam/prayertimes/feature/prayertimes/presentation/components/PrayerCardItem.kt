@@ -9,8 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +28,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import java.time.LocalDate
 
 @Composable
@@ -100,13 +97,7 @@ fun PrayerCardItem(
         label = "PrayerIconTintColor",
     )
 
-    val configuration = LocalConfiguration.current
-    val activeLocale = remember(configuration) { configuration.locales[0] }
-
     val nameResId = getPrayerDisplayNameResId(prayerItem.type, date)
-    val formattedTime = remember(prayerItem.localTime, use24HourFormat, activeLocale) {
-        formatLocalTime(prayerItem.localTime, use24HourFormat, activeLocale)
-    }
 
     Card(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -140,24 +131,13 @@ fun PrayerCardItem(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                AnimatedContent(
-                    targetState = nameResId,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { height -> height / 2 })
-                            .togetherWith(
-                                fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 2 },
-                            )
-                    },
+                AnimatedRollingText(
+                    text = stringResource(nameResId),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor,
+                    overflow = TextOverflow.Ellipsis,
                     label = "PrayerNameAnimation",
-                ) { resId ->
-                    Text(
-                        text = stringResource(resId),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                )
 
                 val statusType = when {
                     prayerItem.isNext -> 1
@@ -208,25 +188,14 @@ fun PrayerCardItem(
                 }
             }
 
-            AnimatedContent(
-                targetState = formattedTime,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { height -> height / 2 })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 2 },
-                        )
-                },
-                label = "PrayerTimeFormattedAnimation",
-            ) { timeText ->
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = contentColor,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Spacer(modifier = Modifier.width(12.dp))
+
+            AnimatedTimeRow(
+                localTime = prayerItem.localTime,
+                use24HourFormat = use24HourFormat,
+                style = MaterialTheme.typography.titleLarge,
+                color = contentColor,
+            )
         }
     }
 }

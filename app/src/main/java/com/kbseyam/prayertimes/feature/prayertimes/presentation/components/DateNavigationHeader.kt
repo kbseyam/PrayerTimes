@@ -1,12 +1,5 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +12,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.components.rememberIsCountingDown
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
@@ -32,6 +27,8 @@ fun GregorianDatePartsRow(
     date: LocalDate,
     modifier: Modifier = Modifier,
 ) {
+    val countDown = rememberIsCountingDown(date)
+
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) { configuration.locales[0] }
     val dayOfWeek = remember(date, locale) {
@@ -59,22 +56,13 @@ fun GregorianDatePartsRow(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimatedContent(
-            targetState = dayOfWeek,
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(220, delayMillis = 60)) + slideInVertically(animationSpec = tween(220, delayMillis = 60)) { height -> height })
-                    .togetherWith(
-                        fadeOut(animationSpec = tween(90)) + slideOutVertically(animationSpec = tween(90)) { height -> -height },
-                    )
-            },
+        AnimatedRollingText(
+            text = dayOfWeek,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            countDown = countDown,
             label = "DayOfWeekAnimation",
-        ) { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        )
 
         Text(
             text = stringResource(R.string.date_separator_comma),
@@ -85,22 +73,13 @@ fun GregorianDatePartsRow(
         val dayStr = formatLocalizedNumber(dayOfMonth, locale)
 
         if (isMonthFirst) {
-            AnimatedContent(
-                targetState = monthName,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220, delayMillis = 60)) + slideInVertically(animationSpec = tween(220, delayMillis = 60)) { height -> height })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(90)) + slideOutVertically(animationSpec = tween(90)) { height -> -height },
-                        )
-                },
+            AnimatedRollingText(
+                text = monthName,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                countDown = countDown,
                 label = "MonthAnimation",
-            ) { text ->
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            )
 
             Text(
                 text = stringResource(R.string.date_separator_space),
@@ -112,12 +91,14 @@ fun GregorianDatePartsRow(
                 numberString = dayStr,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                countDown = countDown,
             )
         } else {
             NumberDigitRow(
                 numberString = dayStr,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                countDown = countDown,
             )
 
             Text(
@@ -126,22 +107,13 @@ fun GregorianDatePartsRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            AnimatedContent(
-                targetState = monthName,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220, delayMillis = 60)) + slideInVertically(animationSpec = tween(220, delayMillis = 60)) { height -> height })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(90)) + slideOutVertically(animationSpec = tween(90)) { height -> -height },
-                        )
-                },
+            AnimatedRollingText(
+                text = monthName,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                countDown = countDown,
                 label = "MonthAnimation",
-            ) { text ->
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            )
         }
 
         Text(
@@ -155,6 +127,7 @@ fun GregorianDatePartsRow(
             numberString = yearStr,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            countDown = countDown,
         )
     }
 }
@@ -166,21 +139,19 @@ fun HijriDatePartsRow(
 ) {
     val hijrahDate = schedule.hijrahDate
     if (hijrahDate == null) {
-        AnimatedContent(
-            targetState = schedule.hijriDateFormatted,
+        AnimatedRollingText(
+            text = schedule.hijriDateFormatted,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             label = "HijriDateFallbackAnimation",
             modifier = modifier,
-        ) { text ->
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        )
         return
     }
+
+    val countDown = rememberIsCountingDown(hijrahDate.toEpochDay())
 
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) { configuration.locales[0] }
@@ -202,6 +173,7 @@ fun HijriDatePartsRow(
             numberString = dayStr,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary,
+            countDown = countDown,
         )
 
         Text(
@@ -210,22 +182,13 @@ fun HijriDatePartsRow(
             color = MaterialTheme.colorScheme.primary,
         )
 
-        AnimatedContent(
-            targetState = hijriMonth,
-            transitionSpec = {
-                (fadeIn(animationSpec = tween(220, delayMillis = 60)) + slideInVertically(animationSpec = tween(220, delayMillis = 60)) { height -> height })
-                    .togetherWith(
-                        fadeOut(animationSpec = tween(90)) + slideOutVertically(animationSpec = tween(90)) { height -> -height },
-                    )
-            },
+        AnimatedRollingText(
+            text = hijriMonth,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            countDown = countDown,
             label = "HijriMonthAnimation",
-        ) { month ->
-            Text(
-                text = month,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        )
 
         Text(
             text = stringResource(R.string.date_separator_space),
@@ -238,6 +201,7 @@ fun HijriDatePartsRow(
             numberString = yearStr,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.primary,
+            countDown = countDown,
         )
 
         Text(

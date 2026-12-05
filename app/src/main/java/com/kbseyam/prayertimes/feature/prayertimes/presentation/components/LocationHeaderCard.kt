@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,29 +35,24 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
-import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.time.format.DecimalStyle
 import java.time.temporal.ChronoUnit
 
 @Composable
@@ -113,27 +106,14 @@ fun LocationHeaderCard(
                             cityName,
                             countryName,
                         )
-                        AnimatedContent(
-                            targetState = locationString,
-                            transitionSpec = {
-                                (fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-                                    slideInVertically(animationSpec = tween(220, delayMillis = 90)) { height -> height })
-                                    .togetherWith(
-                                        fadeOut(animationSpec = tween(90)) +
-                                            slideOutVertically(animationSpec = tween(90)) { height -> -height },
-                                    )
-                            },
+                        AnimatedRollingText(
+                            text = locationString,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            overflow = TextOverflow.Ellipsis,
                             label = "LocationTextAnimation",
                             modifier = Modifier.weight(1f),
-                        ) { text ->
-                            Text(
-                                text = text,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     CityLocalTimeRow(
@@ -248,42 +228,15 @@ private fun CityLocalTimeRow(
     modifier: Modifier = Modifier,
 ) {
     val now by currentInstant.collectAsStateWithLifecycle()
-    val configuration = LocalConfiguration.current
-    val activeLocale = remember(configuration) { configuration.locales[0] }
     val cityLocalTime = remember(now, timeZoneId) {
         resolveCityLocalTime(now, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
     }
 
-    val timeStyle = MaterialTheme.typography.titleSmall
-    val tabularTimeStyle = remember(timeStyle) {
-        timeStyle.copy(fontFeatureSettings = "tnum")
-    }
     val timeContentColor = lerp(
         start = MaterialTheme.colorScheme.onSurfaceVariant,
         stop = MaterialTheme.colorScheme.onSurface,
         fraction = 0.55f,
     )
-
-    val hoursPattern = if (use24HourFormat) "HH" else "hh"
-    val hoursStr = remember(cityLocalTime, hoursPattern, activeLocale) {
-        DateTimeFormatter.ofPattern(hoursPattern, activeLocale)
-            .withDecimalStyle(DecimalStyle.of(activeLocale))
-            .format(cityLocalTime)
-    }
-    val minutesStr = remember(cityLocalTime, activeLocale) {
-        DateTimeFormatter.ofPattern("mm", activeLocale)
-            .withDecimalStyle(DecimalStyle.of(activeLocale))
-            .format(cityLocalTime)
-    }
-    val periodStr = remember(cityLocalTime, use24HourFormat, activeLocale) {
-        if (use24HourFormat) {
-            ""
-        } else {
-            DateTimeFormatter.ofPattern("a", activeLocale)
-                .withDecimalStyle(DecimalStyle.of(activeLocale))
-                .format(cityLocalTime)
-        }
-    }
 
     Row(
         modifier = modifier,
@@ -301,45 +254,12 @@ private fun CityLocalTimeRow(
             )
         }
         Spacer(modifier = Modifier.width(4.dp))
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                NumberDigitRow(
-                    numberString = hoursStr,
-                    style = tabularTimeStyle,
-                    color = timeContentColor,
-                )
-                Text(
-                    text = stringResource(R.string.time_separator),
-                    style = tabularTimeStyle,
-                    color = timeContentColor,
-                )
-                NumberDigitRow(
-                    numberString = minutesStr,
-                    style = tabularTimeStyle,
-                    color = timeContentColor,
-                )
-            }
-        }
-        if (periodStr.isNotEmpty()) {
-            Spacer(modifier = Modifier.width(4.dp))
-            AnimatedContent(
-                targetState = periodStr,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { height -> height / 3 })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 3 },
-                        )
-                },
-                label = "CityLocalTimePeriodAnimation",
-            ) { period ->
-                Text(
-                    text = period,
-                    style = tabularTimeStyle,
-                    color = timeContentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        AnimatedTimeRow(
+            localTime = cityLocalTime,
+            use24HourFormat = use24HourFormat,
+            style = MaterialTheme.typography.titleSmall,
+            color = timeContentColor,
+            countDown = false,
+        )
     }
 }

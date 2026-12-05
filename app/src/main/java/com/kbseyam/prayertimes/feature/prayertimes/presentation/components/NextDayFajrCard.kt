@@ -1,13 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,20 +17,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import java.time.Instant
 import java.time.LocalTime
@@ -48,12 +39,6 @@ fun NextDayFajrCard(
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val configuration = LocalConfiguration.current
-    val activeLocale = remember(configuration) { configuration.locales[0] }
-    val formattedTime = remember(fajrItem.localTime, use24HourFormat, activeLocale) {
-        formatLocalTime(fajrItem.localTime, use24HourFormat, activeLocale)
-    }
-    val timeTextStyle = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum")
     val subtleContainerColor = lerp(
         start = MaterialTheme.colorScheme.background,
         stop = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -108,25 +93,14 @@ fun NextDayFajrCard(
                 )
             }
 
-            AnimatedContent(
-                targetState = formattedTime,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { height -> height / 2 })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 2 },
-                        )
-                },
-                label = "NextDayFajrTimeAnimation",
-            ) { timeText ->
-                Text(
-                    text = timeText,
-                    style = timeTextStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Spacer(modifier = Modifier.width(12.dp))
+
+            AnimatedTimeRow(
+                localTime = fajrItem.localTime,
+                use24HourFormat = use24HourFormat,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

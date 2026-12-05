@@ -1,12 +1,5 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,12 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
-import com.kbseyam.prayertimes.core.ui.components.AnimatedDigit
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
-import java.util.Locale
 
 @Composable
 fun NextPrayerHeroCard(
@@ -61,17 +55,12 @@ fun NextPrayerHeroCard(
     }
     val currentSchedule = if (schedule.nextPrayer != null) schedule else cachedSchedule
     val nextPrayerItem = currentSchedule.nextPrayer ?: return
-    val configuration = LocalConfiguration.current
-    val activeLocale = remember(configuration) { configuration.locales[0] }
 
     val prayerNameResId = getPrayerDisplayNameResId(nextPrayerItem.type, currentSchedule.date)
     val nextLabelResId = if (nextPrayerItem.type.isActualPrayer) {
         R.string.next_prayer
     } else {
         R.string.next_time
-    }
-    val formattedNextTime = remember(nextPrayerItem.localTime, use24HourFormat, activeLocale) {
-        formatLocalTime(nextPrayerItem.localTime, use24HourFormat, activeLocale)
     }
 
     ElevatedCard(
@@ -96,43 +85,20 @@ fun NextPrayerHeroCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            AnimatedContent(
-                targetState = prayerNameResId,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220)) + slideInVertically(animationSpec = tween(220)) { height -> height / 2 })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 2 },
-                        )
-                },
+            AnimatedRollingText(
+                text = stringResource(prayerNameResId),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                overflow = TextOverflow.Ellipsis,
                 label = "NextPrayerNameAnimation",
-            ) { resId ->
-                Text(
-                    text = stringResource(resId),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            )
             Spacer(modifier = Modifier.height(2.dp))
-            AnimatedContent(
-                targetState = formattedNextTime,
-                transitionSpec = {
-                    (fadeIn(animationSpec = tween(220)) + slideInVertically(animationSpec = tween(220)) { height -> height / 2 })
-                        .togetherWith(
-                            fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 2 },
-                        )
-                },
-                label = "NextPrayerTimeAnimation",
-            ) { time ->
-                Text(
-                    text = time,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            AnimatedTimeRow(
+                localTime = nextPrayerItem.localTime,
+                use24HourFormat = use24HourFormat,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
             Spacer(modifier = Modifier.height(16.dp))
 
             Surface(
@@ -182,23 +148,34 @@ private fun CountdownDigitsDisplay(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier,
         ) {
-            NumberDigitRow(numberString = hoursStr)
+            val separatorStyle = MaterialTheme.typography.displaySmall.withTabularFigures()
+
+            NumberDigitRow(
+                numberString = hoursStr,
+                countDown = true,
+            )
 
             Text(
                 text = stringResource(R.string.time_separator),
-                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                style = separatorStyle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
-            NumberDigitRow(numberString = minutesStr)
+            NumberDigitRow(
+                numberString = minutesStr,
+                countDown = true,
+            )
 
             Text(
                 text = stringResource(R.string.time_separator),
-                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                style = separatorStyle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
-            NumberDigitRow(numberString = secondsStr)
+            NumberDigitRow(
+                numberString = secondsStr,
+                countDown = true,
+            )
         }
     }
 }
