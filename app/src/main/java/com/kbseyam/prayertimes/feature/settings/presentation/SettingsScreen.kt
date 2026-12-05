@@ -5,9 +5,14 @@ import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,14 +31,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,7 +88,6 @@ fun SettingsRoute(
         onToggleLocationMode = viewModel::onToggleLocationMode,
         onSelectDarkTheme = viewModel::onSelectDarkTheme,
         onAutoConfigureForCountry = viewModel::onAutoConfigureForCountry,
-        onClearAutoConfiguredMessage = viewModel::clearAutoConfiguredMessage,
         onNavigateToAlarmSettings = onNavigateToAlarmSettings,
         onNavigateToCitySearch = onNavigateToCitySearch,
         modifier = modifier,
@@ -104,12 +105,10 @@ fun SettingsScreen(
     onToggleLocationMode: (Boolean) -> Unit,
     onSelectDarkTheme: (DarkThemeConfig) -> Unit,
     onAutoConfigureForCountry: () -> Unit,
-    onClearAutoConfiguredMessage: () -> Unit,
     onNavigateToAlarmSettings: () -> Unit,
     onNavigateToCitySearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val windowAdaptiveInfo = currentWindowAdaptiveInfo()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -186,15 +185,6 @@ fun SettingsScreen(
         )
     }
 
-    if (uiState.isAutoConfiguredMessageShown) {
-        val countryName = uiState.autoConfiguredCountryName ?: stringResource(R.string.unknown_country)
-        val message = stringResource(R.string.settings_auto_configured_msg, countryName)
-        LaunchedEffect(countryName) {
-            snackbarHostState.showSnackbar(message)
-            onClearAutoConfiguredMessage()
-        }
-    }
-
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -217,7 +207,6 @@ fun SettingsScreen(
                 ),
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -244,12 +233,39 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item(key = "auto_configure_card", contentType = "preset") {
-                    AutoConfigurationCard(
-                        countryName = uiState.locationData.getLocalizedCountryName(context),
-                        isPresetMatched = uiState.isPresetMatched,
-                        onAutoConfigure = onAutoConfigureForCountry,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    AnimatedVisibility(
+                        visible = !uiState.isPresetMatched,
+                        enter = fadeIn(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        ) + expandVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        ),
+                        exit = fadeOut(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        ) + shrinkVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        ),
+                    ) {
+                        AutoConfigurationCard(
+                            countryName = uiState.locationData.getLocalizedCountryName(context),
+                            recommendedPreset = uiState.recommendedPreset,
+                            isPresetMatched = uiState.isPresetMatched,
+                            onAutoConfigure = onAutoConfigureForCountry,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
 
                 item(key = "section_alarms", contentType = "header") {
@@ -356,7 +372,7 @@ fun SettingsScreen(
 }
 
 private val sampleSettingsUiState = SettingsUiState(
-    selectedMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+    selectedMethod = CalculationMethod.UMM_AL_QURA,
     selectedMadhab = AsrJuristic.SHAFI,
     selectedHighLatitudeRule = HighLatitudeRule.MIDDLE_OF_NIGHT,
     hijriOffsetDays = 0,
@@ -379,7 +395,6 @@ private fun SettingsScreenPreviewLight() {
             onToggleLocationMode = {},
             onSelectDarkTheme = {},
             onAutoConfigureForCountry = {},
-            onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
             onNavigateToCitySearch = {},
         )
@@ -399,7 +414,6 @@ private fun SettingsScreenPreviewDark() {
             onToggleLocationMode = {},
             onSelectDarkTheme = {},
             onAutoConfigureForCountry = {},
-            onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
             onNavigateToCitySearch = {},
         )
@@ -419,7 +433,6 @@ private fun SettingsScreenPreviewTablet() {
             onToggleLocationMode = {},
             onSelectDarkTheme = {},
             onAutoConfigureForCountry = {},
-            onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
             onNavigateToCitySearch = {},
         )
@@ -439,7 +452,6 @@ private fun SettingsScreenPreviewFontScaled() {
             onToggleLocationMode = {},
             onSelectDarkTheme = {},
             onAutoConfigureForCountry = {},
-            onClearAutoConfiguredMessage = {},
             onNavigateToAlarmSettings = {},
             onNavigateToCitySearch = {},
         )

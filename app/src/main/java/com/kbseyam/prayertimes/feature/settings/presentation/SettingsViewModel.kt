@@ -25,13 +25,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import javax.inject.Inject
 
-data class CountryPreset(
-    val method: CalculationMethod,
-    val madhab: AsrJuristic,
-)
+typealias CountryPreset = com.kbseyam.prayertimes.core.model.CountryPreset
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -75,6 +71,7 @@ class SettingsViewModel @Inject constructor(
                             savedManualCity = preferences.savedManualCity,
                             isCustomLocation = !preferences.userLocation.isAutoGps,
                             darkThemeConfig = preferences.darkThemeConfig,
+                            recommendedPreset = recommendedPreset,
                             isPresetMatched = isMatched,
                         )
                     }
@@ -137,30 +134,12 @@ class SettingsViewModel @Inject constructor(
 
     fun onAutoConfigureForCountry() {
         val locationData = _uiState.value.locationData
-        val countryName = locationData.countryName
         val preset = getPresetForCountry(
-            countryName = countryName,
+            countryName = locationData.countryName,
             countryCode = locationData.countryCode,
         )
         viewModelScope.launch(ioDispatcher) {
             applyCountryPresetUseCase(preset.method, preset.madhab)
-            withContext(mainDispatcher) {
-                _uiState.update {
-                    it.copy(
-                        isAutoConfiguredMessageShown = true,
-                        autoConfiguredCountryName = countryName,
-                    )
-                }
-            }
-        }
-    }
-
-    fun clearAutoConfiguredMessage() {
-        _uiState.update {
-            it.copy(
-                isAutoConfiguredMessageShown = false,
-                autoConfiguredCountryName = null,
-            )
         }
     }
 
@@ -169,60 +148,10 @@ class SettingsViewModel @Inject constructor(
             countryName: String,
             countryCode: String = "",
         ): CountryPreset {
-            val code = countryCode.uppercase(Locale.ROOT)
-            when (code) {
-                "SA" -> return CountryPreset(CalculationMethod.UMM_AL_QURA, AsrJuristic.SHAFI)
-                "EG" -> return CountryPreset(CalculationMethod.EGYPTIAN, AsrJuristic.SHAFI)
-                "PK", "IN", "BD" -> return CountryPreset(CalculationMethod.KARACHI, AsrJuristic.HANAFI)
-                "AE" -> return CountryPreset(CalculationMethod.DUBAI, AsrJuristic.SHAFI)
-                "TR" -> return CountryPreset(CalculationMethod.TURKEY, AsrJuristic.HANAFI)
-                "SG" -> return CountryPreset(CalculationMethod.SINGAPORE, AsrJuristic.SHAFI)
-                "US", "CA" -> return CountryPreset(CalculationMethod.NORTH_AMERICA, AsrJuristic.SHAFI)
-                "KW" -> return CountryPreset(CalculationMethod.KUWAIT, AsrJuristic.SHAFI)
-                "QA" -> return CountryPreset(CalculationMethod.QATAR, AsrJuristic.SHAFI)
-                "IR" -> return CountryPreset(CalculationMethod.TEHRAN, AsrJuristic.SHAFI)
-            }
-
-            val normalized = countryName.lowercase(Locale.ROOT)
-            return when {
-                normalized.contains("saudi") || normalized.contains("makkah") || normalized.contains("ksa") ||
-                        normalized.contains("السعودية") || normalized.contains("مكة") ->
-                    CountryPreset(CalculationMethod.UMM_AL_QURA, AsrJuristic.SHAFI)
-
-                normalized.contains("egypt") || normalized.contains("مصر") ->
-                    CountryPreset(CalculationMethod.EGYPTIAN, AsrJuristic.SHAFI)
-
-                normalized.contains("pakistan") || normalized.contains("پاکستان") || normalized.contains("باكستان") ||
-                        normalized.contains("india") || normalized.contains("الهند") ||
-                        normalized.contains("bangladesh") || normalized.contains("بنغلاديش") ->
-                    CountryPreset(CalculationMethod.KARACHI, AsrJuristic.HANAFI)
-
-                normalized.contains("emirates") || normalized.contains("uae") || normalized.contains("dubai") ||
-                        normalized.contains("الإمارات") || normalized.contains("دبي") ->
-                    CountryPreset(CalculationMethod.DUBAI, AsrJuristic.SHAFI)
-
-                normalized.contains("turkey") || normalized.contains("türkiye") || normalized.contains("تركيا") ->
-                    CountryPreset(CalculationMethod.TURKEY, AsrJuristic.HANAFI)
-
-                normalized.contains("singapore") || normalized.contains("سنغافورة") ->
-                    CountryPreset(CalculationMethod.SINGAPORE, AsrJuristic.SHAFI)
-
-                normalized.contains("united states") || normalized.contains("usa") || normalized.contains("canada") ||
-                        normalized.contains("أمريكا") || normalized.contains("كندا") || normalized.contains("الولايات المتحدة") ->
-                    CountryPreset(CalculationMethod.NORTH_AMERICA, AsrJuristic.SHAFI)
-
-                normalized.contains("kuwait") || normalized.contains("الكويت") ->
-                    CountryPreset(CalculationMethod.KUWAIT, AsrJuristic.SHAFI)
-
-                normalized.contains("qatar") || normalized.contains("قطر") ->
-                    CountryPreset(CalculationMethod.QATAR, AsrJuristic.SHAFI)
-
-                normalized.contains("iran") || normalized.contains("ایران") || normalized.contains("إيران") ->
-                    CountryPreset(CalculationMethod.TEHRAN, AsrJuristic.SHAFI)
-
-                else ->
-                    CountryPreset(CalculationMethod.MUSLIM_WORLD_LEAGUE, AsrJuristic.SHAFI)
-            }
+            return CountryPreset.forCountry(
+                countryName = countryName,
+                countryCode = countryCode,
+            )
         }
     }
 }

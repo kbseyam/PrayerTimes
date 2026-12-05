@@ -168,7 +168,6 @@
     <string name="settings_auto_configure_title">Auto-Configure Method &amp; Madhab</string>
     <string name="settings_auto_configure_desc">Automatically set calculation method and juristic school based on country: %1$s</string>
     <string name="settings_auto_configure_button">Apply Presets for %1$s</string>
-    <string name="settings_auto_configured_msg">Successfully applied calculation presets for %1$s</string>
     <string name="settings_preset_matched">Preset active for %1$s</string>
 
     <!-- Location Change Preset Prompt Dialog -->

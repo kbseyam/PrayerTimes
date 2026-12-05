@@ -168,7 +168,6 @@
     <string name="settings_auto_configure_title">الضبط التلقائي للمنهج والمذهب</string>
     <string name="settings_auto_configure_desc">ضبط طريقة الحساب والمذهب الفقهي تلقائيًا بناءً على الدولة: %1$s</string>
     <string name="settings_auto_configure_button">تطبيق إعدادات %1$s</string>
-    <string name="settings_auto_configured_msg">تم تطبيق الإعدادات الموصى بها بنجاح لدولة %1$s</string>
     <string name="settings_preset_matched">الإعداد الحالي نشط ومطابق لدولة %1$s</string>
 
     <!-- Location Change Preset Prompt Dialog -->

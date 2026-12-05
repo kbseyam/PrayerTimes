@@ -51,6 +51,14 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun initialUiState_withDefaultLocation_usesUmmAlQuraAndShafiAndMatchesPreset() {
+        val state = viewModel.uiState.value
+        assertEquals(CalculationMethod.UMM_AL_QURA, state.selectedMethod)
+        assertEquals(AsrJuristic.SHAFI, state.selectedMadhab)
+        assertTrue(state.isPresetMatched)
+    }
+
+    @Test
     fun onToggleLocationMode_customWithNoSavedManualCity_doesNotSwitchMode() {
         assertFalse(viewModel.uiState.value.isCustomLocation)
 
@@ -93,6 +101,35 @@ class SettingsViewModelTest {
         assertEquals(CalculationMethod.KARACHI, pkPreset.method)
         assertEquals(AsrJuristic.HANAFI, pkPreset.madhab)
     }
+
+    @Test
+    fun locationChangeToDifferentCountry_keepsMethodAndMadhabAndMarksPresetUnmatchedUntilApplied() {
+        val manualCity = SavedManualCity(
+            cityId = 1174872,
+            cityNameAr = "كراتشي",
+            cityNameEn = "Karachi",
+            countryCode = "PK",
+            latitude = 24.8607,
+            longitude = 67.0011,
+            elevation = 8,
+            timeZoneId = "Asia/Karachi",
+        )
+        fakeRepository.setSavedManualCity(manualCity)
+
+        viewModel.onToggleLocationMode(true)
+
+        val stateAfterLocationChange = viewModel.uiState.value
+        assertEquals(CalculationMethod.UMM_AL_QURA, stateAfterLocationChange.selectedMethod)
+        assertEquals(AsrJuristic.SHAFI, stateAfterLocationChange.selectedMadhab)
+        assertFalse(stateAfterLocationChange.isPresetMatched)
+
+        viewModel.onAutoConfigureForCountry()
+
+        val stateAfterApply = viewModel.uiState.value
+        assertEquals(CalculationMethod.KARACHI, stateAfterApply.selectedMethod)
+        assertEquals(AsrJuristic.HANAFI, stateAfterApply.selectedMadhab)
+        assertTrue(stateAfterApply.isPresetMatched)
+    }
 }
 
 private class FakeSettingsRepositoryForViewModel : SettingsRepository {
@@ -125,7 +162,16 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
     override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) {}
     override suspend fun updateHijriOffset(offsetDays: Int) {}
     override suspend fun updateDarkTheme(darkThemeConfig: DarkThemeConfig) {}
-    override suspend fun updatePreset(method: CalculationMethod, madhab: AsrJuristic) {}
+    override suspend fun updatePreset(method: CalculationMethod, madhab: AsrJuristic) {
+        prefsFlow.update { current ->
+            current.copy(
+                calculationConfig = current.calculationConfig.copy(
+                    method = method,
+                    asrJuristic = madhab,
+                ),
+            )
+        }
+    }
     override suspend fun updateAllNotifications(enabled: Boolean) {}
     override suspend fun updatePrayerNotification(prayerType: PrayerType, enabled: Boolean) {}
 }
