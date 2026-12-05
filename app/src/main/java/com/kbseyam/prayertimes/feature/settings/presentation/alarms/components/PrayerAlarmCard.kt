@@ -1,15 +1,8 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.getPrayerIcon
 
 @Composable
@@ -149,28 +143,19 @@ fun PrayerAlarmCard(
                         maxLines = 1,
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    AnimatedContent(
-                        targetState = effectiveEnabled,
-                        transitionSpec = {
-                            (fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { height -> height / 3 })
-                                .togetherWith(
-                                    fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 3 },
-                                )
-                        },
-                        label = "PrayerAlarmStatusWordAnimation",
-                    ) { active ->
-                        Text(
-                            text = if (active) {
-                                stringResource(R.string.alarm_settings_status_active)
+                    AnimatedRollingText(
+                        text = stringResource(
+                            if (effectiveEnabled) {
+                                R.string.alarm_settings_status_active
                             } else {
-                                stringResource(R.string.alarm_settings_status_muted)
+                                R.string.alarm_settings_status_muted
                             },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = statusColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = statusColor,
+                        overflow = TextOverflow.Ellipsis,
+                        label = "PrayerAlarmStatusWordAnimation",
+                    )
                 }
             }
 
