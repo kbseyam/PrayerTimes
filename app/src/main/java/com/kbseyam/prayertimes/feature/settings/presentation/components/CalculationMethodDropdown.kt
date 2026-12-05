@@ -88,18 +88,11 @@ fun CalculationMethodDropdown(
                     CalculationMethod.entries.forEach { method ->
                         DropdownMenuItem(
                             text = {
-                                Column {
-                                    Text(
-                                        text = stringResource(method.displayNameResId),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = stringResource(method.descriptionResId),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                                Text(
+                                    text = stringResource(method.displayNameResId),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
                             },
                             onClick = {
                                 onSelectMethod(method)

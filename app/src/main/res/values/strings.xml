@@ -25,28 +25,9 @@
     <string name="calc_method_turkey">Diyanet İşleri Başkanlığı, Turkey</string>
     <string name="calc_method_other">Custom / Other</string>
 
-    <!-- Method Descriptions -->
-    <string name="calc_method_mwl_desc">Fajr angle 18°, Isha angle 17° (Europe, Far East, parts of US)</string>
-    <string name="calc_method_egyptian_desc">Fajr angle 19.5°, Isha angle 17.5° (Egypt, Africa, Syria, Lebanon)</string>
-    <string name="calc_method_karachi_desc">Fajr angle 18°, Isha angle 18° (Pakistan, India, Bangladesh)</string>
-    <string name="calc_method_umm_al_qura_desc">Fajr angle 18.5°, Isha 90 min after Maghrib (Saudi Arabia)</string>
-    <string name="calc_method_dubai_desc">Fajr angle 18.2°, Isha angle 18.2° (UAE, Dubai)</string>
-    <string name="calc_method_moonsighting_desc">Standard formula by Moonsighting Committee worldwide</string>
-    <string name="calc_method_isna_desc">Fajr angle 15°, Isha angle 15° (North America - US &amp; Canada)</string>
-    <string name="calc_method_kuwait_desc">Fajr angle 18°, Isha angle 17.5° (Kuwait)</string>
-    <string name="calc_method_qatar_desc">Fajr angle 18°, Isha 90 min after Maghrib (Qatar)</string>
-    <string name="calc_method_singapore_desc">Fajr angle 20°, Isha angle 18° (Singapore, MUIS)</string>
-    <string name="calc_method_tehran_desc">Fajr angle 17.7°, Isha angle 14° (Institute of Geophysics, Tehran)</string>
-    <string name="calc_method_turkey_desc">Fajr angle 18°, Isha angle 17° (Diyanet, Turkey)</string>
-    <string name="calc_method_other_desc">Custom calculation parameters</string>
-
     <!-- Juristic Schools -->
     <string name="juristic_shafi">Shafi, Maliki, Hanbali (Standard)</string>
     <string name="juristic_hanafi">Hanafi</string>
-
-    <!-- Juristic Descriptions -->
-    <string name="juristic_shafi_desc">Shadow length = object length (Shafi, Maliki, Hanbali)</string>
-    <string name="juristic_hanafi_desc">Shadow length = twice object length (Hanafi)</string>
 
     <!-- High Latitude Rules -->
     <string name="high_latitude_middle_night">Middle of the Night</string>

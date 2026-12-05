@@ -5,9 +5,8 @@ import com.kbseyam.prayertimes.R
 
 @Keep
 enum class AsrJuristic(
-    val displayNameResId: Int,
-    val descriptionResId: Int
+    val displayNameResId: Int
 ) {
-    SHAFI(R.string.juristic_shafi, R.string.juristic_shafi_desc),
-    HANAFI(R.string.juristic_hanafi, R.string.juristic_hanafi_desc)
+    SHAFI(R.string.juristic_shafi),
+    HANAFI(R.string.juristic_hanafi)
 }

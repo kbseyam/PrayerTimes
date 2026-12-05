@@ -25,28 +25,9 @@
     <string name="calc_method_turkey">رئاسة الشؤون الدينية، تركيا</string>
     <string name="calc_method_other">مخصص / أخرى</string>
 
-    <!-- Method Descriptions -->
-    <string name="calc_method_mwl_desc">زاوية الفجر 18°، زاوية العشاء 17° (أوروبا، الشرق الأقصى، أجزاء من أمريكا)</string>
-    <string name="calc_method_egyptian_desc">زاوية الفجر 19.5°، زاوية العشاء 17.5° (مصر، أفريقيا، سوريا، لبنان)</string>
-    <string name="calc_method_karachi_desc">زاوية الفجر 18°، زاوية العشاء 18° (باكستان، الهند، بنغلاديش)</string>
-    <string name="calc_method_umm_al_qura_desc">زاوية الفجر 18.5°، العشاء بعد المغرب بـ 90 دقيقة (المملكة العربية السعودية)</string>
-    <string name="calc_method_dubai_desc">زاوية الفجر 18.2°، زاوية العشاء 18.2° (الإمارات، دبي)</string>
-    <string name="calc_method_moonsighting_desc">المعادلة القياسية للجنة تحري الهلال حول العالم</string>
-    <string name="calc_method_isna_desc">زاوية الفجر 15°، زاوية العشاء 15° (أمريكا الشمالية - الولايات المتحدة وكندا)</string>
-    <string name="calc_method_kuwait_desc">زاوية الفجر 18°، زاوية العشاء 17.5° (الكويت)</string>
-    <string name="calc_method_qatar_desc">زاوية الفجر 18°، العشاء بعد المغرب بـ 90 دقيقة (قطر)</string>
-    <string name="calc_method_singapore_desc">زاوية الفجر 20°، زاوية العشاء 18° (سنغافورة، MUIS)</string>
-    <string name="calc_method_tehran_desc">زاوية الفجر 17.7°، زاوية العشاء 14° (معهد الجيوفيزياء بطهران)</string>
-    <string name="calc_method_turkey_desc">زاوية الفجر 18°، زاوية العشاء 17° (ديانت، تركيا)</string>
-    <string name="calc_method_other_desc">معايير حساب مخصصة</string>
-
     <!-- Juristic Schools -->
     <string name="juristic_shafi">الشافعي، المالكي، الحنبلي (الجمهور)</string>
     <string name="juristic_hanafi">الحنفي</string>
-
-    <!-- Juristic Descriptions -->
-    <string name="juristic_shafi_desc">طول الظل مساوٍ لطول الشاخص (الشافعي، المالكي، الحنبلي)</string>
-    <string name="juristic_hanafi_desc">طول الظل مثلي طول الشاخص (الحنفي)</string>
 
     <!-- High Latitude Rules -->
     <string name="high_latitude_middle_night">منتصف الليل</string>
