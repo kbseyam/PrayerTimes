@@ -112,7 +112,7 @@ class DataStoreManager @Inject constructor(
 
             val method = preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->
                 runCatching { CalculationMethod.valueOf(name) }.getOrNull()
-            } ?: CalculationMethod.MUSLIM_WORLD_LEAGUE
+            } ?: CalculationMethod.UMM_AL_QURA
 
             val asrJuristic = preferences[PreferencesKeys.ASR_JURISTIC]?.let { name ->
                 runCatching { AsrJuristic.valueOf(name) }.getOrNull()
@@ -306,7 +306,7 @@ class DataStoreManager @Inject constructor(
 
         val method = cachePrefs.getString("calculation_method", null)?.let { name ->
             runCatching { CalculationMethod.valueOf(name) }.getOrNull()
-        } ?: CalculationMethod.MUSLIM_WORLD_LEAGUE
+        } ?: CalculationMethod.UMM_AL_QURA
 
         val asrJuristic = cachePrefs.getString("asr_juristic", null)?.let { name ->
             runCatching { AsrJuristic.valueOf(name) }.getOrNull()

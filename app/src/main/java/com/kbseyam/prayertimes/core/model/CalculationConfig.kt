@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 @Immutable
 data class CalculationConfig(
-    val method: CalculationMethod = CalculationMethod.MUSLIM_WORLD_LEAGUE,
+    val method: CalculationMethod = CalculationMethod.UMM_AL_QURA,
     val asrJuristic: AsrJuristic = AsrJuristic.SHAFI,
     val highLatitudeRule: HighLatitudeRule = HighLatitudeRule.MIDDLE_OF_NIGHT,
     val hijriOffsetDays: Int = 0,
