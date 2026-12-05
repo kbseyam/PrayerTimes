@@ -1,7 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
 import android.Manifest
-import android.app.Activity
 import android.content.res.Configuration
 import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -53,7 +51,6 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
-import com.kbseyam.prayertimes.core.ui.components.LocationPermissionDialog
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.LocationHeaderCard
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.NextDayFajrCard
@@ -133,24 +130,14 @@ fun PrayerTimesScreen(
     }
 
     val context = LocalContext.current
-    val activity = context as? Activity
-    var showPermissionDialog by remember { mutableStateOf(false) }
-    var isPermanentlyDenied by remember { mutableStateOf(false) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) { permissions ->
         val granted = (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
                 (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
-        if (granted) {
+        if (granted || !hasLocationPermission(context)) {
             onRefreshLocation()
-        } else {
-            val shouldShowRationale = activity?.let {
-                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
-                        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
-            } ?: false
-            isPermanentlyDenied = !shouldShowRationale
-            showPermissionDialog = true
         }
     }
 
@@ -158,41 +145,13 @@ fun PrayerTimesScreen(
         if (hasLocationPermission(context)) {
             onRefreshLocation()
         } else {
-            val shouldShowRationale = activity?.let {
-                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
-                        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
-            } ?: false
-
-            if (shouldShowRationale) {
-                isPermanentlyDenied = false
-                showPermissionDialog = true
-            } else {
-                locationPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                    ),
-                )
-            }
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
         }
-    }
-
-    if (showPermissionDialog) {
-        LocationPermissionDialog(
-            isPermanentlyDenied = isPermanentlyDenied,
-            onConfirm = {
-                showPermissionDialog = false
-                locationPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                    ),
-                )
-            },
-            onDismiss = {
-                showPermissionDialog = false
-            },
-        )
     }
 
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }

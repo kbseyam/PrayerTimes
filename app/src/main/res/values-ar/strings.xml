@@ -63,14 +63,6 @@
     <string name="location_error_failed">فشل تحديد الموقع</string>
     <string name="location_error_geocoder_failed">تعذر تحديد اسم المدينة من الإحداثيات.</string>
 
-    <!-- Location Permission Dialogs -->
-    <string name="location_permission_dialog_title">مطلوب إذن الوصول إلى الموقع</string>
-    <string name="location_permission_dialog_desc">يحتاج تطبيق مواقيت الصلاة إلى الوصول لموقعك الجغرافي لحساب أوقات الصلاة بدقة بناءً على إحداثياتك الحالية.</string>
-    <string name="location_permission_settings_desc">تم رفض إذن الموقع. يرجى تفعيل إذن الموقع من إعدادات التطبيق لتمكين حساب مواقيت الصلاة تلقائياً لموقعك.</string>
-    <string name="location_permission_btn_grant">منح الإذن</string>
-    <string name="location_permission_btn_settings">فتح الإعدادات</string>
-    <string name="location_permission_btn_cancel">ليس الآن</string>
-
     <!-- Unknown / Fallback Locations -->
     <string name="unknown_city">مدينة غير معروفة</string>
     <string name="unknown_country">دولة غير معروفة</string>

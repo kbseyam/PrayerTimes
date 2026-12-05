@@ -63,14 +63,6 @@
     <string name="location_error_failed">Failed to get location</string>
     <string name="location_error_geocoder_failed">Could not determine city name from coordinates.</string>
 
-    <!-- Location Permission Dialogs -->
-    <string name="location_permission_dialog_title">Location Access Required</string>
-    <string name="location_permission_dialog_desc">Prayer Times needs access to your device location to calculate accurate prayer times based on your current coordinates.</string>
-    <string name="location_permission_settings_desc">Location permission was denied. Please grant location permission in app settings to enable automatic prayer times for your location.</string>
-    <string name="location_permission_btn_grant">Grant Permission</string>
-    <string name="location_permission_btn_settings">Open Settings</string>
-    <string name="location_permission_btn_cancel">Not Now</string>
-
     <!-- Unknown / Fallback Locations -->
     <string name="unknown_city">Unknown City</string>
     <string name="unknown_country">Unknown Country</string>

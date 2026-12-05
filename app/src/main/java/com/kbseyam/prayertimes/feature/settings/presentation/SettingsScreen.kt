@@ -1,7 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.presentation
 
 import android.Manifest
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,9 +36,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -48,7 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
@@ -58,7 +53,6 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
-import com.kbseyam.prayertimes.core.ui.components.LocationPermissionDialog
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AlarmSettingsNavigationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AutoConfigurationCard
@@ -115,9 +109,6 @@ fun SettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
-    val activity = context as? Activity
-    var showPermissionDialog by remember { mutableStateOf(false) }
-    var isPermanentlyDenied by remember { mutableStateOf(false) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -126,13 +117,6 @@ fun SettingsScreen(
                 (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
         if (granted) {
             onToggleLocationMode(false)
-        } else {
-            val shouldShowRationale = activity?.let {
-                ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
-                        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
-            } ?: false
-            isPermanentlyDenied = !shouldShowRationale
-            showPermissionDialog = true
         }
     }
 
@@ -147,42 +131,14 @@ fun SettingsScreen(
             if (hasLocationPermission(context)) {
                 onToggleLocationMode(false)
             } else {
-                val shouldShowRationale = activity?.let {
-                    ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
-                            ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
-                } ?: false
-
-                if (shouldShowRationale) {
-                    isPermanentlyDenied = false
-                    showPermissionDialog = true
-                } else {
-                    locationPermissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION,
-                        ),
-                    )
-                }
-            }
-        }
-    }
-
-    if (showPermissionDialog) {
-        LocationPermissionDialog(
-            isPermanentlyDenied = isPermanentlyDenied,
-            onConfirm = {
-                showPermissionDialog = false
                 locationPermissionLauncher.launch(
                     arrayOf(
                         Manifest.permission.ACCESS_FINE_LOCATION,
                         Manifest.permission.ACCESS_COARSE_LOCATION,
-                    )
+                    ),
                 )
-            },
-            onDismiss = {
-                showPermissionDialog = false
-            },
-        )
+            }
+        }
     }
 
     Scaffold(
