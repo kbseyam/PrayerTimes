@@ -1,21 +1,10 @@
-# Retain annotations & signature attributes required for kotlinx.serialization metadata
--keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+# ==============================================================================
+# Application ProGuard & R8 Optimization Rules
+# ==============================================================================
+# Note: Dependencies like kotlinx.serialization, WorkManager, Room, Hilt, and
+# Jetpack Compose supply embedded consumer rules that R8 processes automatically.
+# ==============================================================================
 
-# Keep kotlinx.serialization fields and Companion serializer methods for reflective lookup
--keepclassmembers class * {
-    @kotlinx.serialization.Serializable <fields>;
-}
--keepclassmembers class *$Companion {
-    public kotlinx.serialization.KSerializer serializer(...);
-}
--keepclasseswithmembers class * {
-    kotlinx.serialization.KSerializer serializer(...);
-}
-
-# WorkManager & Room database implementations for reflective instantiation
--keep class androidx.work.impl.WorkDatabase_Impl {
-    public <init>();
-}
--keep class * extends androidx.work.ListenableWorker {
-    public <init>(android.content.Context, androidx.work.WorkerParameters);
-}
+# Preserve line numbers and source file names in obfuscated stack traces for logcat/crash reports
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
