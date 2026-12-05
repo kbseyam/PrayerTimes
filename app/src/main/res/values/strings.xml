@@ -99,16 +99,16 @@
     <string name="settings_icon_desc">Settings</string>
     <string name="settings_section_calculation">Calculation &amp; Juristic</string>
     <string name="settings_calc_method_label">Calculation Method</string>
-    <string name="settings_calc_method_desc">Formula used for Fajr and Isha angle calculations</string>
+    <string name="settings_calc_method_desc">Standard used for prayer times</string>
     <string name="settings_madhab_label">Juristic School (Madhab)</string>
-    <string name="settings_madhab_desc">Shadow factor used to calculate Asr prayer time</string>
+    <string name="settings_madhab_desc">School of thought for Asr time</string>
     <string name="settings_high_latitude_label">High Latitude Adjustment</string>
-    <string name="settings_high_latitude_desc">Calculation rule for extreme northern or southern locations</string>
+    <string name="settings_high_latitude_desc">Adjustment for far north or south regions</string>
 
     <!-- Hijri Settings -->
     <string name="settings_section_hijri">Hijri Calendar</string>
     <string name="settings_hijri_offset_label">Hijri Date Offset</string>
-    <string name="settings_hijri_offset_desc">Manually adjust Hijri date by -2 to +2 days for moon sighting alignment</string>
+    <string name="settings_hijri_offset_desc">Adjust Hijri date by -2 to +2 days</string>
     <string name="settings_hijri_offset_days_zero">%1$d Days (Exact)</string>
     <string name="settings_hijri_offset_days_plus">+%1$d Day (Ahead)</string>
     <string name="settings_hijri_offset_days_minus">%1$d Day (Behind)</string>
@@ -119,7 +119,7 @@
     <!-- Location Settings -->
     <string name="settings_section_location">Location</string>
     <string name="settings_location_mode_label">Location Mode</string>
-    <string name="settings_location_mode_desc">Switch between automatic GPS location and fixed manual city location</string>
+    <string name="settings_location_mode_desc">Use automatic GPS or choose a city</string>
     <string name="settings_location_mode_gps">Use GPS</string>
     <string name="settings_location_mode_custom">Manual Location</string>
     <string name="settings_current_location">Current Location: %1$s, %2$s</string>
@@ -139,7 +139,7 @@
 
     <!-- Auto-configuration -->
     <string name="settings_auto_configure_title">Auto-Configure Method &amp; Madhab</string>
-    <string name="settings_auto_configure_desc">Automatically set calculation method and juristic school based on country: %1$s</string>
+    <string name="settings_auto_configure_desc">Recommended settings for %1$s</string>
     <string name="settings_auto_configure_button">Apply Presets for %1$s</string>
     <string name="settings_preset_matched">Preset active for %1$s</string>
 
@@ -154,15 +154,15 @@
     <!-- Appearance Settings -->
     <string name="settings_section_appearance">Appearance &amp; Format</string>
     <string name="settings_theme_label">App Theme</string>
-    <string name="settings_theme_desc">Choose between Light, Dark, or System theme</string>
+    <string name="settings_theme_desc">Light, Dark, or System default</string>
     <string name="settings_back">Back</string>
 
     <!-- Alarms & Notifications Settings -->
     <string name="settings_alarms_title">Prayer Alarms &amp; Notifications</string>
-    <string name="settings_alarms_desc">Configure Azan alerts and notification reminders for each prayer</string>
+    <string name="settings_alarms_desc">Manage prayer alerts and notifications</string>
     <string name="alarm_settings_title">Alarms &amp; Notifications</string>
     <string name="alarm_settings_master_title">All Prayer Reminders</string>
-    <string name="alarm_settings_master_desc">Enable or silence all prayer notifications and alerts</string>
+    <string name="alarm_settings_master_desc">Turn all prayer alerts on or off</string>
     <string name="alarm_settings_prayers_section">Individual Alerts</string>
     <string name="alarm_settings_back">Back to Settings</string>
     <string name="alarm_settings_enabled">Reminder active</string>

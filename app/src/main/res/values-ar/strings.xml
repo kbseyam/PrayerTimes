@@ -99,16 +99,16 @@
     <string name="settings_icon_desc">الإعدادات</string>
     <string name="settings_section_calculation">الحساب والمذهب الفقهي</string>
     <string name="settings_calc_method_label">طريقة الحساب</string>
-    <string name="settings_calc_method_desc">المعادلة المستخدمة لحساب زاويتي الفجر والعشاء</string>
+    <string name="settings_calc_method_desc">المعيار المستخدم لحساب مواقيت الصلاة</string>
     <string name="settings_madhab_label">المذهب الفقهي (العصر)</string>
-    <string name="settings_madhab_desc">معامل الظل المستخدم لحساب وقت صلاة العصر</string>
+    <string name="settings_madhab_desc">المذهب المستخدم لحساب وقت صلاة العصر</string>
     <string name="settings_high_latitude_label">تعديل خطوط العرض العليا</string>
-    <string name="settings_high_latitude_desc">قاعدة الحساب للمواقع الشمالية أو الجنوبية البعيدة</string>
+    <string name="settings_high_latitude_desc">تعديل المواقيت للمناطق القطبية والبعيدة</string>
 
     <!-- Hijri Settings -->
     <string name="settings_section_hijri">التقويم الهجري</string>
     <string name="settings_hijri_offset_label">تعديل التاريخ الهجري</string>
-    <string name="settings_hijri_offset_desc">تعديل التاريخ الهجري يدويًا من -2 إلى +2 يوم لمطابقة رؤية الهلال</string>
+    <string name="settings_hijri_offset_desc">تعديل التاريخ الهجري من -2 إلى +2 يوم</string>
     <string name="settings_hijri_offset_days_zero">%1$d أيام (مطابق تماماً)</string>
     <string name="settings_hijri_offset_days_plus">+%1$d يوم (مقدم)</string>
     <string name="settings_hijri_offset_days_minus">%1$d يوم (مؤخر)</string>
@@ -119,7 +119,7 @@
     <!-- Location Settings -->
     <string name="settings_section_location">الموقع الجغرافي</string>
     <string name="settings_location_mode_label">وضع الموقع</string>
-    <string name="settings_location_mode_desc">التبديل بين تحديد الموقع التلقائي عبر GPS واختيار مدينة يدوياً</string>
+    <string name="settings_location_mode_desc">استخدام GPS التلقائي أو اختيار مدينة</string>
     <string name="settings_location_mode_gps">استخدام GPS</string>
     <string name="settings_location_mode_custom">موقع يدوي</string>
     <string name="settings_current_location">الموقع الحالي: %1$s، %2$s</string>
@@ -139,7 +139,7 @@
 
     <!-- Auto-configuration -->
     <string name="settings_auto_configure_title">الضبط التلقائي للمنهج والمذهب</string>
-    <string name="settings_auto_configure_desc">ضبط طريقة الحساب والمذهب الفقهي تلقائيًا بناءً على الدولة: %1$s</string>
+    <string name="settings_auto_configure_desc">الإعدادات الموصى بها لدولة %1$s</string>
     <string name="settings_auto_configure_button">تطبيق إعدادات %1$s</string>
     <string name="settings_preset_matched">الإعداد الحالي نشط ومطابق لدولة %1$s</string>
 
@@ -154,15 +154,15 @@
     <!-- Appearance Settings -->
     <string name="settings_section_appearance">المظهر والتنسيق</string>
     <string name="settings_theme_label">سمة التطبيق</string>
-    <string name="settings_theme_desc">اختر بين المظهر الفاتح أو الداكن أو حسب إعدادات النظام</string>
+    <string name="settings_theme_desc">فاتح أو داكن أو حسب النظام</string>
     <string name="settings_back">رجوع</string>
 
     <!-- Alarms & Notifications Settings -->
     <string name="settings_alarms_title">تنبيهات الصلاة والإشعارات</string>
-    <string name="settings_alarms_desc">ضبط تذكيرات الأذان وتنبيهات الإشعارات لكل صلاة</string>
+    <string name="settings_alarms_desc">إدارة تنبيهات وإشعارات الصلاة</string>
     <string name="alarm_settings_title">التنبيهات والإشعارات</string>
     <string name="alarm_settings_master_title">جميع تذكيرات الصلاة</string>
-    <string name="alarm_settings_master_desc">تفعيل أو كتم جميع إشعارات وتنبيهات الصلاة</string>
+    <string name="alarm_settings_master_desc">تفعيل أو إيقاف جميع تنبيهات الصلاة</string>
     <string name="alarm_settings_prayers_section">التنبيهات الفردية</string>
     <string name="alarm_settings_back">الرجوع إلى الإعدادات</string>
     <string name="alarm_settings_enabled">التنبيه نشط</string>
