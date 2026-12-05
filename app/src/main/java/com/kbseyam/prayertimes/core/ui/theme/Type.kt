@@ -113,3 +113,12 @@ val Typography = Typography(
         letterSpacing = 0.5.sp,
     ),
 )
+
+fun TextStyle.withTabularFigures(): TextStyle {
+    val features = fontFeatureSettings
+    return when {
+        features.isNullOrBlank() -> copy(fontFeatureSettings = "tnum")
+        features.split(',').any { it.trim() == "tnum" } -> this
+        else -> copy(fontFeatureSettings = "$features, tnum")
+    }
+}

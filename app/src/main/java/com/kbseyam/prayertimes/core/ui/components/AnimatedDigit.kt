@@ -1,43 +1,55 @@
 package com.kbseyam.prayertimes.core.ui.components
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 
 @Composable
 fun NumberDigitRow(
     numberString: String,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.displaySmall,
-    color: Color = MaterialTheme.colorScheme.onSurface,
+    color: Color = Color.Unspecified,
+    countDown: Boolean? = null,
 ) {
+    val tabularStyle = style.withTabularFigures()
+
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
-            modifier = modifier,
+            modifier = modifier.clearAndSetSemantics {
+                contentDescription = numberString
+            },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (char in numberString) {
-                AnimatedDigit(
-                    char = char,
-                    style = style,
-                    color = color,
-                )
+            numberString.forEachIndexed { index, char ->
+                key(numberString.length - 1 - index) {
+                    AnimatedDigit(
+                        char = char,
+                        style = tabularStyle,
+                        color = color,
+                        countDown = countDown,
+                    )
+                }
             }
         }
     }
@@ -48,27 +60,72 @@ fun AnimatedDigit(
     char: Char,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.displaySmall,
-    color: Color = MaterialTheme.colorScheme.onSurface,
+    color: Color = Color.Unspecified,
+    countDown: Boolean? = null,
 ) {
-    val tabularStyle = remember(style) {
-        style.copy(fontFeatureSettings = "tnum")
-    }
+    val tabularStyle = style.withTabularFigures()
 
     AnimatedContent(
         targetState = char,
         transitionSpec = {
-            (fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { height -> height / 3 })
-                .togetherWith(
-                    fadeOut(animationSpec = tween(120)) + slideOutVertically(animationSpec = tween(120)) { height -> -height / 3 },
-                )
+            val direction = when {
+                countDown == true -> -1
+                countDown == false -> 1
+                initialState.isDigit() && targetState.isDigit() ->
+                    if (targetState >= initialState) 1 else -1
+                else -> 1
+            }
+            verticalRollTransitionSpec(direction = direction)
         },
         label = "DigitAnimation",
-        modifier = modifier,
+        modifier = modifier.clipToBounds(),
     ) { c ->
         Text(
             text = c.toString(),
             style = tabularStyle,
             color = color,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
+
+@Preview(name = "Light Theme", showBackground = true)
+@Composable
+private fun NumberDigitRowLightPreview() {
+    PrayerTimesTheme(dynamicColor = false) {
+        Surface {
+            NumberDigitRow(
+                numberString = "0432",
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun NumberDigitRowDarkPreview() {
+    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+        Surface {
+            NumberDigitRow(
+                numberString = "0432",
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
+@Composable
+private fun NumberDigitRowFontScalePreview() {
+    PrayerTimesTheme(dynamicColor = false) {
+        Surface {
+            NumberDigitRow(
+                numberString = "15",
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
