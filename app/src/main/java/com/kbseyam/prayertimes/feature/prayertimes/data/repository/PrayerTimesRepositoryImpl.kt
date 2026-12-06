@@ -6,7 +6,6 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
-import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.feature.prayertimes.domain.repository.PrayerTimesRepository
@@ -81,12 +80,5 @@ class PrayerTimesRepositoryImpl @Inject constructor(
 
     override suspend fun regeocodeLocation(locale: Locale?): LocationData? = withContext(ioDispatcher) {
         locationTracker.regeocodeStoredLocation(locale)
-    }
-
-    override suspend fun togglePrayerNotification(
-        prayerType: PrayerType,
-        enabled: Boolean,
-    ) = withContext(ioDispatcher) {
-        dataStoreManager.updatePrayerNotification(prayerType, enabled)
     }
 }

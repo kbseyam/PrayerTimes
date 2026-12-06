@@ -7,14 +7,12 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
-import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.feature.prayertimes.domain.repository.PrayerTimesRepository
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.CalculateNextPrayerUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.FetchLocationUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetInitialPrayerScheduleUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetPrayerTimesUseCase
-import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.TogglePrayerNotificationUseCase
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,8 +24,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -47,7 +45,6 @@ class PrayerTimesViewModel @Inject constructor(
     getInitialPrayerScheduleUseCase: GetInitialPrayerScheduleUseCase,
     private val calculateNextPrayerUseCase: CalculateNextPrayerUseCase,
     private val fetchLocationUseCase: FetchLocationUseCase,
-    private val togglePrayerNotificationUseCase: TogglePrayerNotificationUseCase,
     private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val prayerTimesRepository: PrayerTimesRepository,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
@@ -72,13 +69,22 @@ class PrayerTimesViewModel @Inject constructor(
     private val _currentInstant = MutableStateFlow(clock.instant())
     val currentInstant: StateFlow<Instant> = _currentInstant.asStateFlow()
 
-    val countdownRemaining: StateFlow<Duration> = _uiState
-        .map { it.schedule?.timeRemainingToNext ?: Duration.ZERO }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = initialSchedule.timeRemainingToNext ?: Duration.ZERO,
-        )
+    val countdownRemaining: StateFlow<Duration> = combine(_uiState, _currentInstant) { state, now ->
+        val schedule = state.schedule
+        val nextInstant = schedule?.nextPrayer?.instant
+        if (schedule == null || nextInstant == null || schedule.date != state.cityToday) {
+            Duration.ZERO
+        } else {
+            val remaining = Duration.between(now, nextInstant)
+            if (remaining.isNegative) Duration.ZERO else remaining
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = (initialSchedule.timeRemainingToNext ?: Duration.ZERO).let {
+            if (it.isNegative) Duration.ZERO else it
+        },
+    )
 
     private data class ScheduleTrigger(
         val dayOffset: Long = 0L,
@@ -125,6 +131,7 @@ class PrayerTimesViewModel @Inject constructor(
 
     fun onToday() {
         val now = clock.instant()
+        _currentInstant.value = now
         val state = _uiState.value
         val cityZoneId = state.schedule?.locationData?.getZoneId() ?: ZoneId.systemDefault()
         val cityToday = now.atZone(cityZoneId).toLocalDate()
@@ -145,6 +152,7 @@ class PrayerTimesViewModel @Inject constructor(
                 }
                 .collectLatest { schedule ->
                     val now = clock.instant()
+                    _currentInstant.value = now
                     val cityToday = now.atZone(schedule.locationData.getZoneId()).toLocalDate()
                     val locationChanged = (lastObservedLocation != null) && (lastObservedLocation != schedule.locationData)
                     lastObservedLocation = schedule.locationData
@@ -203,8 +211,14 @@ class PrayerTimesViewModel @Inject constructor(
             )
         } else if (currentSchedule.date == newCityToday) {
             val updatedSchedule = calculateNextPrayerUseCase(currentSchedule, now)
-            withContext(mainDispatcher) {
-                _uiState.update { it.copy(schedule = updatedSchedule) }
+            val hasPrayerTransition =
+                (updatedSchedule.prayers != currentSchedule.prayers) ||
+                (updatedSchedule.nextPrayer != currentSchedule.nextPrayer) ||
+                (updatedSchedule.currentPrayer != currentSchedule.currentPrayer)
+            if (hasPrayerTransition) {
+                withContext(mainDispatcher) {
+                    _uiState.update { it.copy(schedule = updatedSchedule) }
+                }
             }
         }
     }
@@ -258,12 +272,5 @@ class PrayerTimesViewModel @Inject constructor(
 
     fun clearErrorMessage() {
         _uiState.update { it.copy(userErrorMessage = null) }
-    }
-
-    fun onTogglePrayerNotification(prayerType: PrayerType, enabled: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            togglePrayerNotificationUseCase(prayerType, enabled)
-            prayerAlarmSynchronizer.syncAlarms()
-        }
     }
 }

@@ -11,19 +11,23 @@ import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.CalculateNextP
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.FetchLocationUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetInitialPrayerScheduleUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetPrayerTimesUseCase
-import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.TogglePrayerNotificationUseCase
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import java.time.Clock
@@ -56,7 +60,6 @@ class PrayerTimesViewModelTest {
     private lateinit var getInitialPrayerScheduleUseCase: GetInitialPrayerScheduleUseCase
     private val calculateNextPrayerUseCase = CalculateNextPrayerUseCase()
     private lateinit var fetchLocationUseCase: FetchLocationUseCase
-    private lateinit var togglePrayerNotificationUseCase: TogglePrayerNotificationUseCase
     private val prayerAlarmSynchronizer = FakePrayerAlarmSynchronizer()
 
     private val widgetUpdater = object : PrayerTimesWidgetUpdater {
@@ -75,7 +78,6 @@ class PrayerTimesViewModelTest {
         getPrayerTimesUseCase = GetPrayerTimesUseCase(repository, Dispatchers.Unconfined)
         getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(repository)
         fetchLocationUseCase = FetchLocationUseCase(repository, Dispatchers.Unconfined)
-        togglePrayerNotificationUseCase = TogglePrayerNotificationUseCase(repository, Dispatchers.Unconfined)
 
         viewModel = createViewModel()
     }
@@ -90,7 +92,6 @@ class PrayerTimesViewModelTest {
             getInitialPrayerScheduleUseCase = getInitialPrayerScheduleUseCase,
             calculateNextPrayerUseCase = calculateNextPrayerUseCase,
             fetchLocationUseCase = fetchLocationUseCase,
-            togglePrayerNotificationUseCase = togglePrayerNotificationUseCase,
             prayerAlarmSynchronizer = prayerAlarmSynchronizer,
             prayerTimesRepository = repository,
             widgetUpdater = updater,
@@ -152,7 +153,6 @@ class PrayerTimesViewModelTest {
         getPrayerTimesUseCase = GetPrayerTimesUseCase(repository, testDispatcher)
         getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(repository)
         fetchLocationUseCase = FetchLocationUseCase(repository, testDispatcher)
-        togglePrayerNotificationUseCase = TogglePrayerNotificationUseCase(repository, testDispatcher)
 
         val vm = createViewModel(ioDispatcher = testDispatcher, mainDispatcher = testDispatcher)
         runCurrent()
@@ -189,6 +189,120 @@ class PrayerTimesViewModelTest {
 
         vm.onLanguageChanged(java.util.Locale.forLanguageTag("ar"))
         assertEquals(1, updateCalls)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `ticker updates countdownRemaining every second without emitting new uiState unless prayer changes`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        try {
+            val initialTime = Instant.parse("2026-12-04T04:15:00Z")
+            mutableClock.setInstant(initialTime)
+
+            val dhuhrInstant = initialTime.plusSeconds(10)
+            val asrInstant = initialTime.plusSeconds(3600)
+            val twoPrayerRepo = object : PrayerTimesRepository {
+                private val locationFlow = MutableStateFlow(LocationData.MAKKAH_DEFAULT)
+
+                override fun getInitialPrayerSchedule(date: LocalDate?, referenceInstant: Instant): DailyPrayerSchedule {
+                    return buildTwoPrayerSchedule(referenceInstant)
+                }
+
+                override fun getPrayerScheduleFlow(
+                    date: LocalDate?,
+                    referenceInstant: Instant?,
+                    dayOffset: Long,
+                ): Flow<DailyPrayerSchedule> {
+                    return locationFlow.map { buildTwoPrayerSchedule(referenceInstant ?: mutableClock.instant()) }
+                }
+
+                private fun buildTwoPrayerSchedule(now: Instant): DailyPrayerSchedule {
+                    val dhuhr = PrayerItem(
+                        type = PrayerType.DHUHR,
+                        instant = dhuhrInstant,
+                        localTime = LocalTime.of(12, 15),
+                        isCurrent = false,
+                        isNext = now.isBefore(dhuhrInstant),
+                    )
+                    val asr = PrayerItem(
+                        type = PrayerType.ASR,
+                        instant = asrInstant,
+                        localTime = LocalTime.of(15, 30),
+                        isCurrent = false,
+                        isNext = !now.isBefore(dhuhrInstant),
+                    )
+                    val next = if (now.isBefore(dhuhrInstant)) dhuhr else asr
+                    return DailyPrayerSchedule(
+                        date = LocalDate.of(2026, 12, 4),
+                        hijrahDate = null,
+                        hijriDateFormatted = "14 Ramadan 1447 AH",
+                        locationData = LocationData.MAKKAH_DEFAULT,
+                        prayers = listOf(dhuhr, asr),
+                        currentPrayer = null,
+                        nextPrayer = next,
+                        timeRemainingToNext = Duration.between(now, next.instant),
+                    )
+                }
+
+                override fun observeLocation(): Flow<LocationData> = locationFlow
+                override suspend fun refreshLocation(): Resource<LocationData> = Resource.Success(locationFlow.value)
+                override suspend fun regeocodeLocation(locale: java.util.Locale?): LocationData = locationFlow.value
+            }
+
+            val vm = PrayerTimesViewModel(
+                getPrayerTimesUseCase = GetPrayerTimesUseCase(twoPrayerRepo, testDispatcher),
+                getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(twoPrayerRepo),
+                calculateNextPrayerUseCase = calculateNextPrayerUseCase,
+                fetchLocationUseCase = FetchLocationUseCase(twoPrayerRepo, testDispatcher),
+                prayerAlarmSynchronizer = prayerAlarmSynchronizer,
+                prayerTimesRepository = twoPrayerRepo,
+                widgetUpdater = widgetUpdater,
+                clock = mutableClock,
+                ioDispatcher = testDispatcher,
+                mainDispatcher = testDispatcher,
+            )
+
+            val collectJob = launch(testDispatcher) { vm.countdownRemaining.collect() }
+            val uiStateEmissions = mutableListOf<PrayerTimesUiState>()
+            val uiStateJob = launch(testDispatcher) { vm.uiState.collect { uiStateEmissions += it } }
+            runCurrent()
+
+            val stableStateBeforeTicks = vm.uiState.value
+            val emissionsBeforeTicks = uiStateEmissions.size
+            assertEquals(Duration.ofSeconds(10), vm.countdownRemaining.value)
+
+            vm.startTicker()
+            runCurrent()
+
+            // Advance 3 seconds without crossing Dhuhr: countdownRemaining updates, uiState must NOT emit
+            repeat(3) { step ->
+                mutableClock.setInstant(initialTime.plusSeconds(step + 1L))
+                advanceTimeBy(1.seconds)
+                runCurrent()
+            }
+
+            assertEquals(Duration.ofSeconds(7), vm.countdownRemaining.value)
+            assertEquals(emissionsBeforeTicks, uiStateEmissions.size)
+            assertSame(stableStateBeforeTicks, vm.uiState.value)
+
+            // Advance past Dhuhr (+10s total): uiState must update to ASR as next prayer
+            mutableClock.setInstant(dhuhrInstant)
+            advanceTimeBy(7.seconds)
+            runCurrent()
+
+            assertEquals(PrayerType.ASR, vm.uiState.value.schedule?.nextPrayer?.type)
+            assertEquals(PrayerType.DHUHR, vm.uiState.value.schedule?.currentPrayer?.type)
+            assertEquals(Duration.ofSeconds(3590), vm.countdownRemaining.value)
+
+            vm.stopTicker()
+            collectJob.cancel()
+            uiStateJob.cancel()
+            advanceTimeBy(6.seconds)
+            runCurrent()
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 }
 
@@ -277,6 +391,4 @@ private class FakePrayerTimesRepository(
     override suspend fun regeocodeLocation(locale: java.util.Locale?): LocationData {
         return locationFlow.value
     }
-
-    override suspend fun togglePrayerNotification(prayerType: PrayerType, enabled: Boolean) {}
 }

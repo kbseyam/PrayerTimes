@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.prayertimes.domain.usecase
 
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.model.PrayerType
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -51,17 +52,20 @@ class CalculateNextPrayerUseCase @Inject constructor() {
         val currentItem = updatedItems.firstOrNull { it.isCurrent }
 
         // Retain yesterday's Isha if current time is post-midnight before Fajr
-        val resolvedCurrentItem = if (currentItem == null && (nextItem?.type == com.kbseyam.prayertimes.core.model.PrayerType.FAJR || nextPrayerType == com.kbseyam.prayertimes.core.model.PrayerType.FAJR) && schedule.currentPrayer?.type == com.kbseyam.prayertimes.core.model.PrayerType.ISHA) {
+        val resolvedCurrentItem = if (currentItem == null && (nextItem?.type == PrayerType.FAJR || nextPrayerType == PrayerType.FAJR) && schedule.currentPrayer?.type == PrayerType.ISHA) {
             schedule.currentPrayer
         } else {
             currentItem
         }
 
-        // Retain tomorrow's Fajr if current time is after Isha
-        val resolvedNextItem = if (nextItem == null && schedule.nextPrayer?.type == com.kbseyam.prayertimes.core.model.PrayerType.FAJR && schedule.nextPrayer.instant.isAfter(referenceInstant)) {
-            schedule.nextPrayer
-        } else {
-            nextItem
+        // Retain or transition to tomorrow's Fajr if all today's prayers have passed (after Isha)
+        val resolvedNextItem = when {
+            nextItem != null -> nextItem
+            schedule.nextPrayer?.type == PrayerType.FAJR && schedule.nextPrayer.instant.isAfter(referenceInstant) ->
+                schedule.nextPrayer
+            schedule.nextDayFajr != null && schedule.nextDayFajr.instant.isAfter(referenceInstant) ->
+                schedule.nextDayFajr.copy(isNext = true)
+            else -> null
         }
 
         val timeRemaining = resolvedNextItem?.let { Duration.between(referenceInstant, it.instant) }

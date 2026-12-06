@@ -193,4 +193,35 @@ class CalculateNextPrayerUseCaseTest {
         assertEquals(PrayerType.FAJR, updated.currentPrayer?.type)
         assertTrue(updated.currentPrayer?.isCurrent == true)
     }
+
+    @Test
+    fun `invoke transitions to nextDayFajr when isha passes`() {
+        val afterIshaInstant = Instant.parse("2026-11-14T20:00:00Z")
+        val ishaInstant = Instant.parse("2026-11-14T19:30:00Z")
+        val tomorrowFajrInstant = Instant.parse("2026-11-15T04:30:00Z")
+
+        val schedule = DailyPrayerSchedule(
+            date = LocalDate.of(2026, 11, 14),
+            hijrahDate = null,
+            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
+            prayers = listOf(
+                PrayerItem(PrayerType.ISHA, ishaInstant, LocalTime.of(19, 30), isNext = true),
+            ),
+            nextPrayer = PrayerItem(PrayerType.ISHA, ishaInstant, LocalTime.of(19, 30), isNext = true),
+            currentPrayer = null,
+            timeRemainingToNext = Duration.ofMinutes(30),
+            locationData = LocationData.MAKKAH_DEFAULT.copy(timeZoneId = "UTC"),
+            nextDayFajr = PrayerItem(PrayerType.FAJR, tomorrowFajrInstant, LocalTime.of(4, 30)),
+        )
+
+        val updated = useCase(schedule, referenceInstant = afterIshaInstant)
+
+        assertNotNull(updated.nextPrayer)
+        assertEquals(PrayerType.FAJR, updated.nextPrayer?.type)
+        assertTrue(updated.nextPrayer?.isNext == true)
+        assertEquals(tomorrowFajrInstant, updated.nextPrayer?.instant)
+        assertEquals(Duration.ofHours(8).plusMinutes(30), updated.timeRemainingToNext)
+        assertEquals(PrayerType.ISHA, updated.currentPrayer?.type)
+        assertTrue(updated.currentPrayer?.isCurrent == true)
+    }
 }
