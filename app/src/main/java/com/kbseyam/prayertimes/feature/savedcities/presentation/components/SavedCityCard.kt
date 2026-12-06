@@ -74,6 +74,7 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
+import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
@@ -576,9 +577,9 @@ private fun CityCompactCountdown(
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) { configuration.locales[0] }
 
-    val hoursStr = String.format(locale, "%02d", hours)
-    val minutesStr = String.format(locale, "%02d", minutes)
-    val secondsStr = String.format(locale, "%02d", seconds)
+    val hoursStr = formatTwoDigits(hours, locale)
+    val minutesStr = formatTwoDigits(minutes, locale)
+    val secondsStr = formatTwoDigits(seconds, locale)
     val digitStyle = MaterialTheme.typography.labelLarge.withTabularFigures()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

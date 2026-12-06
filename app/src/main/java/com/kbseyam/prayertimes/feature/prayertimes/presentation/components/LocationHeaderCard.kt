@@ -159,10 +159,7 @@ fun LocationHeaderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconButton(
-                    onClick = onPreviousDay,
-                    modifier = Modifier.size(36.dp),
-                ) {
+                IconButton(onClick = onPreviousDay) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                         contentDescription = stringResource(R.string.nav_previous_day),
@@ -182,8 +179,7 @@ fun LocationHeaderCard(
                         FilledTonalButton(
                             onClick = onToday,
                             shape = MaterialTheme.shapes.small,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            modifier = Modifier.height(32.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Today,
@@ -193,7 +189,9 @@ fun LocationHeaderCard(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.nav_today),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     } else {
@@ -205,10 +203,7 @@ fun LocationHeaderCard(
                     }
                 }
 
-                IconButton(
-                    onClick = onNextDay,
-                    modifier = Modifier.size(36.dp),
-                ) {
+                IconButton(onClick = onNextDay) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = stringResource(R.string.nav_next_day),

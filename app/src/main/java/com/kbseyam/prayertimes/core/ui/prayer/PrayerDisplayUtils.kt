@@ -76,3 +76,23 @@ fun formatLocalizedNumber(
         isGroupingUsed = useGrouping
     }.format(number)
 }
+
+fun formatTwoDigits(
+    value: Long,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val zeroDigit = DecimalStyle.of(locale).zeroDigit
+    val safeValue = value.coerceAtLeast(0L)
+    val raw = if (safeValue < 10L) "0$safeValue" else safeValue.toString()
+    if (zeroDigit == '0') return raw
+    val offset = zeroDigit.code - '0'.code
+    return buildString(raw.length) {
+        for (ch in raw) {
+            if (ch in '0'..'9') {
+                append((ch.code + offset).toChar())
+            } else {
+                append(ch)
+            }
+        }
+    }
+}

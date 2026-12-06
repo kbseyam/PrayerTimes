@@ -66,6 +66,7 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
+import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
@@ -414,7 +415,7 @@ private fun DetailCountdownDigits(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             NumberDigitRow(
-                numberString = String.format(locale, "%02d", hours),
+                numberString = formatTwoDigits(hours, locale),
                 style = digitStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 countDown = true,
@@ -425,7 +426,7 @@ private fun DetailCountdownDigits(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             NumberDigitRow(
-                numberString = String.format(locale, "%02d", minutes),
+                numberString = formatTwoDigits(minutes, locale),
                 style = digitStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 countDown = true,
@@ -436,7 +437,7 @@ private fun DetailCountdownDigits(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             NumberDigitRow(
-                numberString = String.format(locale, "%02d", seconds),
+                numberString = formatTwoDigits(seconds, locale),
                 style = digitStyle,
                 color = MaterialTheme.colorScheme.onSurface,
                 countDown = true,
