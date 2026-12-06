@@ -1,7 +1,10 @@
 package com.kbseyam.prayertimes.feature.citysearch.presentation
 
+import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.model.SavedManualCity
+import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.citysearch.domain.repository.CitySearchRepository
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.GetTopCitiesUseCase
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.NormalizeCitySearchQueryUseCase
@@ -24,6 +27,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -73,6 +77,7 @@ class CitySearchViewModelTest {
     )
 
     private lateinit var fakeRepository: FakeCitySearchRepository
+    private lateinit var fakeSavedCitiesRepository: FakeCitySearchSavedCitiesRepository
     private lateinit var viewModel: CitySearchViewModel
 
     @Before
@@ -83,12 +88,14 @@ class CitySearchViewModelTest {
             topCities = listOf(topCity, riyadhCity, cairoCity),
             searchResults = mapOf("الري*" to listOf(riyadhCity)),
         )
+        fakeSavedCitiesRepository = FakeCitySearchSavedCitiesRepository()
         viewModel = CitySearchViewModel(
             getTopCitiesUseCase = GetTopCitiesUseCase(fakeRepository, testDispatcher),
             searchCitiesUseCase = SearchCitiesUseCase(fakeRepository, testDispatcher),
             normalizeCitySearchQueryUseCase = NormalizeCitySearchQueryUseCase(),
             selectManualCityUseCase = SelectManualCityUseCase(fakeRepository, testDispatcher),
             observeSavedManualCityUseCase = ObserveSavedManualCityUseCase(fakeRepository, testDispatcher),
+            savedCitiesRepository = fakeSavedCitiesRepository,
             ioDispatcher = testDispatcher,
             mainDispatcher = testDispatcher,
         )
@@ -157,10 +164,21 @@ class CitySearchViewModelTest {
 
     @Test
     fun onSelectCity_persistsManualCityAndEmitsSelectedEvent() = runTest(testDispatcher) {
-        viewModel.onSelectCity(riyadhCity)
+        viewModel.onSelectCity(riyadhCity, CitySearchPurpose.SELECT_PRIMARY_CITY)
         advanceUntilIdle()
 
         assertEquals(riyadhCity, fakeRepository.lastSelectedCity)
+        val event = viewModel.events.first()
+        assertEquals(CitySearchEvent.CitySelected, event)
+    }
+
+    @Test
+    fun onSelectCity_inAddSavedCityMode_addsSavedCityWithoutReplacingPrimary() = runTest(testDispatcher) {
+        viewModel.onSelectCity(cairoCity, CitySearchPurpose.ADD_SAVED_CITY)
+        advanceUntilIdle()
+
+        assertNull(fakeRepository.lastSelectedCity)
+        assertEquals(listOf(cairoCity.id), fakeSavedCitiesRepository.addedCityIds)
         val event = viewModel.events.first()
         assertEquals(CitySearchEvent.CitySelected, event)
     }
@@ -200,4 +218,22 @@ private class FakeCitySearchRepository(
             timeZoneId = city.timezone,
         )
     }
+}
+
+private class FakeCitySearchSavedCitiesRepository : SavedCitiesRepository {
+    val addedCityIds = mutableListOf<Int>()
+    private val savedIdsFlow = MutableStateFlow<List<Int>>(emptyList())
+
+    override fun observeSavedCityIds(): Flow<List<Int>> = savedIdsFlow
+    override fun observeSavedCities(): Flow<List<CityEntity>> = flowOf(emptyList())
+    override fun observeUserPreferences(): Flow<UserPreferences> = flowOf(UserPreferences())
+
+    override suspend fun addSavedCity(cityId: Int) {
+        addedCityIds += cityId
+        savedIdsFlow.value = (savedIdsFlow.value + cityId).distinct()
+    }
+
+    override suspend fun removeSavedCity(cityId: Int) = Unit
+    override suspend fun moveSavedCity(cityId: Int, moveUp: Boolean) = Unit
+    override suspend fun selectPrimaryManualCity(city: CityEntity) = Unit
 }

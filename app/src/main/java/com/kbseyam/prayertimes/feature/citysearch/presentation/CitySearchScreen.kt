@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.collections.immutable.persistentListOf
 import java.util.Locale
@@ -81,6 +82,7 @@ fun CitySearchRoute(
     onNavigateBack: () -> Unit,
     onCitySelected: () -> Unit,
     modifier: Modifier = Modifier,
+    purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
 ) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -98,8 +100,9 @@ fun CitySearchRoute(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onClearSearch = viewModel::onClearSearch,
-        onCityClick = viewModel::onSelectCity,
+        onCityClick = { city -> viewModel.onSelectCity(city, purpose) },
         onNavigateBack = onNavigateBack,
+        purpose = purpose,
         modifier = modifier,
     )
 }
@@ -113,6 +116,7 @@ fun CitySearchScreen(
     onCityClick: (CityEntity) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
 ) {
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -177,7 +181,13 @@ fun CitySearchScreen(
                                 .focusRequester(focusRequester),
                             label = {
                                 Text(
-                                    text = stringResource(R.string.city_search_label),
+                                    text = stringResource(
+                                        if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                            R.string.city_search_add_label
+                                        } else {
+                                            R.string.city_search_label
+                                        },
+                                    ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -302,7 +312,11 @@ fun CitySearchScreen(
                                 key = { city -> "local_${city.id}" },
                                 contentType = { "city_item" },
                             ) { city ->
-                                val isSelected = city.id == uiState.savedManualCityId
+                                val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                    uiState.savedCityIds.contains(city.id)
+                                } else {
+                                    city.id == uiState.savedManualCityId
+                                }
                                 CityResultItem(
                                     city = city,
                                     activeLocale = activeLocale,
@@ -345,7 +359,11 @@ fun CitySearchScreen(
                                 key = { city -> city.id },
                                 contentType = { "city_item" },
                             ) { city ->
-                                val isSelected = city.id == uiState.savedManualCityId
+                                val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                    uiState.savedCityIds.contains(city.id)
+                                } else {
+                                    city.id == uiState.savedManualCityId
+                                }
                                 CityResultItem(
                                     city = city,
                                     activeLocale = activeLocale,

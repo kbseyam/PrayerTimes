@@ -128,6 +128,7 @@
 
     <!-- City Search -->
     <string name="city_search_title">Select City</string>
+    <string name="city_search_add_label">Add city to list</string>
     <string name="city_search_label">Search city</string>
     <string name="city_search_hint">Search in Arabic or English…</string>
     <string name="city_search_back">Back</string>

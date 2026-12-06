@@ -2,9 +2,11 @@ package com.kbseyam.prayertimes.feature.citysearch.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
+import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.GetTopCitiesUseCase
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.NormalizeCitySearchQueryUseCase
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.ObserveSavedManualCityUseCase
@@ -12,6 +14,7 @@ import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.SearchCitiesUse
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.SelectManualCityUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -45,6 +48,7 @@ class CitySearchViewModel @Inject constructor(
     private val normalizeCitySearchQueryUseCase: NormalizeCitySearchQueryUseCase,
     private val selectManualCityUseCase: SelectManualCityUseCase,
     observeSavedManualCityUseCase: ObserveSavedManualCityUseCase,
+    private val savedCitiesRepository: SavedCitiesRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -103,13 +107,15 @@ class CitySearchViewModel @Inject constructor(
             }
             .flowOn(ioDispatcher),
         observeSavedManualCityUseCase(),
-    ) { queryResult, savedManualCity ->
+        savedCitiesRepository.observeSavedCityIds(),
+    ) { queryResult, savedManualCity, savedCityIds ->
         CitySearchUiState(
             localCities = queryResult.localCities.toImmutableList(),
             cities = queryResult.cities.toImmutableList(),
             isSearchMode = queryResult.isSearchMode,
             debouncedQuery = queryResult.rawQuery,
             savedManualCityId = savedManualCity?.cityId,
+            savedCityIds = savedCityIds.toImmutableSet(),
             isLoading = false,
         )
     }.stateIn(
@@ -126,9 +132,15 @@ class CitySearchViewModel @Inject constructor(
         _searchQuery.value = ""
     }
 
-    fun onSelectCity(city: CityEntity) {
+    fun onSelectCity(
+        city: CityEntity,
+        purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
+    ) {
         viewModelScope.launch(ioDispatcher) {
-            selectManualCityUseCase(city)
+            when (purpose) {
+                CitySearchPurpose.SELECT_PRIMARY_CITY -> selectManualCityUseCase(city)
+                CitySearchPurpose.ADD_SAVED_CITY -> savedCitiesRepository.addSavedCity(city.id)
+            }
             withContext(mainDispatcher) {
                 _events.send(CitySearchEvent.CitySelected)
             }
