@@ -60,9 +60,11 @@
 
     <!-- Navigation -->
     <string name="nav_prayer_times">Prayer Times</string>
+    <string name="nav_qibla">Qibla</string>
     <string name="nav_saved_cities">Cities</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_prayer_times_desc">Navigate to Prayer Times</string>
+    <string name="nav_qibla_desc">Navigate to Qibla</string>
     <string name="nav_saved_cities_desc">Navigate to Saved Cities</string>
     <string name="nav_settings_desc">Navigate to Settings</string>
 
@@ -266,4 +268,42 @@
     <string name="widget_preview_time_maghrib">06:24 PM</string>
     <string name="widget_preview_time_isha">07:48 PM</string>
     <string name="widget_next_prayer_bullet">• %1$s</string>
+
+    <!-- Qibla -->
+    <string name="qibla_title">Qibla Direction</string>
+    <string name="qibla_calibrate_action">Calibrate compass</string>
+    <string name="qibla_aligned_status">Facing Qibla</string>
+    <string name="qibla_turn_right">Turn right</string>
+    <string name="qibla_turn_left">Turn left</string>
+    <string name="qibla_static_bearing_status">From True North</string>
+    <string name="qibla_at_kaaba_title">You are in Makkah</string>
+    <string name="qibla_at_kaaba_desc">You are near the Sacred Mosque. Face the Kaaba directly.</string>
+    <string name="qibla_compass_dial_a11y">Qibla compass dial</string>
+    <string name="qibla_kaaba_icon_desc">Kaaba direction indicator</string>
+    <string name="qibla_sensor_accuracy_label">Compass Accuracy</string>
+    <string name="qibla_accuracy_high">High</string>
+    <string name="qibla_accuracy_medium">Medium</string>
+    <string name="qibla_accuracy_low">Low — Calibrate</string>
+    <string name="qibla_accuracy_unreliable">Unreliable — Calibrate</string>
+    <string name="qibla_accuracy_unavailable">Unavailable</string>
+    <string name="qibla_no_sensor_desc">Your device lacks a magnetometer sensor. The dial shows the fixed Qibla direction relative to True North.</string>
+    <string name="qibla_low_accuracy_banner">Compass accuracy is low. Move your phone in a figure-8 motion.</string>
+    <string name="qibla_calibrate_button">Guide</string>
+
+    <!-- Qibla Cardinals -->
+    <string name="qibla_cardinal_n">N</string>
+    <string name="qibla_cardinal_e">E</string>
+    <string name="qibla_cardinal_s">S</string>
+    <string name="qibla_cardinal_w">W</string>
+
+    <!-- Qibla Calibration Sheet -->
+    <string name="qibla_calibration_sheet_title">Calibrate Compass</string>
+    <string name="qibla_calibration_sheet_subtitle">Improve heading accuracy by reducing magnetic interference</string>
+    <string name="qibla_calibration_step_1_title">1. Move away from metal &amp; magnets</string>
+    <string name="qibla_calibration_step_1_desc">Magnetic cases, speakers, and metal surfaces can skew the magnetometer reading.</string>
+    <string name="qibla_calibration_step_2_title">2. Wave in a figure-8 pattern</string>
+    <string name="qibla_calibration_step_2_desc">Hold your phone and smoothly rotate it through a figure-8 motion in the air several times.</string>
+    <string name="qibla_calibration_step_3_title">3. Keep the phone flat</string>
+    <string name="qibla_calibration_step_3_desc">Hold the device parallel to the ground for the most stable direction lock.</string>
+    <string name="qibla_calibration_done">Got it</string>
 </resources>

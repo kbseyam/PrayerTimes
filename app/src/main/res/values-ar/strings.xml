@@ -60,9 +60,11 @@
 
     <!-- Navigation -->
     <string name="nav_prayer_times">المواقيت</string>
+    <string name="nav_qibla">القبلة</string>
     <string name="nav_saved_cities">المدن</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="nav_prayer_times_desc">الانتقال إلى مواقيت الصلاة</string>
+    <string name="nav_qibla_desc">الانتقال إلى اتجاه القبلة</string>
     <string name="nav_saved_cities_desc">الانتقال إلى مواقيت المدن</string>
     <string name="nav_settings_desc">الانتقال إلى الإعدادات</string>
 
@@ -266,4 +268,42 @@
     <string name="widget_preview_time_maghrib">06:24 م</string>
     <string name="widget_preview_time_isha">07:48 م</string>
     <string name="widget_next_prayer_bullet">• %1$s</string>
+
+    <!-- Qibla -->
+    <string name="qibla_title">اتجاه القبلة</string>
+    <string name="qibla_calibrate_action">معايرة البوصلة</string>
+    <string name="qibla_aligned_status">متجه نحو القبلة</string>
+    <string name="qibla_turn_right">استدر يميناً</string>
+    <string name="qibla_turn_left">استدر يساراً</string>
+    <string name="qibla_static_bearing_status">من الشمال الحقيقي</string>
+    <string name="qibla_at_kaaba_title">أنت في مكة المكرمة</string>
+    <string name="qibla_at_kaaba_desc">أنت بالقرب من المسجد الحرام. اتجه مباشرة نحو الكعبة المشرفة.</string>
+    <string name="qibla_compass_dial_a11y">بوصلة اتجاه القبلة</string>
+    <string name="qibla_kaaba_icon_desc">مؤشر اتجاه الكعبة</string>
+    <string name="qibla_sensor_accuracy_label">دقة البوصلة</string>
+    <string name="qibla_accuracy_high">عالية</string>
+    <string name="qibla_accuracy_medium">متوسطة</string>
+    <string name="qibla_accuracy_low">منخفضة — يُنصح بالمعايرة</string>
+    <string name="qibla_accuracy_unreliable">غير مستقرة — يلزم المعايرة</string>
+    <string name="qibla_accuracy_unavailable">غير متوفر</string>
+    <string name="qibla_no_sensor_desc">لا يحتوي جهازك على مستشعر بوصلة مغناطيسي. يعرض القرص اتجاه القبلة الثابت نسبةً إلى الشمال الحقيقي.</string>
+    <string name="qibla_low_accuracy_banner">دقة البوصلة منخفضة. حرّك هاتفك على شكل رقم 8 للمعايرة.</string>
+    <string name="qibla_calibrate_button">الإرشادات</string>
+
+    <!-- Qibla Cardinals -->
+    <string name="qibla_cardinal_n">ش</string>
+    <string name="qibla_cardinal_e">ق</string>
+    <string name="qibla_cardinal_s">ج</string>
+    <string name="qibla_cardinal_w">غ</string>
+
+    <!-- Qibla Calibration Sheet -->
+    <string name="qibla_calibration_sheet_title">معايرة البوصلة</string>
+    <string name="qibla_calibration_sheet_subtitle">تحسين دقة الاتجاه وتقليل التداخل المغناطيسي</string>
+    <string name="qibla_calibration_step_1_title">١. ابتعد عن المعادن والمغناطيس</string>
+    <string name="qibla_calibration_step_1_desc">أغطية الهاتف المغناطيسية والسماعات والأسطح المعدنية تؤثر على قراءة المستشعر.</string>
+    <string name="qibla_calibration_step_2_title">٢. حرّك الهاتف على شكل رقم 8</string>
+    <string name="qibla_calibration_step_2_desc">امسك هاتفك وحرّكه بسلاسة في الهواء على شكل رقم 8 عدة مرات.</string>
+    <string name="qibla_calibration_step_3_title">٣. اجعل الهاتف مستوياً</string>
+    <string name="qibla_calibration_step_3_desc">حافظ على الهاتف موازياً للأرض للحصول على أدق تثبيت للاتجاه.</string>
+    <string name="qibla_calibration_done">حسناً</string>
 </resources>

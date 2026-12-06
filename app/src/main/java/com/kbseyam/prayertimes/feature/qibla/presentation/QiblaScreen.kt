@@ -1,0 +1,428 @@
+package com.kbseyam.prayertimes.feature.qibla.presentation
+
+import android.Manifest
+import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CompassCalibration
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.location.hasLocationPermission
+import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
+import com.kbseyam.prayertimes.feature.qibla.domain.model.QiblaInfo
+import com.kbseyam.prayertimes.feature.qibla.presentation.components.CalibrationBottomSheet
+import com.kbseyam.prayertimes.feature.qibla.presentation.components.QiblaCompassDial
+import com.kbseyam.prayertimes.feature.qibla.presentation.components.QiblaLocationCard
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+@Composable
+fun QiblaRoute(
+    viewModel: QiblaViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.startCompass()
+                Lifecycle.Event.ON_STOP -> viewModel.stopCompass()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    QiblaScreen(
+        uiState = uiState,
+        azimuthDegrees = viewModel.azimuthDegrees,
+        onRefreshLocation = viewModel::onRefreshLocation,
+        onClearError = viewModel::clearErrorMessage,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun QiblaScreen(
+    uiState: QiblaUiState,
+    azimuthDegrees: StateFlow<Float>,
+    onRefreshLocation: () -> Unit,
+    onClearError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    uiState.userErrorMessage?.let { message ->
+        LaunchedEffect(message) {
+            snackbarHostState.showSnackbar(message)
+            onClearError()
+        }
+    }
+
+    val context = LocalContext.current
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permissions ->
+        val granted = (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
+            (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
+        if (granted || !hasLocationPermission(context)) {
+            onRefreshLocation()
+        }
+    }
+
+    val handleRefreshLocationClick: () -> Unit = {
+        if (hasLocationPermission(context)) {
+            onRefreshLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
+    }
+
+    var showCalibrationSheet by rememberSaveable { mutableStateOf(value = false) }
+
+    if (showCalibrationSheet) {
+        CalibrationBottomSheet(
+            onDismiss = { showCalibrationSheet = false },
+        )
+    }
+
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val isMediumOrExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+    )
+    val isExpandedTwoPane = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
+    )
+    val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    val showLowAccuracyBanner = (uiState.hasCompassSensor && !uiState.qiblaInfo.isAtKaaba) &&
+        ((uiState.sensorAccuracy == CompassAccuracy.LOW) || (uiState.sensorAccuracy == CompassAccuracy.UNRELIABLE))
+
+    val onCalibrationClick: () -> Unit = {
+        if (uiState.hasCompassSensor) {
+            showCalibrationSheet = true
+        }
+    }
+
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.qibla_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                actions = {
+                    if (uiState.hasCompassSensor) {
+                        IconButton(onClick = onCalibrationClick) {
+                            Icon(
+                                imageVector = Icons.Rounded.CompassCalibration,
+                                contentDescription = stringResource(R.string.qibla_calibrate_action),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            if (isExpandedTwoPane) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 1040.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            top = 16.dp,
+                            bottom = 96.dp,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QiblaCompassDial(
+                        qiblaInfo = uiState.qiblaInfo,
+                        hasCompassSensor = uiState.hasCompassSensor,
+                        azimuthDegrees = azimuthDegrees,
+                        modifier = Modifier.weight(1.05f),
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(0.95f),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        QiblaLocationCard(
+                            locationData = uiState.locationData,
+                            sensorAccuracy = uiState.sensorAccuracy,
+                            isLoadingLocation = uiState.isLoadingLocation,
+                            onRefreshLocation = handleRefreshLocationClick,
+                            onCalibrationClick = onCalibrationClick,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        LowAccuracyBanner(
+                            visible = showLowAccuracyBanner,
+                            onGuideClick = onCalibrationClick,
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 600.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            top = 16.dp,
+                            bottom = 96.dp,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    QiblaLocationCard(
+                        locationData = uiState.locationData,
+                        sensorAccuracy = uiState.sensorAccuracy,
+                        isLoadingLocation = uiState.isLoadingLocation,
+                        onRefreshLocation = handleRefreshLocationClick,
+                        onCalibrationClick = onCalibrationClick,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    LowAccuracyBanner(
+                        visible = showLowAccuracyBanner,
+                        onGuideClick = onCalibrationClick,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    QiblaCompassDial(
+                        qiblaInfo = uiState.qiblaInfo,
+                        hasCompassSensor = uiState.hasCompassSensor,
+                        azimuthDegrees = azimuthDegrees,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LowAccuracyBanner(
+    visible: Boolean,
+    onGuideClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.qibla_low_accuracy_banner),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                TextButton(onClick = onGuideClick) {
+                    Text(
+                        text = stringResource(R.string.qibla_calibrate_button),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val previewLocation = LocationData(
+    latitude = 24.7136,
+    longitude = 46.6753,
+    cityName = "Riyadh",
+    countryName = "Saudi Arabia",
+    timeZoneId = "Asia/Riyadh",
+    cityNameAr = "الرياض",
+    countryCode = "SA",
+    elevation = 612,
+)
+
+private val previewInfo = QiblaInfo(
+    bearingDegrees = 244.6,
+    declinationDegrees = 3.4f,
+    isAtKaaba = false,
+)
+
+@Preview(name = "Light Theme - Phone", showBackground = true)
+@Composable
+private fun QiblaScreenPreviewLight() {
+    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+        QiblaScreen(
+            uiState = QiblaUiState(
+                locationData = previewLocation,
+                qiblaInfo = previewInfo,
+                sensorAccuracy = CompassAccuracy.HIGH,
+                hasCompassSensor = true,
+            ),
+            azimuthDegrees = MutableStateFlow(228.0f),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Dark Theme - Aligned", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun QiblaScreenPreviewDarkAligned() {
+    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+        QiblaScreen(
+            uiState = QiblaUiState(
+                locationData = previewLocation,
+                qiblaInfo = previewInfo,
+                sensorAccuracy = CompassAccuracy.HIGH,
+                hasCompassSensor = true,
+            ),
+            azimuthDegrees = MutableStateFlow(244.5f),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Tablet - Expanded Width", showBackground = true, device = "spec:width=1280dp,height=800dp")
+@Composable
+private fun QiblaScreenPreviewTablet() {
+    PrayerTimesTheme(dynamicColor = false) {
+        QiblaScreen(
+            uiState = QiblaUiState(
+                locationData = previewLocation,
+                qiblaInfo = previewInfo,
+                sensorAccuracy = CompassAccuracy.LOW,
+                hasCompassSensor = true,
+            ),
+            azimuthDegrees = MutableStateFlow(210.0f),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
+@Composable
+private fun QiblaScreenPreviewFontScaled() {
+    PrayerTimesTheme(dynamicColor = false) {
+        QiblaScreen(
+            uiState = QiblaUiState(
+                locationData = previewLocation,
+                qiblaInfo = previewInfo,
+                sensorAccuracy = CompassAccuracy.MEDIUM,
+                hasCompassSensor = true,
+            ),
+            azimuthDegrees = MutableStateFlow(180.0f),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}

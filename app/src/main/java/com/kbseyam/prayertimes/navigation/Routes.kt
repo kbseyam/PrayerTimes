@@ -10,6 +10,9 @@ object MainDestination
 object PrayerTimesDestination
 
 @Serializable
+object QiblaDestination
+
+@Serializable
 object SavedCitiesDestination
 
 @Serializable

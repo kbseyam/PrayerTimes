@@ -25,6 +25,7 @@ import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.components.CountryPresetDialog
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
+import com.kbseyam.prayertimes.feature.qibla.presentation.QiblaRoute
 import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCitiesRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsRoute
@@ -138,6 +139,11 @@ fun MainScreen(
         when (selectedDestination) {
             TopLevelDestination.PRAYER_TIMES -> {
                 PrayerTimesRoute(
+                    viewModel = hiltViewModel(),
+                )
+            }
+            TopLevelDestination.QIBLA -> {
+                QiblaRoute(
                     viewModel = hiltViewModel(),
                 )
             }

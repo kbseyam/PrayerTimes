@@ -2,9 +2,11 @@ package com.kbseyam.prayertimes.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
@@ -22,6 +24,12 @@ enum class TopLevelDestination(
         selectedIcon = Icons.Filled.Schedule,
         titleTextId = R.string.nav_prayer_times,
         contentDescriptionId = R.string.nav_prayer_times_desc,
+    ),
+    QIBLA(
+        icon = Icons.Rounded.Explore,
+        selectedIcon = Icons.Filled.Explore,
+        titleTextId = R.string.nav_qibla,
+        contentDescriptionId = R.string.nav_qibla_desc,
     ),
     SAVED_CITIES(
         icon = Icons.Rounded.Public,
