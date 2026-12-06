@@ -9,6 +9,7 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.CountryPreset
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,26 +46,7 @@ class MainViewModel @Inject constructor(
     private fun observePresetPrompt() {
         viewModelScope.launch(ioDispatcher) {
             dataStoreManager.userPreferencesFlow.collectLatest { preferences ->
-                val pendingCountry = preferences.pendingPresetPromptCountryCode
-                val promptState = if (!pendingCountry.isNullOrBlank()) {
-                    val recommended = CountryPreset.forCountry(
-                        countryName = preferences.locationData.countryName,
-                        countryCode = preferences.userLocation.countryCode.ifBlank { pendingCountry },
-                    )
-                    val isMatched = (preferences.calculationConfig.method == recommended.method) &&
-                        (preferences.calculationConfig.asrJuristic == recommended.madhab)
-                    if (!isMatched) {
-                        PresetPromptUiState(
-                            locationData = preferences.locationData,
-                            recommendedPreset = recommended,
-                        )
-                    } else {
-                        null
-                    }
-                } else {
-                    null
-                }
-
+                val promptState = computePresetPromptState(preferences)
                 withContext(mainDispatcher) {
                     _presetPromptState.value = promptState
                 }
@@ -87,6 +69,28 @@ class MainViewModel @Inject constructor(
     fun onDismissPresetPrompt() {
         viewModelScope.launch(ioDispatcher) {
             dataStoreManager.dismissPendingPresetPrompt()
+        }
+    }
+
+    internal companion object {
+        fun computePresetPromptState(preferences: UserPreferences): PresetPromptUiState? {
+            val pendingCountry = preferences.pendingPresetPromptCountryCode
+            if (pendingCountry.isNullOrBlank()) return null
+
+            val recommended = CountryPreset.forCountry(
+                countryName = preferences.locationData.countryName,
+                countryCode = preferences.userLocation.countryCode.ifBlank { pendingCountry },
+            )
+            val isMatched = (preferences.calculationConfig.method == recommended.method) &&
+                (preferences.calculationConfig.asrJuristic == recommended.madhab)
+            return if (!isMatched) {
+                PresetPromptUiState(
+                    locationData = preferences.locationData,
+                    recommendedPreset = recommended,
+                )
+            } else {
+                null
+            }
         }
     }
 }

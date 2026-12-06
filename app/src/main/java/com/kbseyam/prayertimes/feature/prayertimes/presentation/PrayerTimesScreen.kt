@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -171,10 +172,12 @@ fun PrayerTimesScreen(
         ) {
             val schedule = uiState.schedule
             if (schedule != null) {
+                val listState = rememberLazyListState()
                 var cachedNextDayFajr by remember { mutableStateOf(schedule.nextDayFajr) }
                 schedule.nextDayFajr?.let { cachedNextDayFajr = it }
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 840.dp),

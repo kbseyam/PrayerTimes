@@ -7,7 +7,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -16,9 +16,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
@@ -36,12 +40,9 @@ fun PrayerTimesNavHost(
     navController: NavHostController = rememberNavController(),
     resetToPrayerTimesTrigger: Int = 0,
 ) {
-    var selectedDestination by rememberSaveable { mutableStateOf(TopLevelDestination.PRAYER_TIMES) }
-
     LaunchedEffect(resetToPrayerTimesTrigger) {
         if (resetToPrayerTimesTrigger > 0) {
             navController.popBackStack(MainDestination, inclusive = false)
-            selectedDestination = TopLevelDestination.PRAYER_TIMES
         }
     }
 
@@ -52,8 +53,7 @@ fun PrayerTimesNavHost(
     ) {
         composable<MainDestination> {
             MainScreen(
-                selectedDestination = selectedDestination,
-                onDestinationSelected = { selectedDestination = it },
+                resetToPrayerTimesTrigger = resetToPrayerTimesTrigger,
                 onNavigateToAlarmSettings = {
                     navController.navigate(AlarmSettingsDestination) {
                         launchSingleTop = true
@@ -92,15 +92,29 @@ fun PrayerTimesNavHost(
 
 @Composable
 fun MainScreen(
-    selectedDestination: TopLevelDestination,
-    onDestinationSelected: (TopLevelDestination) -> Unit,
     onNavigateToAlarmSettings: () -> Unit,
     onNavigateToCitySearch: (CitySearchPurpose) -> Unit,
     modifier: Modifier = Modifier,
+    resetToPrayerTimesTrigger: Int = 0,
     mainViewModel: MainViewModel = hiltViewModel(),
+    tabNavController: NavHostController = rememberNavController(),
 ) {
     val context = LocalContext.current
     val presetPromptState by mainViewModel.presetPromptState.collectAsStateWithLifecycle()
+    var lastHandledResetTrigger by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(resetToPrayerTimesTrigger) {
+        if (resetToPrayerTimesTrigger > lastHandledResetTrigger) {
+            lastHandledResetTrigger = resetToPrayerTimesTrigger
+            tabNavController.navigate(PrayerTimesDestination) {
+                popUpTo(tabNavController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
 
     presetPromptState?.let { prompt ->
         CountryPresetDialog(
@@ -111,13 +125,26 @@ fun MainScreen(
         )
     }
 
+    val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             TopLevelDestination.entries.forEach { destination ->
-                val isSelected = selectedDestination == destination
+                val isSelected = currentDestination.isTopLevelDestination(destination)
                 item(
                     selected = isSelected,
-                    onClick = { onDestinationSelected(destination) },
+                    onClick = {
+                        if (!isSelected) {
+                            tabNavController.navigate(destination.toRoute()) {
+                                popUpTo(tabNavController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
                     icon = {
                         Icon(
                             imageVector = if (isSelected) destination.selectedIcon else destination.icon,
@@ -136,18 +163,17 @@ fun MainScreen(
         },
         modifier = modifier.fillMaxSize(),
     ) {
-        when (selectedDestination) {
-            TopLevelDestination.PRAYER_TIMES -> {
+        NavHost(
+            navController = tabNavController,
+            startDestination = PrayerTimesDestination,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            composable<PrayerTimesDestination> {
                 PrayerTimesRoute(
                     viewModel = hiltViewModel(),
                 )
             }
-            TopLevelDestination.QIBLA -> {
-                QiblaRoute(
-                    viewModel = hiltViewModel(),
-                )
-            }
-            TopLevelDestination.SAVED_CITIES -> {
+            composable<SavedCitiesDestination> {
                 SavedCitiesRoute(
                     viewModel = hiltViewModel(),
                     onAddCityClick = {
@@ -155,7 +181,12 @@ fun MainScreen(
                     },
                 )
             }
-            TopLevelDestination.SETTINGS -> {
+            composable<QiblaDestination> {
+                QiblaRoute(
+                    viewModel = hiltViewModel(),
+                )
+            }
+            composable<SettingsDestination> {
                 SettingsRoute(
                     viewModel = hiltViewModel(),
                     onNavigateToAlarmSettings = onNavigateToAlarmSettings,
@@ -165,5 +196,21 @@ fun MainScreen(
                 )
             }
         }
+    }
+}
+
+private fun TopLevelDestination.toRoute(): Any = when (this) {
+    TopLevelDestination.PRAYER_TIMES -> PrayerTimesDestination
+    TopLevelDestination.SAVED_CITIES -> SavedCitiesDestination
+    TopLevelDestination.QIBLA -> QiblaDestination
+    TopLevelDestination.SETTINGS -> SettingsDestination
+}
+
+private fun NavDestination?.isTopLevelDestination(destination: TopLevelDestination): Boolean {
+    return when (destination) {
+        TopLevelDestination.PRAYER_TIMES -> this?.hasRoute<PrayerTimesDestination>() == true
+        TopLevelDestination.SAVED_CITIES -> this?.hasRoute<SavedCitiesDestination>() == true
+        TopLevelDestination.QIBLA -> this?.hasRoute<QiblaDestination>() == true
+        TopLevelDestination.SETTINGS -> this?.hasRoute<SettingsDestination>() == true
     }
 }
