@@ -60,8 +60,10 @@
 
     <!-- Navigation -->
     <string name="nav_prayer_times">المواقيت</string>
+    <string name="nav_saved_cities">المدن</string>
     <string name="nav_settings">الإعدادات</string>
     <string name="nav_prayer_times_desc">الانتقال إلى مواقيت الصلاة</string>
+    <string name="nav_saved_cities_desc">الانتقال إلى مواقيت المدن</string>
     <string name="nav_settings_desc">الانتقال إلى الإعدادات</string>
 
     <!-- UI Labels & Messages -->
@@ -137,6 +139,37 @@
     <string name="city_search_popular_header">أشهر المدن</string>
     <string name="city_search_results_header">نتائج البحث</string>
     <string name="city_search_empty">لم يتم العثور على مدن مطابقة لـ \"%1$s\"</string>
+
+    <!-- Saved Cities -->
+    <string name="saved_cities_title">مواقيت المدن</string>
+    <string name="saved_cities_add_city">إضافة مدينة</string>
+    <string name="saved_cities_edit">تعديل القائمة</string>
+    <string name="saved_cities_done">تم</string>
+    <string name="saved_cities_empty_title">لا توجد مدن مضافة بعد</string>
+    <string name="saved_cities_empty_desc">أضف مدناً حول العالم لمتابعة توقيتها المحلي والعد التنازلي للصلاة القادمة ومواقيتها اليومية.</string>
+    <string name="saved_cities_empty_cta">إضافة أول مدينة</string>
+    <string name="saved_cities_same_time">نفس التوقيت</string>
+    <string name="saved_cities_offset_hours_ahead">+%1$d س</string>
+    <string name="saved_cities_offset_hours_behind">-%1$d س</string>
+    <string name="saved_cities_offset_hours_minutes_ahead">+%1$d س %2$d د</string>
+    <string name="saved_cities_offset_hours_minutes_behind">-%1$d س %2$d د</string>
+    <string name="saved_cities_offset_minutes_ahead">+%1$d د</string>
+    <string name="saved_cities_offset_minutes_behind">-%1$d د</string>
+    <string name="saved_cities_day_yesterday">أمس</string>
+    <string name="saved_cities_day_tomorrow">غداً</string>
+    <string name="saved_cities_set_primary">تعيين كموقع رئيسي</string>
+    <string name="saved_cities_remove">إزالة المدينة</string>
+    <string name="saved_cities_move_up">تحريك للأعلى</string>
+    <string name="saved_cities_move_down">تحريك للأسفل</string>
+    <string name="saved_cities_expand">عرض التفاصيل</string>
+    <string name="saved_cities_collapse">إخفاء التفاصيل</string>
+    <string name="saved_cities_method_format">%1$s • %2$s</string>
+    <string name="saved_cities_select_detail_prompt">اختر مدينة لعرض جدول مواقيتها الكامل</string>
+    <string name="saved_cities_next_prefix">%1$s: %2$s</string>
+    <string name="saved_cities_day_offset_ahead">+%1$d ي</string>
+    <string name="saved_cities_day_offset_behind">%1$d ي</string>
+    <string name="saved_cities_bullet_format">%1$s • %2$s</string>
+    <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
     <!-- Auto-configuration -->
     <string name="settings_auto_configure_title">الضبط التلقائي للمنهج والمذهب</string>

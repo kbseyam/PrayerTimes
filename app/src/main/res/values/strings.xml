@@ -60,8 +60,10 @@
 
     <!-- Navigation -->
     <string name="nav_prayer_times">Prayer Times</string>
+    <string name="nav_saved_cities">Cities</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_prayer_times_desc">Navigate to Prayer Times</string>
+    <string name="nav_saved_cities_desc">Navigate to Saved Cities</string>
     <string name="nav_settings_desc">Navigate to Settings</string>
 
     <!-- UI Labels & Messages -->
@@ -137,6 +139,37 @@
     <string name="city_search_popular_header">Popular Cities</string>
     <string name="city_search_results_header">Search Results</string>
     <string name="city_search_empty">No cities found matching \"%1$s\"</string>
+
+    <!-- Saved Cities -->
+    <string name="saved_cities_title">World Prayer Times</string>
+    <string name="saved_cities_add_city">Add city</string>
+    <string name="saved_cities_edit">Edit list</string>
+    <string name="saved_cities_done">Done</string>
+    <string name="saved_cities_empty_title">No Cities Added Yet</string>
+    <string name="saved_cities_empty_desc">Add cities around the world to follow their local time, next prayer countdown, and daily prayer schedule.</string>
+    <string name="saved_cities_empty_cta">Add first city</string>
+    <string name="saved_cities_same_time">Same time</string>
+    <string name="saved_cities_offset_hours_ahead">+%1$dh</string>
+    <string name="saved_cities_offset_hours_behind">-%1$dh</string>
+    <string name="saved_cities_offset_hours_minutes_ahead">+%1$dh %2$dm</string>
+    <string name="saved_cities_offset_hours_minutes_behind">-%1$dh %2$dm</string>
+    <string name="saved_cities_offset_minutes_ahead">+%1$dm</string>
+    <string name="saved_cities_offset_minutes_behind">-%1$dm</string>
+    <string name="saved_cities_day_yesterday">Yesterday</string>
+    <string name="saved_cities_day_tomorrow">Tomorrow</string>
+    <string name="saved_cities_set_primary">Set as primary</string>
+    <string name="saved_cities_remove">Remove city</string>
+    <string name="saved_cities_move_up">Move up</string>
+    <string name="saved_cities_move_down">Move down</string>
+    <string name="saved_cities_expand">Show details</string>
+    <string name="saved_cities_collapse">Hide details</string>
+    <string name="saved_cities_method_format">%1$s • %2$s</string>
+    <string name="saved_cities_select_detail_prompt">Select a city to view its full daily prayer schedule</string>
+    <string name="saved_cities_next_prefix">%1$s: %2$s</string>
+    <string name="saved_cities_day_offset_ahead">+%1$d d</string>
+    <string name="saved_cities_day_offset_behind">%1$d d</string>
+    <string name="saved_cities_bullet_format">%1$s • %2$s</string>
+    <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
     <!-- Auto-configuration -->
     <string name="settings_auto_configure_title">Auto-Configure Method &amp; Madhab</string>

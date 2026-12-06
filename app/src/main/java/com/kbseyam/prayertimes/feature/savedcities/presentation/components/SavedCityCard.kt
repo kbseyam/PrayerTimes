@@ -1,0 +1,874 @@
+package com.kbseyam.prayertimes.feature.savedcities.presentation.components
+
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.WbTwilight
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.model.AsrJuristic
+import com.kbseyam.prayertimes.core.model.CalculationMethod
+import com.kbseyam.prayertimes.core.model.CountryPreset
+import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PrayerItem
+import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
+import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
+import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
+import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
+import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+
+@Composable
+fun SavedCityCard(
+    citySchedule: SavedCitySchedule,
+    use24HourFormat: Boolean,
+    isExpanded: Boolean,
+    isEditMode: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    currentInstant: StateFlow<Instant>,
+    onCardClick: () -> Unit,
+    onSetAsPrimary: () -> Unit,
+    onRemove: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSelectedInPane: Boolean = false,
+    showFullGrid: Boolean = true,
+    isToday: Boolean = true,
+) {
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) { configuration.locales[0] }
+    val haptic = LocalHapticFeedback.current
+
+    val city = citySchedule.city
+    val schedule = citySchedule.schedule
+
+    val localizedCityName = remember(city.id, activeLocale) {
+        city.getLocalizedName(activeLocale)
+    }
+    val localizedCountryName = remember(city.country, activeLocale) {
+        city.getLocalizedCountryName(activeLocale)
+    }
+    val offsetLabel = rememberFormattedOffsetDelta(citySchedule.timezoneOffsetDeltaSeconds)
+    val compactDate = rememberFormattedCompactDate(schedule.date, activeLocale)
+
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelectedInPane) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "SavedCityCardContainer",
+    )
+
+    val dayPhaseIcon = remember(schedule.currentPrayer?.type, schedule.nextPrayer?.type) {
+        when (schedule.currentPrayer?.type) {
+            PrayerType.ISHA, PrayerType.MAGHRIB -> Icons.Rounded.DarkMode
+            PrayerType.FAJR -> Icons.Rounded.WbTwilight
+            else -> if (schedule.nextPrayer?.type == PrayerType.FAJR) {
+                Icons.Rounded.DarkMode
+            } else {
+                Icons.Rounded.WbSunny
+            }
+        }
+    }
+
+    ElevatedCard(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onCardClick()
+        },
+        modifier = modifier.semantics(mergeDescendants = false) {},
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = dayPhaseIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = localizedCityName,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Text(
+                                text = offsetLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.saved_cities_bullet_format,
+                                localizedCountryName,
+                                compactDate,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        AnimatedVisibility(
+                            visible = isToday && (citySchedule.dayDifferenceFromHome != 0L),
+                            enter = fadeIn() + expandHorizontally(),
+                            exit = fadeOut() + shrinkHorizontally(),
+                        ) {
+                            val dayBadgeRes = if (citySchedule.dayDifferenceFromHome < 0L) {
+                                R.string.saved_cities_day_yesterday
+                            } else {
+                                R.string.saved_cities_day_tomorrow
+                            }
+                            Row {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    shape = MaterialTheme.shapes.extraSmall,
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                ) {
+                                    Text(
+                                        text = stringResource(dayBadgeRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Column(horizontalAlignment = Alignment.End) {
+                    CityLiveClockText(
+                        timeZoneId = city.timezone,
+                        use24HourFormat = use24HourFormat,
+                        currentInstant = currentInstant,
+                    )
+                    if (!isEditMode && showFullGrid) {
+                        Icon(
+                            imageVector = if (isExpanded) {
+                                Icons.Rounded.ExpandLess
+                            } else {
+                                Icons.Rounded.ExpandMore
+                            },
+                            contentDescription = stringResource(
+                                if (isExpanded) R.string.saved_cities_collapse else R.string.saved_cities_expand,
+                            ),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = isEditMode,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onMoveUp()
+                        },
+                        enabled = canMoveUp,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.saved_cities_move_up),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onMoveDown()
+                        },
+                        enabled = canMoveDown,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.saved_cities_move_down),
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onRemove()
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = stringResource(R.string.saved_cities_remove),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+
+            val nextPrayer = schedule.nextPrayer
+            AnimatedVisibility(
+                visible = nextPrayer != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                if (nextPrayer != null) {
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        CityNextPrayerStrip(
+                            nextPrayer = nextPrayer,
+                            scheduleDate = schedule.date,
+                            use24HourFormat = use24HourFormat,
+                            currentInstant = currentInstant,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            if (showFullGrid && schedule.prayers.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                PrayerMiniGrid(
+                    prayers = schedule.prayers,
+                    scheduleDate = schedule.date,
+                    use24HourFormat = use24HourFormat,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            AnimatedVisibility(
+                visible = isExpanded && !isEditMode && showFullGrid,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    HijriDatePartsRow(schedule = schedule)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.saved_cities_method_format,
+                            stringResource(citySchedule.preset.method.displayNameResId),
+                            stringResource(citySchedule.preset.madhab.displayNameResId),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AnimatedVisibility(
+                            visible = !citySchedule.isPrimaryCity,
+                            enter = fadeIn() + expandHorizontally(),
+                            exit = fadeOut() + shrinkHorizontally(),
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSetAsPrimary()
+                                },
+                                shape = MaterialTheme.shapes.extraLarge,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MyLocation,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.saved_cities_set_primary),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.weight(1f))
+                        TextButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onRemove()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.saved_cities_remove),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityLiveClockText(
+    timeZoneId: String,
+    use24HourFormat: Boolean,
+    currentInstant: StateFlow<Instant>,
+    modifier: Modifier = Modifier,
+) {
+    val now by currentInstant.collectAsStateWithLifecycle()
+    val localTime = remember(now, timeZoneId) {
+        resolveCityLocalTime(now, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
+    }
+    AnimatedTimeRow(
+        localTime = localTime,
+        use24HourFormat = use24HourFormat,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        countDown = false,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun CityNextPrayerStrip(
+    nextPrayer: PrayerItem,
+    scheduleDate: LocalDate,
+    use24HourFormat: Boolean,
+    currentInstant: StateFlow<Instant>,
+    modifier: Modifier = Modifier,
+) {
+    val prayerName = stringResource(getPrayerDisplayNameResId(nextPrayer.type, scheduleDate))
+    val labelRes = if (nextPrayer.type.isActualPrayer) R.string.next_prayer else R.string.next_time
+
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = getPrayerIcon(nextPrayer.type),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(labelRes),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AnimatedRollingText(
+                        text = prayerName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.saved_cities_bullet_separator),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    AnimatedTimeRow(
+                        localTime = nextPrayer.localTime,
+                        use24HourFormat = use24HourFormat,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = stringResource(R.string.time_icon_desc),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    CityCompactCountdown(
+                        targetInstant = nextPrayer.instant,
+                        currentInstant = currentInstant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityCompactCountdown(
+    targetInstant: Instant,
+    currentInstant: StateFlow<Instant>,
+    modifier: Modifier = Modifier,
+) {
+    val now by currentInstant.collectAsStateWithLifecycle()
+    val duration = remember(now, targetInstant) {
+        val raw = Duration.between(now, targetInstant)
+        if (raw.isNegative) Duration.ZERO else raw
+    }
+    val totalSec = duration.seconds
+    val hours = totalSec / 3600
+    val minutes = (totalSec % 3600) / 60
+    val seconds = totalSec % 60
+
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) { configuration.locales[0] }
+
+    val hoursStr = String.format(locale, "%02d", hours)
+    val minutesStr = String.format(locale, "%02d", minutes)
+    val secondsStr = String.format(locale, "%02d", seconds)
+    val digitStyle = MaterialTheme.typography.labelLarge.withTabularFigures()
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NumberDigitRow(
+                numberString = hoursStr,
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                countDown = true,
+            )
+            Text(
+                text = stringResource(R.string.time_separator),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            NumberDigitRow(
+                numberString = minutesStr,
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                countDown = true,
+            )
+            Text(
+                text = stringResource(R.string.time_separator),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            NumberDigitRow(
+                numberString = secondsStr,
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                countDown = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrayerMiniGrid(
+    prayers: List<PrayerItem>,
+    scheduleDate: LocalDate,
+    use24HourFormat: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val firstRow = remember(prayers) { prayers.take(3) }
+    val secondRow = remember(prayers) { prayers.drop(3).take(3) }
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            firstRow.forEach { item ->
+                PrayerMiniTile(
+                    prayerItem = item,
+                    scheduleDate = scheduleDate,
+                    use24HourFormat = use24HourFormat,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        if (secondRow.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                secondRow.forEach { item ->
+                    PrayerMiniTile(
+                        prayerItem = item,
+                        scheduleDate = scheduleDate,
+                        use24HourFormat = use24HourFormat,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrayerMiniTile(
+    prayerItem: PrayerItem,
+    scheduleDate: LocalDate,
+    use24HourFormat: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val targetContainerColor = when {
+        prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
+        prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
+    val containerColor by animateColorAsState(
+        targetValue = targetContainerColor,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "PrayerMiniTileContainer",
+    )
+
+    val targetContentColor = when {
+        prayerItem.isNext -> MaterialTheme.colorScheme.onSecondaryContainer
+        prayerItem.isCurrent -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val contentColor by animateColorAsState(
+        targetValue = targetContentColor,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "PrayerMiniTileContent",
+    )
+
+    val labelColor = when {
+        prayerItem.isNext -> MaterialTheme.colorScheme.onSecondaryContainer
+        prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val border = if (prayerItem.isNext) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        null
+    }
+
+    Surface(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        contentColor = contentColor,
+        border = border,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(getPrayerDisplayNameResId(prayerItem.type, scheduleDate)),
+                style = MaterialTheme.typography.labelMedium,
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            AnimatedTimeRow(
+                localTime = prayerItem.localTime,
+                use24HourFormat = use24HourFormat,
+                style = MaterialTheme.typography.titleSmall,
+                color = contentColor,
+            )
+        }
+    }
+}
+
+internal val sampleSavedCitySchedule = SavedCitySchedule(
+    city = CityEntity(
+        id = 2643743,
+        nameAr = "لندن",
+        nameEn = "London",
+        searchAliases = "London",
+        country = "GB",
+        latitude = 51.5085,
+        longitude = -0.1257,
+        elevation = 25,
+        timezone = "Europe/London",
+        population = 8961989,
+    ),
+    schedule = DailyPrayerSchedule(
+        date = LocalDate.of(2026, 12, 5),
+        hijrahDate = null,
+        hijriDateFormatted = "24 Jumada Al-Akhirah 1448 AH",
+        locationData = LocationData(
+            latitude = 51.5085,
+            longitude = -0.1257,
+            cityName = "London",
+            countryName = "United Kingdom",
+            timeZoneId = "Europe/London",
+            isCustomLocation = true,
+            cityNameAr = "لندن",
+            countryCode = "GB",
+        ),
+        prayers = listOf(
+            PrayerItem(PrayerType.FAJR, Instant.now().plusSeconds(3600), LocalTime.of(5, 58), isNext = false, isCurrent = false),
+            PrayerItem(PrayerType.SUNRISE, Instant.now().plusSeconds(7200), LocalTime.of(7, 50), isNext = false, isCurrent = false),
+            PrayerItem(PrayerType.DHUHR, Instant.now().plusSeconds(14400), LocalTime.of(11, 51), isNext = false, isCurrent = true),
+            PrayerItem(PrayerType.ASR, Instant.now().plusSeconds(5420), LocalTime.of(13, 39), isNext = true, isCurrent = false),
+            PrayerItem(PrayerType.MAGHRIB, Instant.now().plusSeconds(21600), LocalTime.of(15, 53), isNext = false, isCurrent = false),
+            PrayerItem(PrayerType.ISHA, Instant.now().plusSeconds(25200), LocalTime.of(17, 36), isNext = false, isCurrent = false),
+        ),
+        nextPrayer = PrayerItem(PrayerType.ASR, Instant.now().plusSeconds(5420), LocalTime.of(13, 39), isNext = true, isCurrent = false),
+        currentPrayer = PrayerItem(PrayerType.DHUHR, Instant.now().plusSeconds(14400), LocalTime.of(11, 51), isNext = false, isCurrent = true),
+        timeRemainingToNext = Duration.ofSeconds(5420),
+        nextDayFajr = null,
+    ),
+    preset = CountryPreset(CalculationMethod.MUSLIM_WORLD_LEAGUE, AsrJuristic.SHAFI),
+    cityLocalDate = LocalDate.of(2026, 12, 5),
+    dayDifferenceFromHome = -1L,
+    timezoneOffsetDeltaSeconds = -10800,
+)
+
+@Preview(name = "Light Theme", showBackground = true)
+@Composable
+private fun SavedCityCardLightPreview() {
+    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+        Surface(modifier = Modifier.padding(16.dp)) {
+            SavedCityCard(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = false,
+                isExpanded = false,
+                isEditMode = false,
+                canMoveUp = false,
+                canMoveDown = true,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onCardClick = {},
+                onSetAsPrimary = {},
+                onRemove = {},
+                onMoveUp = {},
+                onMoveDown = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Dark Theme - Expanded", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SavedCityCardDarkExpandedPreview() {
+    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+        Surface(modifier = Modifier.padding(16.dp)) {
+            SavedCityCard(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = true,
+                isExpanded = true,
+                isEditMode = false,
+                canMoveUp = true,
+                canMoveDown = true,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onCardClick = {},
+                onSetAsPrimary = {},
+                onRemove = {},
+                onMoveUp = {},
+                onMoveDown = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Edit Mode", showBackground = true)
+@Composable
+private fun SavedCityCardEditModePreview() {
+    PrayerTimesTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.padding(16.dp)) {
+            SavedCityCard(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = false,
+                isExpanded = false,
+                isEditMode = true,
+                canMoveUp = true,
+                canMoveDown = false,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onCardClick = {},
+                onSetAsPrimary = {},
+                onRemove = {},
+                onMoveUp = {},
+                onMoveDown = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
+@Composable
+private fun SavedCityCardFontScalePreview() {
+    PrayerTimesTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.padding(16.dp)) {
+            SavedCityCard(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = false,
+                isExpanded = true,
+                isEditMode = false,
+                canMoveUp = false,
+                canMoveDown = false,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onCardClick = {},
+                onSetAsPrimary = {},
+                onRemove = {},
+                onMoveUp = {},
+                onMoveDown = {},
+            )
+        }
+    }
+}

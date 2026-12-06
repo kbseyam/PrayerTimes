@@ -1,0 +1,574 @@
+package com.kbseyam.prayertimes.feature.savedcities.presentation.components
+
+import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.model.PrayerItem
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
+import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
+import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
+import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
+import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
+import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+@Composable
+fun SavedCityDetailPane(
+    citySchedule: SavedCitySchedule?,
+    use24HourFormat: Boolean,
+    currentInstant: StateFlow<Instant>,
+    onSetAsPrimary: (SavedCitySchedule) -> Unit,
+    onRemove: (SavedCitySchedule) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (citySchedule == null) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Rounded.Public,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.saved_cities_select_detail_prompt),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        return
+    }
+
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) { configuration.locales[0] }
+    val haptic = LocalHapticFeedback.current
+    val schedule = citySchedule.schedule
+    val city = citySchedule.city
+    val offsetLabel = rememberFormattedOffsetDelta(citySchedule.timezoneOffsetDeltaSeconds)
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "detail_header") {
+            ElevatedCard(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.location_city_country_format,
+                                city.getLocalizedName(activeLocale),
+                                city.getLocalizedCountryName(activeLocale),
+                            ),
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Text(
+                                text = offsetLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DetailLiveClockRow(
+                        timeZoneId = city.timezone,
+                        use24HourFormat = use24HourFormat,
+                        currentInstant = currentInstant,
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    GregorianDatePartsRow(date = schedule.date)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    HijriDatePartsRow(schedule = schedule)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(
+                            R.string.saved_cities_method_format,
+                            stringResource(citySchedule.preset.method.displayNameResId),
+                            stringResource(citySchedule.preset.madhab.displayNameResId),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AnimatedVisibility(
+                            visible = !citySchedule.isPrimaryCity,
+                            enter = fadeIn() + expandHorizontally(),
+                            exit = fadeOut() + shrinkHorizontally(),
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSetAsPrimary(citySchedule)
+                                },
+                                shape = MaterialTheme.shapes.extraLarge,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MyLocation,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.saved_cities_set_primary),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onRemove(citySchedule)
+                            },
+                            shape = MaterialTheme.shapes.extraLarge,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.saved_cities_remove),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "detail_hero") {
+            val nextPrayer = schedule.nextPrayer
+            AnimatedVisibility(
+                visible = nextPrayer != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                if (nextPrayer != null) {
+                    DetailHeroCard(
+                        nextPrayer = nextPrayer,
+                        scheduleDate = schedule.date,
+                        use24HourFormat = use24HourFormat,
+                        currentInstant = currentInstant,
+                    )
+                }
+            }
+        }
+
+        items(
+            items = schedule.prayers,
+            key = { it.type.name },
+            contentType = { "detail_prayer_row" },
+        ) { prayerItem ->
+            DetailPrayerRow(
+                prayerItem = prayerItem,
+                date = schedule.date,
+                use24HourFormat = use24HourFormat,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailLiveClockRow(
+    timeZoneId: String,
+    use24HourFormat: Boolean,
+    currentInstant: StateFlow<Instant>,
+) {
+    val now by currentInstant.collectAsStateWithLifecycle()
+    val localTime = remember(now, timeZoneId) {
+        resolveCityLocalTime(now, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Icons.Rounded.Schedule,
+            contentDescription = stringResource(R.string.city_local_time_icon_desc),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        AnimatedTimeRow(
+            localTime = localTime,
+            use24HourFormat = use24HourFormat,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            countDown = false,
+        )
+    }
+}
+
+@Composable
+private fun DetailHeroCard(
+    nextPrayer: PrayerItem,
+    scheduleDate: LocalDate,
+    use24HourFormat: Boolean,
+    currentInstant: StateFlow<Instant>,
+) {
+    val prayerName = stringResource(getPrayerDisplayNameResId(nextPrayer.type, scheduleDate))
+    val nextLabelRes = if (nextPrayer.type.isActualPrayer) R.string.next_prayer else R.string.next_time
+
+    ElevatedCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(nextLabelRes),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            AnimatedRollingText(
+                text = prayerName,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            AnimatedTimeRow(
+                localTime = nextPrayer.localTime,
+                use24HourFormat = use24HourFormat,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = stringResource(R.string.time_icon_desc),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    DetailCountdownDigits(
+                        targetInstant = nextPrayer.instant,
+                        currentInstant = currentInstant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailCountdownDigits(
+    targetInstant: Instant,
+    currentInstant: StateFlow<Instant>,
+) {
+    val now by currentInstant.collectAsStateWithLifecycle()
+    val duration = remember(now, targetInstant) {
+        val raw = Duration.between(now, targetInstant)
+        if (raw.isNegative) Duration.ZERO else raw
+    }
+    val totalSec = duration.seconds
+    val hours = totalSec / 3600
+    val minutes = (totalSec % 3600) / 60
+    val seconds = totalSec % 60
+
+    val configuration = LocalConfiguration.current
+    val locale = remember(configuration) { configuration.locales[0] }
+    val digitStyle = MaterialTheme.typography.displaySmall.withTabularFigures()
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NumberDigitRow(
+                numberString = String.format(locale, "%02d", hours),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                countDown = true,
+            )
+            Text(
+                text = stringResource(R.string.time_separator),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            NumberDigitRow(
+                numberString = String.format(locale, "%02d", minutes),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                countDown = true,
+            )
+            Text(
+                text = stringResource(R.string.time_separator),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            NumberDigitRow(
+                numberString = String.format(locale, "%02d", seconds),
+                style = digitStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                countDown = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailPrayerRow(
+    prayerItem: PrayerItem,
+    date: LocalDate,
+    use24HourFormat: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
+            prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "DetailPrayerRowContainer",
+    )
+    val contentColor = if (prayerItem.isNext) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val iconContainerColor = when {
+        prayerItem.isNext -> MaterialTheme.colorScheme.primary
+        prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val iconTintColor = when {
+        prayerItem.isNext -> MaterialTheme.colorScheme.onPrimary
+        prayerItem.isCurrent -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    Card(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = iconContainerColor,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = getPrayerIcon(prayerItem.type),
+                        contentDescription = null,
+                        tint = iconTintColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(getPrayerDisplayNameResId(prayerItem.type, date)),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (prayerItem.isNext) {
+                    Text(
+                        text = stringResource(
+                            if (prayerItem.type.isActualPrayer) R.string.next_prayer else R.string.next_time,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else if (prayerItem.isCurrent) {
+                    Text(
+                        text = stringResource(R.string.current_prayer),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            AnimatedTimeRow(
+                localTime = prayerItem.localTime,
+                use24HourFormat = use24HourFormat,
+                style = MaterialTheme.typography.titleLarge,
+                color = contentColor,
+            )
+        }
+    }
+}
+
+@Preview(name = "Light Theme", showBackground = true)
+@Composable
+private fun SavedCityDetailPaneLightPreview() {
+    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+        Surface {
+            SavedCityDetailPane(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = false,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onSetAsPrimary = {},
+                onRemove = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SavedCityDetailPaneDarkPreview() {
+    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+        Surface {
+            SavedCityDetailPane(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = true,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onSetAsPrimary = {},
+                onRemove = {},
+            )
+        }
+    }
+}

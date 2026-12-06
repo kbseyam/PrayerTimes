@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.navigation
 
+import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -9,10 +10,15 @@ object MainDestination
 object PrayerTimesDestination
 
 @Serializable
+object SavedCitiesDestination
+
+@Serializable
 object SettingsDestination
 
 @Serializable
 object AlarmSettingsDestination
 
 @Serializable
-object CitySearchDestination
+data class CitySearchDestination(
+    val purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
+)

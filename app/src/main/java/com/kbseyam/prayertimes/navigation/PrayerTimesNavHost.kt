@@ -20,9 +20,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.components.CountryPresetDialog
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
+import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCitiesRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsRoute
 
@@ -55,8 +58,8 @@ fun PrayerTimesNavHost(
                         launchSingleTop = true
                     }
                 },
-                onNavigateToCitySearch = {
-                    navController.navigate(CitySearchDestination) {
+                onNavigateToCitySearch = { purpose ->
+                    navController.navigate(CitySearchDestination(purpose = purpose)) {
                         launchSingleTop = true
                     }
                 },
@@ -70,7 +73,8 @@ fun PrayerTimesNavHost(
                 },
             )
         }
-        composable<CitySearchDestination> {
+        composable<CitySearchDestination> { backStackEntry ->
+            val route = backStackEntry.toRoute<CitySearchDestination>()
             CitySearchRoute(
                 viewModel = hiltViewModel(),
                 onNavigateBack = {
@@ -79,6 +83,7 @@ fun PrayerTimesNavHost(
                 onCitySelected = {
                     navController.popBackStack()
                 },
+                purpose = route.purpose,
             )
         }
     }
@@ -89,7 +94,7 @@ fun MainScreen(
     selectedDestination: TopLevelDestination,
     onDestinationSelected: (TopLevelDestination) -> Unit,
     onNavigateToAlarmSettings: () -> Unit,
-    onNavigateToCitySearch: () -> Unit,
+    onNavigateToCitySearch: (CitySearchPurpose) -> Unit,
     modifier: Modifier = Modifier,
     mainViewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -136,11 +141,21 @@ fun MainScreen(
                     viewModel = hiltViewModel(),
                 )
             }
+            TopLevelDestination.SAVED_CITIES -> {
+                SavedCitiesRoute(
+                    viewModel = hiltViewModel(),
+                    onAddCityClick = {
+                        onNavigateToCitySearch(CitySearchPurpose.ADD_SAVED_CITY)
+                    },
+                )
+            }
             TopLevelDestination.SETTINGS -> {
                 SettingsRoute(
                     viewModel = hiltViewModel(),
                     onNavigateToAlarmSettings = onNavigateToAlarmSettings,
-                    onNavigateToCitySearch = onNavigateToCitySearch,
+                    onNavigateToCitySearch = {
+                        onNavigateToCitySearch(CitySearchPurpose.SELECT_PRIMARY_CITY)
+                    },
                 )
             }
         }
