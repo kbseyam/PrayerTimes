@@ -80,6 +80,7 @@ class DataStoreManager @Inject constructor(
         val DISABLED_PRAYER_NOTIFICATIONS = stringSetPreferencesKey("disabled_prayer_notifications")
         val DARK_THEME_CONFIG = stringPreferencesKey("dark_theme_config")
         val PENDING_PRESET_PROMPT_COUNTRY = stringPreferencesKey("pending_preset_prompt_country")
+        val SAVED_CITY_IDS = stringPreferencesKey("saved_city_ids")
     }
 
     private val safeDataFlow: Flow<Preferences> = dataStore.data
@@ -97,6 +98,10 @@ class DataStoreManager @Inject constructor(
 
     val savedManualCityFlow: Flow<SavedManualCity?> = safeDataFlow
         .map { preferences -> mapSavedManualCity(preferences) }
+        .distinctUntilChanged()
+
+    val savedCityIdsFlow: Flow<List<Int>> = safeDataFlow
+        .map { preferences -> parseSavedCityIds(preferences[PreferencesKeys.SAVED_CITY_IDS]) }
         .distinctUntilChanged()
 
     val userPreferencesFlow: Flow<UserPreferences> = safeDataFlow
@@ -584,6 +589,48 @@ class DataStoreManager @Inject constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.HIJRI_OFFSET_DAYS] = offsetDays
         }
+    }
+
+    suspend fun addSavedCity(cityId: Int) {
+        dataStore.edit { preferences ->
+            val current = parseSavedCityIds(preferences[PreferencesKeys.SAVED_CITY_IDS])
+            if (!current.contains(cityId)) {
+                preferences[PreferencesKeys.SAVED_CITY_IDS] = (current + cityId).joinToString(",")
+            }
+        }
+    }
+
+    suspend fun removeSavedCity(cityId: Int) {
+        dataStore.edit { preferences ->
+            val current = parseSavedCityIds(preferences[PreferencesKeys.SAVED_CITY_IDS])
+            val updated = current.filterNot { it == cityId }
+            if (updated.isEmpty()) {
+                preferences.remove(PreferencesKeys.SAVED_CITY_IDS)
+            } else {
+                preferences[PreferencesKeys.SAVED_CITY_IDS] = updated.joinToString(",")
+            }
+        }
+    }
+
+    suspend fun moveSavedCity(cityId: Int, moveUp: Boolean) {
+        dataStore.edit { preferences ->
+            val current = parseSavedCityIds(preferences[PreferencesKeys.SAVED_CITY_IDS]).toMutableList()
+            val index = current.indexOf(cityId)
+            if (index == -1) return@edit
+            val targetIndex = if (moveUp) index - 1 else index + 1
+            if (targetIndex in current.indices) {
+                val moved = current.removeAt(index)
+                current.add(targetIndex, moved)
+                preferences[PreferencesKeys.SAVED_CITY_IDS] = current.joinToString(",")
+            }
+        }
+    }
+
+    private fun parseSavedCityIds(raw: String?): List<Int> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split(',')
+            .mapNotNull { token -> token.trim().toIntOrNull() }
+            .distinct()
     }
 
     suspend fun clearAll() {

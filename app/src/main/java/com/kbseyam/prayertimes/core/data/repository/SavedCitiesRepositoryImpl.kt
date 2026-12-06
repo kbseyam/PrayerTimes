@@ -1,0 +1,74 @@
+package com.kbseyam.prayertimes.core.data.repository
+
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
+import com.kbseyam.prayertimes.core.database.dao.CityDao
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.datastore.DataStoreManager
+import com.kbseyam.prayertimes.core.di.IoDispatcher
+import com.kbseyam.prayertimes.core.model.UserPreferences
+import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class SavedCitiesRepositoryImpl @Inject constructor(
+    private val cityDao: CityDao,
+    private val dataStoreManager: DataStoreManager,
+    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
+    private val widgetUpdater: PrayerTimesWidgetUpdater,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) : SavedCitiesRepository {
+
+    override fun observeSavedCityIds(): Flow<List<Int>> {
+        return dataStoreManager.savedCityIdsFlow.flowOn(ioDispatcher)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeSavedCities(): Flow<List<CityEntity>> {
+        return dataStoreManager.savedCityIdsFlow
+            .flatMapLatest { orderedIds ->
+                if (orderedIds.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    val orderIndex = orderedIds.withIndex()
+                        .associateBy({ it.value }, { it.index })
+                    cityDao.getCitiesByIds(orderedIds)
+                        .map { cities ->
+                            cities.sortedBy { orderIndex[it.id] ?: Int.MAX_VALUE }
+                        }
+                }
+            }
+            .flowOn(ioDispatcher)
+    }
+
+    override fun observeUserPreferences(): Flow<UserPreferences> {
+        return dataStoreManager.userPreferencesFlow.flowOn(ioDispatcher)
+    }
+
+    override suspend fun addSavedCity(cityId: Int) = withContext(ioDispatcher) {
+        dataStoreManager.addSavedCity(cityId)
+    }
+
+    override suspend fun removeSavedCity(cityId: Int) = withContext(ioDispatcher) {
+        dataStoreManager.removeSavedCity(cityId)
+    }
+
+    override suspend fun moveSavedCity(cityId: Int, moveUp: Boolean) = withContext(ioDispatcher) {
+        dataStoreManager.moveSavedCity(cityId = cityId, moveUp = moveUp)
+    }
+
+    override suspend fun selectPrimaryManualCity(city: CityEntity) = withContext(ioDispatcher) {
+        dataStoreManager.selectManualCity(city)
+        runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+        runCatching { widgetUpdater.updateWidget() }
+        Unit
+    }
+}
