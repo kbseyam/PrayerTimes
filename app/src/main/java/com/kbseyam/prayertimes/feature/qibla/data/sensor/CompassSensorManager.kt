@@ -100,24 +100,20 @@ class CompassSensorManager @Inject constructor(
 
             SensorManager.getOrientation(matrixToUse, orientation)
             val magneticAzimuthDeg = Math.toDegrees(orientation[0].toDouble())
-            val trueAzimuthDeg = ((magneticAzimuthDeg + declinationProvider()) % 360.0 + 360.0) % 360.0
-            val radians = Math.toRadians(trueAzimuthDeg)
+            val trueAzimuthDeg = normalizeDegrees(magneticAzimuthDeg + declinationProvider())
+            val step = smoothAzimuthStep(
+                trueAzimuthDegrees = trueAzimuthDeg,
+                hasPrevious = hasSmoothedSample,
+                prevSin = smoothedSin,
+                prevCos = smoothedCos,
+            )
+            smoothedSin = step.sin
+            smoothedCos = step.cos
+            hasSmoothedSample = true
 
-            val sinVal = sin(radians)
-            val cosVal = cos(radians)
-            if (!hasSmoothedSample) {
-                smoothedSin = sinVal
-                smoothedCos = cosVal
-                hasSmoothedSample = true
-            } else {
-                smoothedSin += SMOOTHING_ALPHA * (sinVal - smoothedSin)
-                smoothedCos += SMOOTHING_ALPHA * (cosVal - smoothedCos)
-            }
-
-            val filteredAzimuth = ((Math.toDegrees(atan2(smoothedSin, smoothedCos)) % 360.0) + 360.0) % 360.0
             trySend(
                 CompassReading(
-                    trueAzimuthDegrees = filteredAzimuth.toFloat(),
+                    trueAzimuthDegrees = step.azimuthDegrees.toFloat(),
                     accuracy = currentAccuracy,
                 ),
             )
@@ -132,11 +128,12 @@ class CompassSensorManager @Inject constructor(
                     }
                     Sensor.TYPE_ACCELEROMETER -> {
                         for (i in 0..2) {
-                            gravity[i] = if (hasGravity) {
-                                gravity[i] + ACCEL_FILTER_ALPHA * (event.values[i] - gravity[i])
-                            } else {
-                                event.values[i]
-                            }
+                            gravity[i] = lowPassFilterAxis(
+                                previous = gravity[i],
+                                current = event.values[i],
+                                hasPrevious = hasGravity,
+                                alpha = ACCEL_FILTER_ALPHA,
+                            )
                         }
                         hasGravity = true
                         if (hasGeomagnetic && SensorManager.getRotationMatrix(rotationMatrix, null, gravity, geomagnetic)) {
@@ -145,11 +142,12 @@ class CompassSensorManager @Inject constructor(
                     }
                     Sensor.TYPE_MAGNETIC_FIELD -> {
                         for (i in 0..2) {
-                            geomagnetic[i] = if (hasGeomagnetic) {
-                                geomagnetic[i] + MAG_FILTER_ALPHA * (event.values[i] - geomagnetic[i])
-                            } else {
-                                event.values[i]
-                            }
+                            geomagnetic[i] = lowPassFilterAxis(
+                                previous = geomagnetic[i],
+                                current = event.values[i],
+                                hasPrevious = hasGeomagnetic,
+                                alpha = MAG_FILTER_ALPHA,
+                            )
                         }
                         hasGeomagnetic = true
                         if (hasGravity && SensorManager.getRotationMatrix(rotationMatrix, null, gravity, geomagnetic)) {
@@ -162,7 +160,7 @@ class CompassSensorManager @Inject constructor(
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
                 if (sensor.type == Sensor.TYPE_ROTATION_VECTOR || sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
                     currentAccuracy = mapSensorAccuracy(accuracy)
-                    val currentAzimuth = ((Math.toDegrees(atan2(smoothedSin, smoothedCos)) % 360.0) + 360.0) % 360.0
+                    val currentAzimuth = normalizeDegrees(Math.toDegrees(atan2(smoothedSin, smoothedCos)))
                     if (hasSmoothedSample) {
                         trySend(
                             CompassReading(
@@ -191,18 +189,61 @@ class CompassSensorManager @Inject constructor(
         }
     }
 
-    private fun mapSensorAccuracy(accuracy: Int): CompassAccuracy {
-        return when (accuracy) {
-            SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> CompassAccuracy.HIGH
-            SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> CompassAccuracy.MEDIUM
-            SensorManager.SENSOR_STATUS_ACCURACY_LOW -> CompassAccuracy.LOW
-            else -> CompassAccuracy.UNRELIABLE
-        }
-    }
+    internal data class SmoothedCompassVector(
+        val azimuthDegrees: Double,
+        val sin: Double,
+        val cos: Double,
+    )
 
-    private companion object {
+    internal companion object {
         const val SMOOTHING_ALPHA = 0.18
         const val ACCEL_FILTER_ALPHA = 0.25f
         const val MAG_FILTER_ALPHA = 0.25f
+
+        fun normalizeDegrees(degrees: Double): Double {
+            return ((degrees % 360.0) + 360.0) % 360.0
+        }
+
+        fun smoothAzimuthStep(
+            trueAzimuthDegrees: Double,
+            hasPrevious: Boolean,
+            prevSin: Double,
+            prevCos: Double,
+            alpha: Double = SMOOTHING_ALPHA,
+        ): SmoothedCompassVector {
+            val radians = Math.toRadians(normalizeDegrees(trueAzimuthDegrees))
+            val sinVal = sin(radians)
+            val cosVal = cos(radians)
+            val nextSin = if (!hasPrevious) sinVal else prevSin + alpha * (sinVal - prevSin)
+            val nextCos = if (!hasPrevious) cosVal else prevCos + alpha * (cosVal - prevCos)
+            val filteredAzimuth = normalizeDegrees(Math.toDegrees(atan2(nextSin, nextCos)))
+            return SmoothedCompassVector(
+                azimuthDegrees = filteredAzimuth,
+                sin = nextSin,
+                cos = nextCos,
+            )
+        }
+
+        fun lowPassFilterAxis(
+            previous: Float,
+            current: Float,
+            hasPrevious: Boolean,
+            alpha: Float,
+        ): Float {
+            return if (hasPrevious) {
+                previous + alpha * (current - previous)
+            } else {
+                current
+            }
+        }
+
+        fun mapSensorAccuracy(accuracy: Int): CompassAccuracy {
+            return when (accuracy) {
+                SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> CompassAccuracy.HIGH
+                SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> CompassAccuracy.MEDIUM
+                SensorManager.SENSOR_STATUS_ACCURACY_LOW -> CompassAccuracy.LOW
+                else -> CompassAccuracy.UNRELIABLE
+            }
+        }
     }
 }
