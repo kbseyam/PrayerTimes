@@ -60,5 +60,17 @@ class CityDatabaseTest {
         val nearestMakkah = cityDao.getNearestCity(21.4225, 39.8262)
         assertNotNull(nearestMakkah)
         assertEquals("SA", nearestMakkah?.country)
+
+        val nearestSingapore = cityDao.getNearestCity(1.3521, 103.8198)
+        assertNotNull(nearestSingapore)
+        assertEquals("SG", nearestSingapore?.country)
+
+        val nearestIstanbul = cityDao.getNearestCity(41.0082, 28.9784)
+        assertNotNull(nearestIstanbul)
+        assertEquals("TR", nearestIstanbul?.country)
+
+        val nearestHighLatitude = cityDao.getNearestCity(59.3293, 18.0686)
+        assertNotNull(nearestHighLatitude)
+        assertEquals("SE", nearestHighLatitude?.country)
     }
 }
