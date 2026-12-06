@@ -8,12 +8,21 @@ import androidx.annotation.Keep
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.color.ColorProviders
 import androidx.glance.material3.ColorProviders
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.model.CalculationConfig
+import com.kbseyam.prayertimes.core.model.CountryPreset
+import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.model.UserPreferences
+import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -43,11 +52,16 @@ enum class WidgetThemeMode(
 
 object WidgetThemeState {
     val THEME_MODE_KEY = stringPreferencesKey("widget_theme_mode")
+    val CITY_ID_KEY = intPreferencesKey("widget_city_id")
 
     fun readThemeMode(preferences: Preferences): WidgetThemeMode {
         val rawName = preferences[THEME_MODE_KEY] ?: return WidgetThemeMode.SYSTEM
         return runCatching { WidgetThemeMode.valueOf(rawName) }
             .getOrDefault(WidgetThemeMode.SYSTEM)
+    }
+
+    fun readSelectedCityId(preferences: Preferences): Int? {
+        return preferences[CITY_ID_KEY]?.takeIf { it > 0 }
     }
 
     fun resolveColorProviders(
@@ -94,4 +108,76 @@ internal fun resolveWidgetPrayerNameResId(type: PrayerType, date: LocalDate): In
     } else {
         type.nameResId
     }
+}
+
+internal fun resolveWidgetTimePattern(
+    isHorizontal: Boolean,
+    use24HourFormat: Boolean,
+): String {
+    return when {
+        use24HourFormat -> "HH:mm"
+        isHorizontal -> "h:mm"
+        else -> "hh:mm a"
+    }
+}
+
+internal fun resolveWidgetCity(
+    savedCities: List<CityEntity>,
+    selectedCityId: Int?,
+): CityEntity? {
+    if (selectedCityId == null || selectedCityId <= 0) return null
+    return savedCities.firstOrNull { it.id == selectedCityId }
+}
+
+internal fun calculateWidgetSchedule(
+    prayerCalculator: PrayerCalculator,
+    userPreferences: UserPreferences,
+    savedCities: List<CityEntity>,
+    selectedCityId: Int?,
+    referenceInstant: Instant = Instant.now(),
+): DailyPrayerSchedule? {
+    return runCatching {
+        val selectedCity = resolveWidgetCity(savedCities, selectedCityId)
+        if (selectedCity == null) {
+            val zoneId = resolveLocationZoneId(userPreferences.locationData.timeZoneId)
+            val date = referenceInstant.atZone(zoneId).toLocalDate()
+            prayerCalculator.calculateSchedule(
+                date = date,
+                userPreferences = userPreferences,
+                referenceInstant = referenceInstant,
+            )
+        } else {
+            val zoneId = resolveLocationZoneId(selectedCity.timezone)
+            val date = referenceInstant.atZone(zoneId).toLocalDate()
+            val englishCountryName = selectedCity.getLocalizedCountryName(Locale.ENGLISH)
+            val preset = CountryPreset.forCountry(
+                countryName = englishCountryName,
+                countryCode = selectedCity.country,
+            )
+            val cityConfig = CalculationConfig(
+                method = preset.method,
+                asrJuristic = preset.madhab,
+                highLatitudeRule = userPreferences.calculationConfig.highLatitudeRule,
+                hijriOffsetDays = userPreferences.calculationConfig.hijriOffsetDays,
+            )
+            val cityLocationData = LocationData(
+                latitude = selectedCity.latitude,
+                longitude = selectedCity.longitude,
+                cityName = selectedCity.nameEn,
+                countryName = englishCountryName,
+                timeZoneId = selectedCity.timezone,
+                isCustomLocation = true,
+                cityNameAr = selectedCity.nameAr,
+                countryCode = selectedCity.country,
+                elevation = selectedCity.elevation,
+            )
+            prayerCalculator.calculateSchedule(
+                date = date,
+                locationData = cityLocationData,
+                config = cityConfig,
+                disabledPrayerNotifications = userPreferences.disabledPrayerNotifications,
+                referenceInstant = referenceInstant,
+            )
+        }
+    }.getOrNull()
 }

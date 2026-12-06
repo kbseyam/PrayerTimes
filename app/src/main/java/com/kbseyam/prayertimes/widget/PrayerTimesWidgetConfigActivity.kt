@@ -29,6 +29,7 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -36,11 +37,12 @@ import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
+import java.time.Clock
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -50,7 +52,13 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
     lateinit var dataStoreManager: DataStoreManager
 
     @Inject
+    lateinit var savedCitiesRepository: SavedCitiesRepository
+
+    @Inject
     lateinit var prayerCalculator: PrayerCalculator
+
+    @Inject
+    lateinit var clock: Clock
 
     @Inject
     @IoDispatcher
@@ -99,6 +107,9 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
         setContent {
             val userPreferences by dataStoreManager.userPreferencesFlow
                 .collectAsStateWithLifecycle(initialValue = initialUserPreferences)
+            val savedCities by remember {
+                savedCitiesRepository.observeSavedCities()
+            }.collectAsStateWithLifecycle(initialValue = emptyList())
 
             val isDarkTheme = when (userPreferences.darkThemeConfig) {
                 DarkThemeConfig.LIGHT -> false
@@ -120,26 +131,48 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            val previewSchedule by produceState<DailyPrayerSchedule?>(
-                initialValue = null,
-                key1 = userPreferences,
-            ) {
-                value = withContext(ioDispatcher) {
-                    runCatching {
-                        val zoneId = resolveLocationZoneId(userPreferences.locationData.timeZoneId)
-                        prayerCalculator.calculateSchedule(
-                            date = LocalDate.now(zoneId),
-                            userPreferences = userPreferences,
-                        )
-                    }.getOrNull()
-                }
-            }
-
             var selectedMode by rememberSaveable { mutableStateOf(WidgetThemeMode.SYSTEM) }
-            var hasLoadedInitialMode by rememberSaveable { mutableStateOf(false) }
+            var selectedCityId by rememberSaveable { mutableStateOf<Int?>(null) }
+            var hasLoadedInitialConfig by rememberSaveable { mutableStateOf(false) }
             var widgetSizes by remember { mutableStateOf<List<DpSize>>(emptyList()) }
             var isSaving by remember { mutableStateOf(false) }
             val snackbarHostState = remember { SnackbarHostState() }
+
+            val activeLocale = remember(resources.configuration) {
+                getActiveWidgetLocale(this@PrayerTimesWidgetConfigActivity)
+            }
+            val primaryLocationName = remember(userPreferences, activeLocale) {
+                userPreferences.userLocation.getLocalizedCityName(
+                    context = this@PrayerTimesWidgetConfigActivity,
+                    locale = activeLocale,
+                )
+            }
+            val cityOptions = remember(savedCities, activeLocale) {
+                savedCities.map { entity ->
+                    WidgetCityOption(
+                        id = entity.id,
+                        name = entity.getLocalizedName(activeLocale),
+                        countryName = entity.getLocalizedCountryName(activeLocale),
+                    )
+                }.toImmutableList()
+            }
+
+            val previewSchedule by produceState<DailyPrayerSchedule?>(
+                initialValue = null,
+                key1 = userPreferences,
+                key2 = savedCities,
+                key3 = selectedCityId,
+            ) {
+                value = withContext(ioDispatcher) {
+                    calculateWidgetSchedule(
+                        prayerCalculator = prayerCalculator,
+                        userPreferences = userPreferences,
+                        savedCities = savedCities,
+                        selectedCityId = selectedCityId,
+                        referenceInstant = clock.instant(),
+                    )
+                }
+            }
 
             LaunchedEffect(appWidgetId) {
                 withContext(ioDispatcher) {
@@ -152,12 +185,17 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                             glanceId = glanceId,
                         )
                         val sizes = manager.getAppWidgetSizes(glanceId)
-                        WidgetThemeState.readThemeMode(prefs) to sizes
+                        Triple(
+                            WidgetThemeState.readThemeMode(prefs),
+                            WidgetThemeState.readSelectedCityId(prefs),
+                            sizes,
+                        )
                     }
-                }.onSuccess { (existingMode, sizes) ->
-                    if (!hasLoadedInitialMode) {
+                }.onSuccess { (existingMode, existingCityId, sizes) ->
+                    if (!hasLoadedInitialConfig) {
                         selectedMode = existingMode
-                        hasLoadedInitialMode = true
+                        selectedCityId = existingCityId
+                        hasLoadedInitialConfig = true
                     }
                     widgetSizes = sizes
                 }
@@ -173,20 +211,28 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
             PrayerTimesTheme(darkTheme = isDarkTheme) {
                 WidgetConfigScreen(
                     selectedMode = selectedMode,
-                    widgetSizes = widgetSizes,
-                    schedule = previewSchedule,
-                    isSaving = isSaving,
-                    snackbarHostState = snackbarHostState,
                     onSelectMode = { mode ->
                         if (!isSaving) {
                             selectedMode = mode
-                            hasLoadedInitialMode = true
+                            hasLoadedInitialConfig = true
+                        }
+                    },
+                    primaryLocationName = primaryLocationName,
+                    savedCities = cityOptions,
+                    selectedCityId = selectedCityId,
+                    onSelectCity = { cityId ->
+                        if (!isSaving) {
+                            selectedCityId = cityId
+                            hasLoadedInitialConfig = true
                         }
                     },
                     onSave = {
                         if (isSaving) return@WidgetConfigScreen
                         isSaving = true
                         val modeToSave = selectedMode
+                        val cityIdToSave = selectedCityId?.takeIf { id ->
+                            savedCities.any { it.id == id }
+                        }
                         lifecycleScope.launch {
                             val saved = withContext(ioDispatcher + NonCancellable) {
                                 runCatching {
@@ -197,10 +243,18 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                                         glanceId = glanceId,
                                     ) { prefs ->
                                         prefs[WidgetThemeState.THEME_MODE_KEY] = modeToSave.name
+                                        if (cityIdToSave != null) {
+                                            prefs[WidgetThemeState.CITY_ID_KEY] = cityIdToSave
+                                        } else {
+                                            prefs.remove(WidgetThemeState.CITY_ID_KEY)
+                                        }
                                     }
                                     PrayerTimesWidget().update(
                                         context = this@PrayerTimesWidgetConfigActivity,
                                         id = glanceId,
+                                    )
+                                    WidgetUpdateWorker.scheduleNextTransitionUpdate(
+                                        this@PrayerTimesWidgetConfigActivity,
                                     )
                                 }.isSuccess
                             }
@@ -224,6 +278,10 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                         setResult(RESULT_CANCELED, resultIntent)
                         closeAndRemoveFromStack()
                     },
+                    widgetSizes = widgetSizes,
+                    schedule = previewSchedule,
+                    isSaving = isSaving,
+                    snackbarHostState = snackbarHostState,
                 )
             }
         }

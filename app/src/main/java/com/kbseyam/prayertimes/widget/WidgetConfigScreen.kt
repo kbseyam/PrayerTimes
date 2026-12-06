@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.widget
 
 import android.content.res.Configuration
+import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -41,6 +42,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.LocationCity
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +53,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -63,6 +68,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,9 +103,18 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
+
+@Immutable
+data class WidgetCityOption(
+    val id: Int,
+    val name: String,
+    val countryName: String,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +124,10 @@ fun WidgetConfigScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    primaryLocationName: String = "",
+    savedCities: ImmutableList<WidgetCityOption> = persistentListOf(),
+    selectedCityId: Int? = null,
+    onSelectCity: (Int?) -> Unit = {},
     widgetSizes: List<DpSize> = emptyList(),
     schedule: DailyPrayerSchedule? = null,
     isSaving: Boolean = false,
@@ -251,13 +270,26 @@ fun WidgetConfigScreen(
                             .verticalScroll(rememberScrollState()),
                     )
 
-                    WidgetThemeSelectorCard(
-                        selectedMode = selectedMode,
-                        onSelectMode = onSelectMode,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .verticalScroll(rememberScrollState()),
-                    )
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        WidgetThemeSelectorCard(
+                            selectedMode = selectedMode,
+                            onSelectMode = onSelectMode,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        WidgetCitySelectorCard(
+                            primaryLocationName = primaryLocationName,
+                            savedCities = savedCities,
+                            selectedCityId = selectedCityId,
+                            onSelectCity = onSelectCity,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             } else {
                 LazyColumn(
@@ -286,6 +318,16 @@ fun WidgetConfigScreen(
                         WidgetThemeSelectorCard(
                             selectedMode = selectedMode,
                             onSelectMode = onSelectMode,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    item(key = "widget_city_selector") {
+                        WidgetCitySelectorCard(
+                            primaryLocationName = primaryLocationName,
+                            savedCities = savedCities,
+                            selectedCityId = selectedCityId,
+                            onSelectCity = onSelectCity,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -373,6 +415,7 @@ private fun WidgetLivePreviewSection(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val activeLocale = remember(configuration) { getActiveWidgetLocale(context) }
+    val use24HourFormat = remember(context, configuration) { DateFormat.is24HourFormat(context) }
     val colorProviders = remember(selectedMode, configuration) {
         WidgetThemeState.resolveColorProviders(
             context = context,
@@ -427,13 +470,17 @@ private fun WidgetLivePreviewSection(
     val isTooSmall = isOneCellWide || (isOneCellHeight && !isAtLeastThreeCellsWide)
     val isHorizontal = isOneCellHeight && isAtLeastThreeCellsWide
 
-    val horizontalTimeFormatter = remember(activeLocale) {
-        DateTimeFormatter.ofPattern("h:mm", activeLocale)
-            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    val horizontalTimeFormatter = remember(activeLocale, use24HourFormat) {
+        DateTimeFormatter.ofPattern(
+            resolveWidgetTimePattern(isHorizontal = true, use24HourFormat = use24HourFormat),
+            activeLocale,
+        ).withDecimalStyle(DecimalStyle.of(activeLocale))
     }
-    val verticalTimeFormatter = remember(activeLocale) {
-        DateTimeFormatter.ofPattern("hh:mm a", activeLocale)
-            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    val verticalTimeFormatter = remember(activeLocale, use24HourFormat) {
+        DateTimeFormatter.ofPattern(
+            resolveWidgetTimePattern(isHorizontal = false, use24HourFormat = use24HourFormat),
+            activeLocale,
+        ).withDecimalStyle(DecimalStyle.of(activeLocale))
     }
 
     Card(
@@ -1044,12 +1091,211 @@ private fun MiniSwatchBody(
     }
 }
 
+@Composable
+private fun WidgetCitySelectorCard(
+    primaryLocationName: String,
+    savedCities: ImmutableList<WidgetCityOption>,
+    selectedCityId: Int?,
+    onSelectCity: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val resolvedPrimaryLabel = primaryLocationName.ifBlank {
+        stringResource(R.string.default_city_makkah)
+    }
+
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    text = stringResource(R.string.widget_config_city_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.widget_config_city_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val isPrimarySelected = (selectedCityId == null) ||
+                    savedCities.none { it.id == selectedCityId }
+                WidgetCityOptionRow(
+                    title = stringResource(R.string.widget_config_city_primary),
+                    subtitle = stringResource(R.string.widget_config_city_primary_desc, resolvedPrimaryLabel),
+                    icon = Icons.Default.MyLocation,
+                    isSelected = isPrimarySelected,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectCity(null)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                savedCities.forEach { city ->
+                    WidgetCityOptionRow(
+                        title = city.name,
+                        subtitle = city.countryName,
+                        icon = Icons.Default.LocationCity,
+                        isSelected = selectedCityId == city.id,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectCity(city.id)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (savedCities.isEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.widget_config_city_empty_saved),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetCityOptionRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "WidgetCityOptionContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "WidgetCityOptionContent",
+    )
+    val subtitleColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "WidgetCityOptionSubtitle",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "WidgetCityOptionBorder",
+    )
+
+    Surface(
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .selectable(
+                selected = isSelected,
+                onClick = onClick,
+                role = Role.RadioButton,
+            ),
+        shape = MaterialTheme.shapes.medium,
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(width = if (isSelected) 2.dp else 1.dp, color = borderColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subtitleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            RadioButton(
+                selected = isSelected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
+    }
+}
+
+private val sampleSavedCities = persistentListOf(
+    WidgetCityOption(id = 1, name = "Madinah", countryName = "Saudi Arabia"),
+    WidgetCityOption(id = 2, name = "London", countryName = "United Kingdom"),
+)
+
 @Preview(name = "Portrait Vertical - Light", showBackground = true, widthDp = 360)
 @Composable
 private fun WidgetConfigScreenPreviewLight() {
     PrayerTimesTheme(darkTheme = false) {
         WidgetConfigScreen(
             selectedMode = WidgetThemeMode.SYSTEM,
+            primaryLocationName = "Makkah",
+            savedCities = sampleSavedCities,
+            selectedCityId = 1,
             widgetSizes = listOf(DpSize(220.dp, 220.dp), DpSize(300.dp, 96.dp)),
             onSelectMode = {},
             onSave = {},
@@ -1069,6 +1315,9 @@ private fun WidgetConfigScreenPreviewDark() {
     PrayerTimesTheme(darkTheme = true) {
         WidgetConfigScreen(
             selectedMode = WidgetThemeMode.DARK,
+            primaryLocationName = "Makkah",
+            savedCities = sampleSavedCities,
+            selectedCityId = null,
             widgetSizes = listOf(DpSize(220.dp, 220.dp), DpSize(320.dp, 92.dp)),
             onSelectMode = {},
             onSave = {},
@@ -1089,6 +1338,11 @@ private fun WidgetConfigScreenPreviewArabicLargeFont() {
     PrayerTimesTheme(darkTheme = false) {
         WidgetConfigScreen(
             selectedMode = WidgetThemeMode.LIGHT,
+            primaryLocationName = "مكة المكرمة",
+            savedCities = persistentListOf(
+                WidgetCityOption(id = 1, name = "المدينة المنورة", countryName = "المملكة العربية السعودية"),
+            ),
+            selectedCityId = null,
             widgetSizes = listOf(DpSize(220.dp, 220.dp), DpSize(300.dp, 96.dp)),
             onSelectMode = {},
             onSave = {},

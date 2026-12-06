@@ -59,6 +59,8 @@ class SavedCitiesRepositoryImpl @Inject constructor(
 
     override suspend fun removeSavedCity(cityId: Int) = withContext(ioDispatcher) {
         dataStoreManager.removeSavedCity(cityId)
+        runCatching { widgetUpdater.updateWidget() }
+        Unit
     }
 
     override suspend fun moveSavedCity(cityId: Int, moveUp: Boolean) = withContext(ioDispatcher) {

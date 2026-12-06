@@ -42,6 +42,7 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
             runCatching { prayerAlarmSynchronizer.syncAlarms() }
             delay(3.seconds)
             WidgetUpdateWorker.enqueuePeriodicUpdate(this@PrayerTimesApplication)
+            WidgetUpdateWorker.scheduleNextTransitionUpdate(this@PrayerTimesApplication)
         }
     }
 

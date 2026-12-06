@@ -28,6 +28,7 @@ suspend fun updatePrayerTimesWidgets(context: Context) {
             if (glanceIds.isNotEmpty()) {
                 PrayerTimesWidget().updateAll(context)
             }
+            WidgetUpdateWorker.scheduleNextTransitionUpdate(context)
         } catch (_: Exception) {}
     }
 }
