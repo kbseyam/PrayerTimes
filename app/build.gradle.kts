@@ -92,6 +92,7 @@ dependencies {
 
     // Testing
     testImplementation(libs.bundles.testing.unit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.bundles.testing.android)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
