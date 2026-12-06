@@ -105,68 +105,69 @@ class DataStoreManager @Inject constructor(
         .distinctUntilChanged()
 
     val userPreferencesFlow: Flow<UserPreferences> = safeDataFlow
-        .map { preferences ->
-            val userLocation = mapUserLocation(preferences)
-            val savedManualCity = mapSavedManualCity(preferences)
-            val legacyCountryName = preferences[PreferencesKeys.COUNTRY_NAME] ?: ""
-            val activeLocale = context.resources.configuration.locales[0]
-            val derivedLocation = userLocation.toLocationData(activeLocale).let { loc ->
-                if (loc.countryName.isBlank() && legacyCountryName.isNotBlank()) {
-                    loc.copy(countryName = legacyCountryName)
-                } else {
-                    loc
-                }
+        .map(::mapUserPreferences)
+        .distinctUntilChanged()
+
+    private fun mapUserPreferences(preferences: Preferences): UserPreferences {
+        val userLocation = mapUserLocation(preferences)
+        val savedManualCity = mapSavedManualCity(preferences)
+        val legacyCountryName = preferences[PreferencesKeys.COUNTRY_NAME] ?: ""
+        val activeLocale = context.resources.configuration.locales[0]
+        val derivedLocation = userLocation.toLocationData(activeLocale).let { loc ->
+            if (loc.countryName.isBlank() && legacyCountryName.isNotBlank()) {
+                loc.copy(countryName = legacyCountryName)
+            } else {
+                loc
             }
-
-            val method = preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->
-                runCatching { CalculationMethod.valueOf(name) }.getOrNull()
-            } ?: CalculationMethod.UMM_AL_QURA
-
-            val asrJuristic = preferences[PreferencesKeys.ASR_JURISTIC]?.let { name ->
-                runCatching { AsrJuristic.valueOf(name) }.getOrNull()
-            } ?: AsrJuristic.SHAFI
-
-            val highLatitudeRule = preferences[PreferencesKeys.HIGH_LATITUDE_RULE]?.let { name ->
-                runCatching { HighLatitudeRule.valueOf(name) }.getOrNull()
-            } ?: HighLatitudeRule.MIDDLE_OF_NIGHT
-
-            val config = CalculationConfig(
-                method = method,
-                asrJuristic = asrJuristic,
-                highLatitudeRule = highLatitudeRule,
-                hijriOffsetDays = preferences[PreferencesKeys.HIJRI_OFFSET_DAYS] ?: 0,
-                fajrAdjustmentMinutes = preferences[PreferencesKeys.FAJR_ADJUSTMENT] ?: 0,
-                sunriseAdjustmentMinutes = preferences[PreferencesKeys.SUNRISE_ADJUSTMENT] ?: 0,
-                dhuhrAdjustmentMinutes = preferences[PreferencesKeys.DHUHR_ADJUSTMENT] ?: 0,
-                asrAdjustmentMinutes = preferences[PreferencesKeys.ASR_ADJUSTMENT] ?: 0,
-                maghribAdjustmentMinutes = preferences[PreferencesKeys.MAGHRIB_ADJUSTMENT] ?: 0,
-                ishaAdjustmentMinutes = preferences[PreferencesKeys.ISHA_ADJUSTMENT] ?: 0,
-            )
-
-            val disabledPrayers = (preferences[PreferencesKeys.DISABLED_PRAYER_NOTIFICATIONS] ?: emptySet())
-                .mapNotNull { name -> runCatching { PrayerType.valueOf(name) }.getOrNull() }
-                .toSet()
-
-            val darkThemeConfig = preferences[PreferencesKeys.DARK_THEME_CONFIG]?.let { name ->
-                runCatching { DarkThemeConfig.valueOf(name) }.getOrNull()
-            } ?: DarkThemeConfig.SYSTEM
-
-            val pendingPresetPromptCountryCode = preferences[PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY]
-                ?.takeIf { it.isNotBlank() }
-
-            val userPrefs = UserPreferences(
-                userLocation = userLocation,
-                savedManualCity = savedManualCity,
-                locationData = derivedLocation,
-                calculationConfig = config,
-                isNotificationEnabled = preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] ?: true,
-                disabledPrayerNotifications = disabledPrayers,
-                darkThemeConfig = darkThemeConfig,
-                pendingPresetPromptCountryCode = pendingPresetPromptCountryCode,
-            )
-            cacheUserPreferences(userPrefs)
-            userPrefs
         }
+
+        val method = preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->
+            runCatching { CalculationMethod.valueOf(name) }.getOrNull()
+        } ?: CalculationMethod.UMM_AL_QURA
+
+        val asrJuristic = preferences[PreferencesKeys.ASR_JURISTIC]?.let { name ->
+            runCatching { AsrJuristic.valueOf(name) }.getOrNull()
+        } ?: AsrJuristic.SHAFI
+
+        val highLatitudeRule = preferences[PreferencesKeys.HIGH_LATITUDE_RULE]?.let { name ->
+            runCatching { HighLatitudeRule.valueOf(name) }.getOrNull()
+        } ?: HighLatitudeRule.MIDDLE_OF_NIGHT
+
+        val config = CalculationConfig(
+            method = method,
+            asrJuristic = asrJuristic,
+            highLatitudeRule = highLatitudeRule,
+            hijriOffsetDays = preferences[PreferencesKeys.HIJRI_OFFSET_DAYS] ?: 0,
+            fajrAdjustmentMinutes = preferences[PreferencesKeys.FAJR_ADJUSTMENT] ?: 0,
+            sunriseAdjustmentMinutes = preferences[PreferencesKeys.SUNRISE_ADJUSTMENT] ?: 0,
+            dhuhrAdjustmentMinutes = preferences[PreferencesKeys.DHUHR_ADJUSTMENT] ?: 0,
+            asrAdjustmentMinutes = preferences[PreferencesKeys.ASR_ADJUSTMENT] ?: 0,
+            maghribAdjustmentMinutes = preferences[PreferencesKeys.MAGHRIB_ADJUSTMENT] ?: 0,
+            ishaAdjustmentMinutes = preferences[PreferencesKeys.ISHA_ADJUSTMENT] ?: 0,
+        )
+
+        val disabledPrayers = (preferences[PreferencesKeys.DISABLED_PRAYER_NOTIFICATIONS] ?: emptySet())
+            .mapNotNull { name -> runCatching { PrayerType.valueOf(name) }.getOrNull() }
+            .toSet()
+
+        val darkThemeConfig = preferences[PreferencesKeys.DARK_THEME_CONFIG]?.let { name ->
+            runCatching { DarkThemeConfig.valueOf(name) }.getOrNull()
+        } ?: DarkThemeConfig.SYSTEM
+
+        val pendingPresetPromptCountryCode = preferences[PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY]
+            ?.takeIf { it.isNotBlank() }
+
+        return UserPreferences(
+            userLocation = userLocation,
+            savedManualCity = savedManualCity,
+            locationData = derivedLocation,
+            calculationConfig = config,
+            isNotificationEnabled = preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] ?: true,
+            disabledPrayerNotifications = disabledPrayers,
+            darkThemeConfig = darkThemeConfig,
+            pendingPresetPromptCountryCode = pendingPresetPromptCountryCode,
+        )
+    }
 
     private fun mapUserLocation(preferences: Preferences): UserLocation {
         val hasNewOrOldCity = (preferences[PreferencesKeys.CITY_NAME_EN] != null) ||
@@ -217,11 +218,17 @@ class DataStoreManager @Inject constructor(
 
     private fun cacheUserPreferences(preferences: UserPreferences) {
         cachePrefs.edit().apply {
-            putFloat("latitude", preferences.userLocation.latitude.toFloat())
-            putFloat("longitude", preferences.userLocation.longitude.toFloat())
+            putLong(CACHE_KEY_LATITUDE_BITS, java.lang.Double.doubleToRawLongBits(preferences.userLocation.latitude))
+            putLong(CACHE_KEY_LONGITUDE_BITS, java.lang.Double.doubleToRawLongBits(preferences.userLocation.longitude))
+            remove(CACHE_KEY_LEGACY_LATITUDE)
+            remove(CACHE_KEY_LEGACY_LONGITUDE)
             putString("city_name", preferences.locationData.cityName)
             putString("country_name", preferences.locationData.countryName)
-            putString("city_name_ar", preferences.userLocation.cityNameAr)
+            if (!preferences.userLocation.cityNameAr.isNullOrBlank()) {
+                putString("city_name_ar", preferences.userLocation.cityNameAr)
+            } else {
+                remove("city_name_ar")
+            }
             putString("city_name_en", preferences.userLocation.cityNameEn)
             putString("country_code", preferences.userLocation.countryCode)
             putInt("elevation", preferences.userLocation.elevation)
@@ -229,15 +236,33 @@ class DataStoreManager @Inject constructor(
             putBoolean("is_custom_location", !preferences.userLocation.isAutoGps)
             putBoolean("is_auto_gps", preferences.userLocation.isAutoGps)
 
-            preferences.savedManualCity?.let { manual ->
+            val manual = preferences.savedManualCity
+            if (manual != null) {
                 putInt("manual_city_id", manual.cityId)
-                putString("manual_city_name_ar", manual.cityNameAr)
+                if (!manual.cityNameAr.isNullOrBlank()) {
+                    putString("manual_city_name_ar", manual.cityNameAr)
+                } else {
+                    remove("manual_city_name_ar")
+                }
                 putString("manual_city_name_en", manual.cityNameEn)
                 putString("manual_city_country_code", manual.countryCode)
-                putFloat("manual_city_latitude", manual.latitude.toFloat())
-                putFloat("manual_city_longitude", manual.longitude.toFloat())
+                putLong(CACHE_KEY_MANUAL_LATITUDE_BITS, java.lang.Double.doubleToRawLongBits(manual.latitude))
+                putLong(CACHE_KEY_MANUAL_LONGITUDE_BITS, java.lang.Double.doubleToRawLongBits(manual.longitude))
+                remove(CACHE_KEY_LEGACY_MANUAL_LATITUDE)
+                remove(CACHE_KEY_LEGACY_MANUAL_LONGITUDE)
                 putInt("manual_city_elevation", manual.elevation)
                 putString("manual_city_timezone_id", manual.timeZoneId)
+            } else {
+                remove("manual_city_id")
+                remove("manual_city_name_ar")
+                remove("manual_city_name_en")
+                remove("manual_city_country_code")
+                remove(CACHE_KEY_MANUAL_LATITUDE_BITS)
+                remove(CACHE_KEY_MANUAL_LONGITUDE_BITS)
+                remove(CACHE_KEY_LEGACY_MANUAL_LATITUDE)
+                remove(CACHE_KEY_LEGACY_MANUAL_LONGITUDE)
+                remove("manual_city_elevation")
+                remove("manual_city_timezone_id")
             }
 
             putString("calculation_method", preferences.calculationConfig.method.name)
@@ -255,12 +280,32 @@ class DataStoreManager @Inject constructor(
             putBoolean("is_notification_enabled", preferences.isNotificationEnabled)
             putStringSet("disabled_prayer_notifications", preferences.disabledPrayerNotifications.map { it.name }.toSet())
             putString("dark_theme_config", preferences.darkThemeConfig.name)
+            if (!preferences.pendingPresetPromptCountryCode.isNullOrBlank()) {
+                putString("pending_preset_prompt_country", preferences.pendingPresetPromptCountryCode)
+            } else {
+                remove("pending_preset_prompt_country")
+            }
             apply()
         }
     }
 
+    private fun readCachedDouble(bitsKey: String, legacyFloatKey: String, default: Double): Double {
+        return when {
+            cachePrefs.contains(bitsKey) -> {
+                java.lang.Double.longBitsToDouble(
+                    cachePrefs.getLong(bitsKey, java.lang.Double.doubleToRawLongBits(default)),
+                )
+            }
+            cachePrefs.contains(legacyFloatKey) -> {
+                runCatching { cachePrefs.getFloat(legacyFloatKey, default.toFloat()).toDouble() }
+                    .getOrDefault(default)
+            }
+            else -> default
+        }
+    }
+
     fun getInitialUserPreferences(): UserPreferences {
-        if (!cachePrefs.contains("latitude")) {
+        if (!cachePrefs.contains(CACHE_KEY_LATITUDE_BITS) && !cachePrefs.contains(CACHE_KEY_LEGACY_LATITUDE)) {
             return UserPreferences()
         }
 
@@ -276,8 +321,16 @@ class DataStoreManager @Inject constructor(
                 ?: cachePrefs.getString("city_name", null)
                 ?: UserLocation.MAKKAH_DEFAULT.cityNameEn,
             countryCode = cachePrefs.getString("country_code", "") ?: "",
-            latitude = cachePrefs.getFloat("latitude", UserLocation.MAKKAH_DEFAULT.latitude.toFloat()).toDouble(),
-            longitude = cachePrefs.getFloat("longitude", UserLocation.MAKKAH_DEFAULT.longitude.toFloat()).toDouble(),
+            latitude = readCachedDouble(
+                bitsKey = CACHE_KEY_LATITUDE_BITS,
+                legacyFloatKey = CACHE_KEY_LEGACY_LATITUDE,
+                default = UserLocation.MAKKAH_DEFAULT.latitude,
+            ),
+            longitude = readCachedDouble(
+                bitsKey = CACHE_KEY_LONGITUDE_BITS,
+                legacyFloatKey = CACHE_KEY_LEGACY_LONGITUDE,
+                default = UserLocation.MAKKAH_DEFAULT.longitude,
+            ),
             elevation = cachePrefs.getInt("elevation", 0),
             timeZoneId = cachePrefs.getString("timezone_id", UserLocation.MAKKAH_DEFAULT.timeZoneId)
                 ?: UserLocation.MAKKAH_DEFAULT.timeZoneId,
@@ -294,8 +347,16 @@ class DataStoreManager @Inject constructor(
                     cityNameAr = cachePrefs.getString("manual_city_name_ar", null),
                     cityNameEn = nameEn,
                     countryCode = countryCode,
-                    latitude = cachePrefs.getFloat("manual_city_latitude", 0f).toDouble(),
-                    longitude = cachePrefs.getFloat("manual_city_longitude", 0f).toDouble(),
+                    latitude = readCachedDouble(
+                        bitsKey = CACHE_KEY_MANUAL_LATITUDE_BITS,
+                        legacyFloatKey = CACHE_KEY_LEGACY_MANUAL_LATITUDE,
+                        default = 0.0,
+                    ),
+                    longitude = readCachedDouble(
+                        bitsKey = CACHE_KEY_MANUAL_LONGITUDE_BITS,
+                        legacyFloatKey = CACHE_KEY_LEGACY_MANUAL_LONGITUDE,
+                        default = 0.0,
+                    ),
                     elevation = cachePrefs.getInt("manual_city_elevation", 0),
                     timeZoneId = tz,
                 )
@@ -349,6 +410,9 @@ class DataStoreManager @Inject constructor(
             runCatching { DarkThemeConfig.valueOf(name) }.getOrNull()
         } ?: DarkThemeConfig.SYSTEM
 
+        val pendingPresetPromptCountryCode = cachePrefs.getString("pending_preset_prompt_country", null)
+            ?.takeIf { it.isNotBlank() }
+
         return UserPreferences(
             userLocation = userLocation,
             savedManualCity = savedManualCity,
@@ -357,14 +421,20 @@ class DataStoreManager @Inject constructor(
             isNotificationEnabled = cachePrefs.getBoolean("is_notification_enabled", true),
             disabledPrayerNotifications = disabledPrayers,
             darkThemeConfig = darkThemeConfig,
+            pendingPresetPromptCountryCode = pendingPresetPromptCountryCode,
         )
+    }
+
+    private suspend fun editUserPreferences(transform: (MutablePreferences) -> Unit) {
+        val updated = dataStore.edit(transform)
+        cacheUserPreferences(mapUserPreferences(updated))
     }
 
     suspend fun updateUserLocation(
         userLocation: UserLocation,
         triggerPresetPrompt: Boolean = true,
     ) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             writeUserLocation(preferences, userLocation, triggerPresetPrompt = triggerPresetPrompt)
         }
     }
@@ -380,7 +450,7 @@ class DataStoreManager @Inject constructor(
             timeZoneId = city.timezone,
             isAutoGps = false,
         )
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.MANUAL_CITY_ID] = city.id
             if (city.nameAr != null) {
                 preferences[PreferencesKeys.MANUAL_CITY_NAME_AR] = city.nameAr
@@ -400,7 +470,7 @@ class DataStoreManager @Inject constructor(
 
     suspend fun switchToSavedManualCity(): Boolean {
         var switched = false
-        dataStore.edit { preferences ->
+        val updated = dataStore.edit { preferences ->
             val savedManual = mapSavedManualCity(preferences) ?: return@edit
             writeUserLocation(
                 preferences = preferences,
@@ -408,6 +478,9 @@ class DataStoreManager @Inject constructor(
                 triggerPresetPrompt = true,
             )
             switched = true
+        }
+        if (switched) {
+            cacheUserPreferences(mapUserPreferences(updated))
         }
         return switched
     }
@@ -426,7 +499,7 @@ class DataStoreManager @Inject constructor(
             timeZoneId = locationData.timeZoneId,
             isAutoGps = !locationData.isCustomLocation,
         )
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             writeUserLocation(preferences, userLocation, triggerPresetPrompt = triggerPresetPrompt)
             if (locationData.countryName.isNotBlank()) {
                 preferences[PreferencesKeys.COUNTRY_NAME] = locationData.countryName
@@ -484,27 +557,27 @@ class DataStoreManager @Inject constructor(
     }
 
     suspend fun updateCalculationMethod(method: CalculationMethod) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.CALCULATION_METHOD] = method.name
             clearPromptIfPresetMatches(preferences, methodOverride = method)
         }
     }
 
     suspend fun updateAsrJuristic(asrJuristic: AsrJuristic) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.ASR_JURISTIC] = asrJuristic.name
             clearPromptIfPresetMatches(preferences, madhabOverride = asrJuristic)
         }
     }
 
     suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.HIGH_LATITUDE_RULE] = rule.name
         }
     }
 
     suspend fun updatePreset(method: CalculationMethod, asrJuristic: AsrJuristic) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.CALCULATION_METHOD] = method.name
             preferences[PreferencesKeys.ASR_JURISTIC] = asrJuristic.name
             preferences.remove(PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY)
@@ -512,7 +585,7 @@ class DataStoreManager @Inject constructor(
     }
 
     suspend fun dismissPendingPresetPrompt() {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences.remove(PreferencesKeys.PENDING_PRESET_PROMPT_COUNTRY)
         }
     }
@@ -542,7 +615,7 @@ class DataStoreManager @Inject constructor(
     }
 
     suspend fun updateCalculationConfig(config: CalculationConfig) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.CALCULATION_METHOD] = config.method.name
             preferences[PreferencesKeys.ASR_JURISTIC] = config.asrJuristic.name
             preferences[PreferencesKeys.HIGH_LATITUDE_RULE] = config.highLatitudeRule.name
@@ -562,13 +635,13 @@ class DataStoreManager @Inject constructor(
     }
 
     suspend fun updateNotificationEnabled(enabled: Boolean) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] = enabled
         }
     }
 
     suspend fun updatePrayerNotification(prayerType: PrayerType, enabled: Boolean) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             val current = preferences[PreferencesKeys.DISABLED_PRAYER_NOTIFICATIONS] ?: emptySet()
             val updated = if (enabled) {
                 current - prayerType.name
@@ -580,13 +653,13 @@ class DataStoreManager @Inject constructor(
     }
 
     suspend fun updateDarkTheme(config: DarkThemeConfig) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.DARK_THEME_CONFIG] = config.name
         }
     }
 
     suspend fun updateHijriOffset(offsetDays: Int) {
-        dataStore.edit { preferences ->
+        editUserPreferences { preferences ->
             preferences[PreferencesKeys.HIJRI_OFFSET_DAYS] = offsetDays
         }
     }
@@ -637,5 +710,17 @@ class DataStoreManager @Inject constructor(
         dataStore.edit { preferences ->
             preferences.clear()
         }
+        cachePrefs.edit().clear().apply()
+    }
+
+    private companion object {
+        const val CACHE_KEY_LATITUDE_BITS = "latitude_bits"
+        const val CACHE_KEY_LONGITUDE_BITS = "longitude_bits"
+        const val CACHE_KEY_LEGACY_LATITUDE = "latitude"
+        const val CACHE_KEY_LEGACY_LONGITUDE = "longitude"
+        const val CACHE_KEY_MANUAL_LATITUDE_BITS = "manual_city_latitude_bits"
+        const val CACHE_KEY_MANUAL_LONGITUDE_BITS = "manual_city_longitude_bits"
+        const val CACHE_KEY_LEGACY_MANUAL_LATITUDE = "manual_city_latitude"
+        const val CACHE_KEY_LEGACY_MANUAL_LONGITUDE = "manual_city_longitude"
     }
 }
