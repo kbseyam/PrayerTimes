@@ -72,6 +72,7 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val fallbackLocationError = stringResource(R.string.location_error_failed)
 
     SettingsScreen(
         uiState = uiState,
@@ -79,7 +80,14 @@ fun SettingsRoute(
         onSelectMadhab = viewModel::onSelectMadhab,
         onSelectHighLatitudeRule = viewModel::onSelectHighLatitudeRule,
         onUpdateHijriOffset = viewModel::onUpdateHijriOffset,
-        onToggleLocationMode = viewModel::onToggleLocationMode,
+        onToggleLocationMode = { isCustom ->
+            viewModel.onToggleLocationMode(
+                isCustomLocation = isCustom,
+                fallbackErrorMessage = fallbackLocationError,
+            )
+        },
+        onShowLocationError = viewModel::onShowLocationError,
+        onClearLocationError = viewModel::onClearLocationError,
         onSelectDarkTheme = viewModel::onSelectDarkTheme,
         onAutoConfigureForCountry = viewModel::onAutoConfigureForCountry,
         onNavigateToAlarmSettings = onNavigateToAlarmSettings,
@@ -102,6 +110,8 @@ fun SettingsScreen(
     onNavigateToAlarmSettings: () -> Unit,
     onNavigateToCitySearch: () -> Unit,
     modifier: Modifier = Modifier,
+    onShowLocationError: (String) -> Unit = {},
+    onClearLocationError: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val windowAdaptiveInfo = currentWindowAdaptiveInfo()
@@ -109,6 +119,7 @@ fun SettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
+    val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -117,6 +128,8 @@ fun SettingsScreen(
                 (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
         if (granted) {
             onToggleLocationMode(false)
+        } else {
+            onShowLocationError(permissionDeniedMessage)
         }
     }
 
@@ -303,6 +316,8 @@ fun SettingsScreen(
                         isFetchingGps = uiState.isFetchingGpsLocation,
                         onToggleLocationMode = handleToggleLocationMode,
                         onSelectManualCityClick = onNavigateToCitySearch,
+                        locationErrorMessage = uiState.locationErrorMessage,
+                        onDismissLocationError = onClearLocationError,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

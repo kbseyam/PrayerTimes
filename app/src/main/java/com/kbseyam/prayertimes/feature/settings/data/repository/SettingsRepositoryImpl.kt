@@ -65,24 +65,33 @@ class SettingsRepositoryImpl @Inject constructor(
         refreshWidget()
     }
 
-    override suspend fun updateLocationMode(isCustomLocation: Boolean) = withContext(ioDispatcher) {
+    override suspend fun updateLocationMode(isCustomLocation: Boolean): Resource<Unit> = withContext(ioDispatcher) {
         if (isCustomLocation) {
             if (dataStoreManager.switchToSavedManualCity()) {
                 refreshAlarms(clearExisting = true)
                 refreshWidget()
             }
-        } else {
-            val current = dataStoreManager.userPreferencesFlow.first()
-            val wasAutoGps = current.userLocation.isAutoGps
-            if (!wasAutoGps) {
-                dataStoreManager.updateUserLocation(current.userLocation.copy(isAutoGps = true))
-            }
-            // Resolve current GPS coordinates & nearest city offline via CityDao.getNearestCity
-            val result = locationTracker.getCurrentLocation()
-            if (!wasAutoGps || result is Resource.Success) {
-                refreshAlarms(clearExisting = true)
-                refreshWidget()
-            }
+            return@withContext Resource.Success(Unit)
+        }
+
+        val current = dataStoreManager.userPreferencesFlow.first()
+        val wasAutoGps = current.userLocation.isAutoGps
+        if (!wasAutoGps) {
+            dataStoreManager.updateUserLocation(current.userLocation.copy(isAutoGps = true))
+        }
+        // Resolve current GPS coordinates & nearest city offline via CityDao.getNearestCity
+        val result = locationTracker.getCurrentLocation()
+        if (!wasAutoGps || result is Resource.Success) {
+            refreshAlarms(clearExisting = true)
+            refreshWidget()
+        }
+        when (result) {
+            is Resource.Success -> Resource.Success(Unit)
+            is Resource.Error -> Resource.Error(
+                message = result.message,
+                exception = result.exception,
+            )
+            is Resource.Loading -> Resource.Success(Unit)
         }
     }
 

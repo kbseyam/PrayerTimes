@@ -5,6 +5,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 import com.kbseyam.prayertimes.core.model.UserLocation
 import com.kbseyam.prayertimes.core.model.UserPreferences
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -130,11 +132,61 @@ class SettingsViewModelTest {
         assertEquals(AsrJuristic.HANAFI, stateAfterApply.selectedMadhab)
         assertTrue(stateAfterApply.isPresetMatched)
     }
+
+    @Test
+    fun onToggleLocationMode_gpsFailureSetsLocationErrorMessageAndClearDismissesIt() {
+        fakeRepository.nextLocationModeResult = Resource.Error(message = "GPS unavailable")
+
+        viewModel.onToggleLocationMode(
+            isCustomLocation = false,
+            fallbackErrorMessage = "Fallback error",
+        )
+
+        assertEquals("GPS unavailable", viewModel.uiState.value.locationErrorMessage)
+        assertFalse(viewModel.uiState.value.isFetchingGpsLocation)
+
+        viewModel.onClearLocationError()
+        assertNull(viewModel.uiState.value.locationErrorMessage)
+    }
+
+    @Test
+    fun onToggleLocationMode_gpsFailureWithBlankMessageUsesFallbackErrorMessage() {
+        fakeRepository.nextLocationModeResult = Resource.Error(message = "")
+
+        viewModel.onToggleLocationMode(
+            isCustomLocation = false,
+            fallbackErrorMessage = "Failed to get location",
+        )
+
+        assertEquals("Failed to get location", viewModel.uiState.value.locationErrorMessage)
+    }
+
+    @Test
+    fun onShowLocationError_displaysMessageUntilClearedOrSwitched() {
+        viewModel.onShowLocationError("Location permission denied")
+        assertEquals("Location permission denied", viewModel.uiState.value.locationErrorMessage)
+
+        val manualCity = SavedManualCity(
+            cityId = 108410,
+            cityNameAr = "الرياض",
+            cityNameEn = "Riyadh",
+            countryCode = "SA",
+            latitude = 24.68773,
+            longitude = 46.72185,
+            elevation = 612,
+            timeZoneId = "Asia/Riyadh",
+        )
+        fakeRepository.setSavedManualCity(manualCity)
+        viewModel.onToggleLocationMode(true)
+
+        assertNull(viewModel.uiState.value.locationErrorMessage)
+    }
 }
 
 private class FakeSettingsRepositoryForViewModel : SettingsRepository {
     private val prefsFlow = MutableStateFlow(UserPreferences())
     val locationModeCalls = mutableListOf<Boolean>()
+    var nextLocationModeResult: Resource<Unit> = Resource.Success(Unit)
 
     fun setSavedManualCity(city: SavedManualCity) {
         prefsFlow.update { it.copy(savedManualCity = city) }
@@ -142,8 +194,11 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
 
     override fun getUserPreferences(): Flow<UserPreferences> = prefsFlow
 
-    override suspend fun updateLocationMode(isCustomLocation: Boolean) {
+    override suspend fun updateLocationMode(isCustomLocation: Boolean): Resource<Unit> {
         locationModeCalls += isCustomLocation
+        if (!isCustomLocation && nextLocationModeResult is Resource.Error) {
+            return nextLocationModeResult
+        }
         prefsFlow.update { current ->
             val updatedLocation = if (isCustomLocation) {
                 current.savedManualCity?.toUserLocation(isAutoGps = false) ?: current.userLocation
@@ -155,6 +210,7 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
                 locationData = updatedLocation.toLocationData(),
             )
         }
+        return Resource.Success(Unit)
     }
 
     override suspend fun updateCalculationMethod(method: CalculationMethod) {}

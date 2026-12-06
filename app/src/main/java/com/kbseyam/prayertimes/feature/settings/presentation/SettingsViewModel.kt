@@ -8,6 +8,7 @@ import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
+import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.ApplyCountryPresetUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateCalculationMethodUseCase
@@ -104,18 +105,33 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onToggleLocationMode(isCustomLocation: Boolean) {
+    fun onToggleLocationMode(
+        isCustomLocation: Boolean,
+        fallbackErrorMessage: String = "",
+    ) {
         if (isCustomLocation && _uiState.value.savedManualCity == null) {
             return
         }
         viewModelScope.launch(ioDispatcher) {
-            if (!isCustomLocation) {
-                withContext(mainDispatcher) {
-                    _uiState.update { it.copy(isFetchingGpsLocation = true) }
+            withContext(mainDispatcher) {
+                _uiState.update {
+                    it.copy(
+                        isFetchingGpsLocation = !isCustomLocation,
+                        locationErrorMessage = null,
+                    )
                 }
             }
             try {
-                updateLocationModeUseCase(isCustomLocation)
+                when (val result = updateLocationModeUseCase(isCustomLocation)) {
+                    is Resource.Error -> {
+                        val resolvedError = result.message?.takeIf { it.isNotBlank() }
+                            ?: fallbackErrorMessage.takeIf { it.isNotBlank() }
+                        withContext(mainDispatcher) {
+                            _uiState.update { it.copy(locationErrorMessage = resolvedError) }
+                        }
+                    }
+                    is Resource.Success, is Resource.Loading -> Unit
+                }
             } finally {
                 if (!isCustomLocation) {
                     withContext(mainDispatcher) {
@@ -124,6 +140,14 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun onShowLocationError(message: String) {
+        _uiState.update { it.copy(locationErrorMessage = message.takeIf { m -> m.isNotBlank() }) }
+    }
+
+    fun onClearLocationError() {
+        _uiState.update { it.copy(locationErrorMessage = null) }
     }
 
     fun onSelectDarkTheme(darkThemeConfig: DarkThemeConfig) {

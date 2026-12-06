@@ -129,6 +129,7 @@
     <string name="settings_current_location">Current Location: %1$s, %2$s</string>
     <string name="settings_select_city">Select a city</string>
     <string name="settings_manual_city_desc">Choose city manually</string>
+    <string name="settings_location_error_dismiss">Dismiss location error</string>
 
     <!-- City Search -->
     <string name="city_search_title">Select City</string>

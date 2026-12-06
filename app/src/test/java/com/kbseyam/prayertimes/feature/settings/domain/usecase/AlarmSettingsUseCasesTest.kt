@@ -5,6 +5,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ class AlarmSettingsUseCasesTest {
         override suspend fun updateMadhab(madhab: AsrJuristic) {}
         override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) {}
         override suspend fun updateHijriOffset(offsetDays: Int) {}
-        override suspend fun updateLocationMode(isCustomLocation: Boolean) {}
+        override suspend fun updateLocationMode(isCustomLocation: Boolean): Resource<Unit> = Resource.Success(Unit)
         override suspend fun updateDarkTheme(darkThemeConfig: DarkThemeConfig) {}
         override suspend fun updatePreset(method: CalculationMethod, madhab: AsrJuristic) {}
     }

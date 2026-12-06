@@ -25,12 +25,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
+import kotlin.time.Duration.Companion.seconds
 
 @Singleton
 class FusedLocationTrackerImpl @Inject constructor(
@@ -73,13 +75,28 @@ class FusedLocationTrackerImpl @Inject constructor(
         }
 
         try {
-            val location: Location? = try {
-                fusedLocationProviderClient.getCurrentLocation(
-                    Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                    CancellationTokenSource().token,
-                ).await()
+            val freshLocation: Location? = try {
+                val cancellationTokenSource = CancellationTokenSource()
+                try {
+                    withTimeoutOrNull(GPS_REQUEST_TIMEOUT) {
+                        fusedLocationProviderClient.getCurrentLocation(
+                            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                            cancellationTokenSource.token,
+                        ).await()
+                    }
+                } finally {
+                    cancellationTokenSource.cancel()
+                }
             } catch (_: Exception) {
-                fusedLocationProviderClient.lastLocation.await()
+                null
+            }
+
+            val location: Location? = freshLocation ?: try {
+                withTimeoutOrNull(LAST_LOCATION_TIMEOUT) {
+                    fusedLocationProviderClient.lastLocation.await()
+                }
+            } catch (_: Exception) {
+                null
             }
 
             if (location == null) {
@@ -91,14 +108,18 @@ class FusedLocationTrackerImpl @Inject constructor(
 
             val lat = location.latitude
             val lng = location.longitude
-            val deviceTimeZoneId = TimeZone.getDefault().id ?: ZoneId.systemDefault().id
+            val resolvedTimeZoneId = resolveAutoGpsTimeZoneId(
+                deviceTimeZoneId = TimeZone.getDefault().id,
+                nearestCityTimezone = null,
+            )
 
             val nearestCity = runCatching { cityDao.getNearestCity(lat, lng) }.getOrNull()
 
             val newUserLocation = if (nearestCity != null) {
-                val resolvedZone = nearestCity.timezone
-                    .takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
-                    ?: deviceTimeZoneId
+                val cityAwareZoneId = resolveAutoGpsTimeZoneId(
+                    deviceTimeZoneId = TimeZone.getDefault().id,
+                    nearestCityTimezone = nearestCity.timezone,
+                )
                 UserLocation(
                     cityNameAr = nearestCity.nameAr,
                     cityNameEn = nearestCity.nameEn,
@@ -106,7 +127,7 @@ class FusedLocationTrackerImpl @Inject constructor(
                     latitude = lat,
                     longitude = lng,
                     elevation = nearestCity.elevation,
-                    timeZoneId = resolvedZone,
+                    timeZoneId = cityAwareZoneId,
                     isAutoGps = true,
                 )
             } else {
@@ -122,7 +143,7 @@ class FusedLocationTrackerImpl @Inject constructor(
                     latitude = lat,
                     longitude = lng,
                     elevation = 0,
-                    timeZoneId = deviceTimeZoneId,
+                    timeZoneId = resolvedTimeZoneId,
                     isAutoGps = true,
                 )
             }
@@ -235,59 +256,86 @@ class FusedLocationTrackerImpl @Inject constructor(
     ): Triple<String, String, String>? = withContext(ioDispatcher) {
         val activeLocale = locale ?: context.resources.configuration.locales[0]
         val currentGeocoder = if (locale == null) geocoder else Geocoder(context, activeLocale)
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                suspendCancellableCoroutine { continuation ->
-                    try {
-                        currentGeocoder.getFromLocation(
-                            latitude,
-                            longitude,
-                            1,
-                            object : Geocoder.GeocodeListener {
-                                override fun onGeocode(addresses: MutableList<Address>) {
-                                    val address = addresses.firstOrNull()
-                                    if (address != null) {
-                                        val city = address.locality?.takeIf { it.isNotBlank() }
-                                            ?: address.subAdminArea?.takeIf { it.isNotBlank() }
-                                            ?: address.adminArea?.takeIf { it.isNotBlank() }
-                                            ?: address.featureName?.takeIf { it.isNotBlank() }
-                                            ?: ""
-                                        val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
-                                        val countryCode = address.countryCode?.takeIf { it.isNotBlank() } ?: ""
-                                        continuation.resume(Triple(city, country, countryCode))
-                                    } else {
-                                        continuation.resume(null)
+        withTimeoutOrNull(GEOCODER_TIMEOUT) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    suspendCancellableCoroutine { continuation ->
+                        try {
+                            currentGeocoder.getFromLocation(
+                                latitude,
+                                longitude,
+                                1,
+                                object : Geocoder.GeocodeListener {
+                                    override fun onGeocode(addresses: MutableList<Address>) {
+                                        val address = addresses.firstOrNull()
+                                        if (address != null) {
+                                            val city = address.locality?.takeIf { it.isNotBlank() }
+                                                ?: address.subAdminArea?.takeIf { it.isNotBlank() }
+                                                ?: address.adminArea?.takeIf { it.isNotBlank() }
+                                                ?: address.featureName?.takeIf { it.isNotBlank() }
+                                                ?: ""
+                                            val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
+                                            val countryCode = address.countryCode?.takeIf { it.isNotBlank() } ?: ""
+                                            if (continuation.isActive) {
+                                                continuation.resume(Triple(city, country, countryCode))
+                                            }
+                                        } else if (continuation.isActive) {
+                                            continuation.resume(null)
+                                        }
                                     }
-                                }
 
-                                override fun onError(errorMessage: String?) {
-                                    continuation.resume(null)
-                                }
-                            },
-                        )
-                    } catch (_: Exception) {
-                        continuation.resume(null)
+                                    override fun onError(errorMessage: String?) {
+                                        if (continuation.isActive) {
+                                            continuation.resume(null)
+                                        }
+                                    }
+                                },
+                            )
+                        } catch (_: Exception) {
+                            if (continuation.isActive) {
+                                continuation.resume(null)
+                            }
+                        }
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    val addresses = currentGeocoder.getFromLocation(latitude, longitude, 1)
+                    val address = addresses?.firstOrNull()
+                    if (address != null) {
+                        val city = address.locality?.takeIf { it.isNotBlank() }
+                            ?: address.subAdminArea?.takeIf { it.isNotBlank() }
+                            ?: address.adminArea?.takeIf { it.isNotBlank() }
+                            ?: address.featureName?.takeIf { it.isNotBlank() }
+                            ?: ""
+                        val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
+                        val countryCode = address.countryCode?.takeIf { it.isNotBlank() } ?: ""
+                        Triple(city, country, countryCode)
+                    } else {
+                        null
                     }
                 }
-            } else {
-                @Suppress("DEPRECATION")
-                val addresses = currentGeocoder.getFromLocation(latitude, longitude, 1)
-                val address = addresses?.firstOrNull()
-                if (address != null) {
-                    val city = address.locality?.takeIf { it.isNotBlank() }
-                        ?: address.subAdminArea?.takeIf { it.isNotBlank() }
-                        ?: address.adminArea?.takeIf { it.isNotBlank() }
-                        ?: address.featureName?.takeIf { it.isNotBlank() }
-                        ?: ""
-                    val country = address.countryName?.takeIf { it.isNotBlank() } ?: ""
-                    val countryCode = address.countryCode?.takeIf { it.isNotBlank() } ?: ""
-                    Triple(city, country, countryCode)
-                } else {
-                    null
-                }
+            } catch (_: Exception) {
+                null
             }
-        } catch (_: Exception) {
-            null
+        }
+    }
+
+    internal companion object {
+        val GPS_REQUEST_TIMEOUT = 10.seconds
+        val LAST_LOCATION_TIMEOUT = 2.seconds
+        val GEOCODER_TIMEOUT = 5.seconds
+
+        internal fun resolveAutoGpsTimeZoneId(
+            deviceTimeZoneId: String?,
+            nearestCityTimezone: String?,
+        ): String {
+            val validDeviceZone = deviceTimeZoneId
+                ?.takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
+            if (validDeviceZone != null) return validDeviceZone
+
+            val validCityZone = nearestCityTimezone
+                ?.takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
+            return validCityZone ?: ZoneId.systemDefault().id
         }
     }
 }

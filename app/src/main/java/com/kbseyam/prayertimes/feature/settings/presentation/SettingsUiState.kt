@@ -19,6 +19,7 @@ data class SettingsUiState(
     val savedManualCity: SavedManualCity? = null,
     val isCustomLocation: Boolean = false,
     val isFetchingGpsLocation: Boolean = false,
+    val locationErrorMessage: String? = null,
     val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,
     val recommendedPreset: CountryPreset = CountryPreset(CalculationMethod.UMM_AL_QURA, AsrJuristic.SHAFI),
     val isPresetMatched: Boolean = true,

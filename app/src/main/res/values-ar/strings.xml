@@ -129,6 +129,7 @@
     <string name="settings_current_location">الموقع الحالي: %1$s، %2$s</string>
     <string name="settings_select_city">اختر مدينة</string>
     <string name="settings_manual_city_desc">اختيار المدينة يدوياً</string>
+    <string name="settings_location_error_dismiss">إغلاق تنبيه خطأ الموقع</string>
 
     <!-- City Search -->
     <string name="city_search_title">اختر المدينة</string>
