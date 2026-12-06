@@ -25,17 +25,17 @@ enum class TopLevelDestination(
         titleTextId = R.string.nav_prayer_times,
         contentDescriptionId = R.string.nav_prayer_times_desc,
     ),
-    QIBLA(
-        icon = Icons.Rounded.Explore,
-        selectedIcon = Icons.Filled.Explore,
-        titleTextId = R.string.nav_qibla,
-        contentDescriptionId = R.string.nav_qibla_desc,
-    ),
     SAVED_CITIES(
         icon = Icons.Rounded.Public,
         selectedIcon = Icons.Filled.Public,
         titleTextId = R.string.nav_saved_cities,
         contentDescriptionId = R.string.nav_saved_cities_desc,
+    ),
+    QIBLA(
+        icon = Icons.Rounded.Explore,
+        selectedIcon = Icons.Filled.Explore,
+        titleTextId = R.string.nav_qibla,
+        contentDescriptionId = R.string.nav_qibla_desc,
     ),
     SETTINGS(
         icon = Icons.Rounded.Settings,
