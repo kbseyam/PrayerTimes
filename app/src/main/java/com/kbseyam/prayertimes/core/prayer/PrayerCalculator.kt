@@ -1,8 +1,11 @@
 package com.kbseyam.prayertimes.core.prayer
 
-import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.PrayerTimes
-import com.batoulapps.adhan.data.DateComponents
+import com.batoulapps.adhan2.Coordinates
+import com.batoulapps.adhan2.PrayerTimes
+import com.batoulapps.adhan2.data.CalendarUtil
+import com.batoulapps.adhan2.data.DateComponents
+import com.batoulapps.adhan2.data.TimeComponents
+import com.batoulapps.adhan2.internal.SolarTime
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationConfig
 import com.kbseyam.prayertimes.core.model.CalculationMethod
@@ -60,23 +63,34 @@ class PrayerCalculator @Inject constructor(
             date.dayOfMonth
         )
 
-        val params = mapCalculationMethod(config.method)
-        params.madhab = mapMadhab(config.asrJuristic)
-        params.highLatitudeRule = mapHighLatitudeRule(config.highLatitudeRule)
+        val params = mapCalculationMethod(config.method).copy(
+            madhab = mapMadhab(config.asrJuristic),
+            highLatitudeRule = mapHighLatitudeRule(config.highLatitudeRule)
+        )
 
-        val prayerTimes = PrayerTimes(
-            coordinates,
-            dateComponents,
-            params
+        val prayerTimes = runCatching {
+            PrayerTimes(
+                coordinates,
+                dateComponents,
+                params
+            )
+        }.getOrNull()
+
+        val resolvedMaghrib = resolveMaghribInstant(
+            method = config.method,
+            coordinates = coordinates,
+            dateComponents = dateComponents,
+            params = params,
+            defaultMaghrib = prayerTimes?.maghrib?.toJavaInstant(),
         )
 
         val rawPrayers: List<Pair<PrayerType, Instant?>> = listOf(
-            Pair(PrayerType.FAJR, prayerTimes.fajr?.toInstant()?.plus(Duration.ofMinutes(config.fajrAdjustmentMinutes.toLong()))),
-            Pair(PrayerType.SUNRISE, prayerTimes.sunrise?.toInstant()?.plus(Duration.ofMinutes(config.sunriseAdjustmentMinutes.toLong()))),
-            Pair(PrayerType.DHUHR, prayerTimes.dhuhr?.toInstant()?.plus(Duration.ofMinutes(config.dhuhrAdjustmentMinutes.toLong()))),
-            Pair(PrayerType.ASR, prayerTimes.asr?.toInstant()?.plus(Duration.ofMinutes(config.asrAdjustmentMinutes.toLong()))),
-            Pair(PrayerType.MAGHRIB, prayerTimes.maghrib?.toInstant()?.plus(Duration.ofMinutes(config.maghribAdjustmentMinutes.toLong()))),
-            Pair(PrayerType.ISHA, prayerTimes.isha?.toInstant()?.plus(Duration.ofMinutes(config.ishaAdjustmentMinutes.toLong())))
+            Pair(PrayerType.FAJR, prayerTimes?.fajr?.toJavaInstant()?.plus(Duration.ofMinutes(config.fajrAdjustmentMinutes.toLong()))),
+            Pair(PrayerType.SUNRISE, prayerTimes?.sunrise?.toJavaInstant()?.plus(Duration.ofMinutes(config.sunriseAdjustmentMinutes.toLong()))),
+            Pair(PrayerType.DHUHR, prayerTimes?.dhuhr?.toJavaInstant()?.plus(Duration.ofMinutes(config.dhuhrAdjustmentMinutes.toLong()))),
+            Pair(PrayerType.ASR, prayerTimes?.asr?.toJavaInstant()?.plus(Duration.ofMinutes(config.asrAdjustmentMinutes.toLong()))),
+            Pair(PrayerType.MAGHRIB, resolvedMaghrib?.plus(Duration.ofMinutes(config.maghribAdjustmentMinutes.toLong()))),
+            Pair(PrayerType.ISHA, prayerTimes?.isha?.toJavaInstant()?.plus(Duration.ofMinutes(config.ishaAdjustmentMinutes.toLong())))
         )
 
         val isToday = (date == referenceInstant.atZone(zoneId).toLocalDate())
@@ -111,9 +125,10 @@ class PrayerCalculator @Inject constructor(
 
         // Post-midnight edge case: between 00:00 and today's Fajr, calculate yesterday's Isha as current prayer
         val resolvedCurrentItem = if (isToday && (baseNextItem?.type == PrayerType.FAJR || nextPrayerType == PrayerType.FAJR) && baseCurrentItem == null) {
-            val yesterdayComponents = DateComponents(date.minusDays(1).year, date.minusDays(1).monthValue, date.minusDays(1).dayOfMonth)
-            val yesterdayTimes = PrayerTimes(coordinates, yesterdayComponents, params)
-            yesterdayTimes.isha?.toInstant()?.plus(Duration.ofMinutes(config.ishaAdjustmentMinutes.toLong()))?.let { yesterdayIshaInstant ->
+            val yesterday = date.minusDays(1)
+            val yesterdayComponents = DateComponents(yesterday.year, yesterday.monthValue, yesterday.dayOfMonth)
+            val yesterdayTimes = runCatching { PrayerTimes(coordinates, yesterdayComponents, params) }.getOrNull()
+            yesterdayTimes?.isha?.toJavaInstant()?.plus(Duration.ofMinutes(config.ishaAdjustmentMinutes.toLong()))?.let { yesterdayIshaInstant ->
                 PrayerItem(
                     type = PrayerType.ISHA,
                     instant = yesterdayIshaInstant,
@@ -128,9 +143,10 @@ class PrayerCalculator @Inject constructor(
         }
 
         val tomorrowFajrItem = if (isToday) {
-            val tomorrowComponents = DateComponents(date.plusDays(1).year, date.plusDays(1).monthValue, date.plusDays(1).dayOfMonth)
-            val tomorrowTimes = PrayerTimes(coordinates, tomorrowComponents, params)
-            tomorrowTimes.fajr?.toInstant()?.plus(Duration.ofMinutes(config.fajrAdjustmentMinutes.toLong()))?.let { tomorrowFajrInstant ->
+            val tomorrow = date.plusDays(1)
+            val tomorrowComponents = DateComponents(tomorrow.year, tomorrow.monthValue, tomorrow.dayOfMonth)
+            val tomorrowTimes = runCatching { PrayerTimes(coordinates, tomorrowComponents, params) }.getOrNull()
+            tomorrowTimes?.fajr?.toJavaInstant()?.plus(Duration.ofMinutes(config.fajrAdjustmentMinutes.toLong()))?.let { tomorrowFajrInstant ->
                 PrayerItem(
                     type = PrayerType.FAJR,
                     instant = tomorrowFajrInstant,
@@ -169,46 +185,63 @@ class PrayerCalculator @Inject constructor(
         )
     }
 
-    private fun mapCalculationMethod(method: CalculationMethod): com.batoulapps.adhan.CalculationParameters {
+    private fun resolveMaghribInstant(
+        method: CalculationMethod,
+        coordinates: Coordinates,
+        dateComponents: DateComponents,
+        params: com.batoulapps.adhan2.CalculationParameters,
+        defaultMaghrib: Instant?,
+    ): Instant? {
+        if (method != CalculationMethod.TEHRAN || defaultMaghrib == null) return defaultMaghrib
+        val solarTime = SolarTime(dateComponents, coordinates)
+        val maghribHours = solarTime.timeForSolarAngle(-TEHRAN_MAGHRIB_ANGLE, true)
+        val timeComponents = TimeComponents.fromDouble(maghribHours) ?: return defaultMaghrib
+        val localDateTime = timeComponents.dateComponents(dateComponents)
+        val rounded = CalendarUtil.roundedMinute(localDateTime, rounding = params.rounding)
+        return with(CalendarUtil) { rounded.toUtcInstant() }.toJavaInstant()
+    }
+
+    private fun mapCalculationMethod(method: CalculationMethod): com.batoulapps.adhan2.CalculationParameters {
         return when (method) {
-            CalculationMethod.MUSLIM_WORLD_LEAGUE -> com.batoulapps.adhan.CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
-            CalculationMethod.EGYPTIAN -> com.batoulapps.adhan.CalculationMethod.EGYPTIAN.parameters
-            CalculationMethod.KARACHI -> com.batoulapps.adhan.CalculationMethod.KARACHI.parameters
-            CalculationMethod.UMM_AL_QURA -> com.batoulapps.adhan.CalculationMethod.UMM_AL_QURA.parameters
-            CalculationMethod.DUBAI -> com.batoulapps.adhan.CalculationMethod.DUBAI.parameters
-            CalculationMethod.MOON_SIGHTING_COMMITTEE -> com.batoulapps.adhan.CalculationMethod.MOON_SIGHTING_COMMITTEE.parameters
-            CalculationMethod.NORTH_AMERICA -> com.batoulapps.adhan.CalculationMethod.NORTH_AMERICA.parameters
-            CalculationMethod.KUWAIT -> com.batoulapps.adhan.CalculationMethod.KUWAIT.parameters
-            CalculationMethod.QATAR -> com.batoulapps.adhan.CalculationMethod.QATAR.parameters
-            CalculationMethod.SINGAPORE -> com.batoulapps.adhan.CalculationMethod.SINGAPORE.parameters
-            CalculationMethod.TEHRAN -> {
-                val params = com.batoulapps.adhan.CalculationMethod.OTHER.parameters
-                params.fajrAngle = 17.7
-                params.ishaAngle = 14.0
-                params
-            }
-            CalculationMethod.TURKEY -> {
-                val params = com.batoulapps.adhan.CalculationMethod.OTHER.parameters
-                params.fajrAngle = 18.0
-                params.ishaAngle = 17.0
-                params
-            }
-            CalculationMethod.OTHER -> com.batoulapps.adhan.CalculationMethod.OTHER.parameters
+            CalculationMethod.MUSLIM_WORLD_LEAGUE -> com.batoulapps.adhan2.CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
+            CalculationMethod.EGYPTIAN -> com.batoulapps.adhan2.CalculationMethod.EGYPTIAN.parameters
+            CalculationMethod.KARACHI -> com.batoulapps.adhan2.CalculationMethod.KARACHI.parameters
+            CalculationMethod.UMM_AL_QURA -> com.batoulapps.adhan2.CalculationMethod.UMM_AL_QURA.parameters
+            CalculationMethod.DUBAI -> com.batoulapps.adhan2.CalculationMethod.DUBAI.parameters
+            CalculationMethod.MOON_SIGHTING_COMMITTEE -> com.batoulapps.adhan2.CalculationMethod.MOON_SIGHTING_COMMITTEE.parameters
+            CalculationMethod.NORTH_AMERICA -> com.batoulapps.adhan2.CalculationMethod.NORTH_AMERICA.parameters
+            CalculationMethod.KUWAIT -> com.batoulapps.adhan2.CalculationMethod.KUWAIT.parameters
+            CalculationMethod.QATAR -> com.batoulapps.adhan2.CalculationMethod.QATAR.parameters
+            CalculationMethod.SINGAPORE -> com.batoulapps.adhan2.CalculationMethod.SINGAPORE.parameters
+            CalculationMethod.TEHRAN -> com.batoulapps.adhan2.CalculationMethod.OTHER.parameters.copy(
+                fajrAngle = 17.7,
+                ishaAngle = 14.0,
+            )
+            CalculationMethod.TURKEY -> com.batoulapps.adhan2.CalculationMethod.TURKEY.parameters
+            CalculationMethod.OTHER -> com.batoulapps.adhan2.CalculationMethod.OTHER.parameters
         }
     }
 
-    private fun mapMadhab(juristic: AsrJuristic): com.batoulapps.adhan.Madhab {
+    private fun mapMadhab(juristic: AsrJuristic): com.batoulapps.adhan2.Madhab {
         return when (juristic) {
-            AsrJuristic.SHAFI -> com.batoulapps.adhan.Madhab.SHAFI
-            AsrJuristic.HANAFI -> com.batoulapps.adhan.Madhab.HANAFI
+            AsrJuristic.SHAFI -> com.batoulapps.adhan2.Madhab.SHAFI
+            AsrJuristic.HANAFI -> com.batoulapps.adhan2.Madhab.HANAFI
         }
     }
 
-    private fun mapHighLatitudeRule(rule: HighLatitudeRule): com.batoulapps.adhan.HighLatitudeRule {
+    private fun mapHighLatitudeRule(rule: HighLatitudeRule): com.batoulapps.adhan2.HighLatitudeRule {
         return when (rule) {
-            HighLatitudeRule.MIDDLE_OF_NIGHT -> com.batoulapps.adhan.HighLatitudeRule.MIDDLE_OF_THE_NIGHT
-            HighLatitudeRule.SEVENTH_OF_NIGHT -> com.batoulapps.adhan.HighLatitudeRule.SEVENTH_OF_THE_NIGHT
-            HighLatitudeRule.TWILIGHT_ANGLE -> com.batoulapps.adhan.HighLatitudeRule.TWILIGHT_ANGLE
+            HighLatitudeRule.MIDDLE_OF_NIGHT -> com.batoulapps.adhan2.HighLatitudeRule.MIDDLE_OF_THE_NIGHT
+            HighLatitudeRule.SEVENTH_OF_NIGHT -> com.batoulapps.adhan2.HighLatitudeRule.SEVENTH_OF_THE_NIGHT
+            HighLatitudeRule.TWILIGHT_ANGLE -> com.batoulapps.adhan2.HighLatitudeRule.TWILIGHT_ANGLE
         }
+    }
+
+    private fun kotlin.time.Instant.toJavaInstant(): Instant {
+        return Instant.ofEpochMilli(toEpochMilliseconds())
+    }
+
+    private companion object {
+        const val TEHRAN_MAGHRIB_ANGLE = 4.5
     }
 }

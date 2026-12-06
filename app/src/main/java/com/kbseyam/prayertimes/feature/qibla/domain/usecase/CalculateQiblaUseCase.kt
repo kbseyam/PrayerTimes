@@ -1,8 +1,8 @@
 package com.kbseyam.prayertimes.feature.qibla.domain.usecase
 
 import android.hardware.GeomagneticField
-import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.Qibla
+import com.batoulapps.adhan2.Coordinates
+import com.batoulapps.adhan2.Qibla
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.feature.qibla.domain.model.QiblaInfo
 import javax.inject.Inject

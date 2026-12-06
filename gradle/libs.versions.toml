@@ -27,7 +27,7 @@ room = "2.8.5"
 work = "2.12.0"
 
 # Domain & Math Logic
-adhan2 = "1.2.1"
+adhan2 = "0.0.7"
 kotlinxDatetime = "0.8.0"
 kotlinxSerialization = "1.13.0"
 kotlinxCollectionsImmutable = "0.3.8"
@@ -79,7 +79,7 @@ play-services-location = { group = "com.google.android.gms", name = "play-servic
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinxCoroutines" }
 
 # Prayer Logic & Time
-adhan2 = { group = "com.batoulapps.adhan", name = "adhan", version.ref = "adhan2" }
+adhan2 = { group = "com.batoulapps.adhan", name = "adhan2", version.ref = "adhan2" }
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
 
