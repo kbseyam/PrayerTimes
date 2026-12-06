@@ -3,6 +3,7 @@ package com.kbseyam.prayertimes
 import android.app.Application
 import android.content.res.Configuration as AndroidConfiguration
 import androidx.work.Configuration
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.di.DefaultDispatcher
 import com.kbseyam.prayertimes.widget.WidgetUpdateWorker
 import com.kbseyam.prayertimes.widget.updatePrayerTimesWidgets
@@ -22,6 +23,13 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
     @DefaultDispatcher
     lateinit var defaultDispatcher: CoroutineDispatcher
 
+    @Inject
+    lateinit var prayerAlarmSynchronizer: PrayerAlarmSynchronizer
+
+    private val applicationScope by lazy {
+        CoroutineScope(defaultDispatcher + SupervisorJob())
+    }
+
     private var lastNightModeMask: Int = 0
 
     override val workManagerConfiguration: Configuration
@@ -30,7 +38,8 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         lastNightModeMask = resources.configuration.uiMode and AndroidConfiguration.UI_MODE_NIGHT_MASK
-        CoroutineScope(defaultDispatcher + SupervisorJob()).launch {
+        applicationScope.launch {
+            runCatching { prayerAlarmSynchronizer.syncAlarms() }
             delay(3.seconds)
             WidgetUpdateWorker.enqueuePeriodicUpdate(this@PrayerTimesApplication)
         }
@@ -41,7 +50,7 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
         val newNightModeMask = newConfig.uiMode and AndroidConfiguration.UI_MODE_NIGHT_MASK
         if (newNightModeMask != lastNightModeMask) {
             lastNightModeMask = newNightModeMask
-            CoroutineScope(defaultDispatcher + SupervisorJob()).launch {
+            applicationScope.launch {
                 try {
                     updatePrayerTimesWidgets(this@PrayerTimesApplication)
                 } catch (_: Exception) {}

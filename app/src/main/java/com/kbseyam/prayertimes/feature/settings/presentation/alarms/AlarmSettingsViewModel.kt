@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -9,8 +10,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
-import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateAllNotificationsUseCase
@@ -33,7 +34,6 @@ class AlarmSettingsViewModel @Inject constructor(
     private val updateAllNotificationsUseCase: UpdateAllNotificationsUseCase,
     private val updatePrayerNotificationUseCase: UpdatePrayerNotificationUseCase,
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
-    private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
 ) : ViewModel() {
 
     private val refreshTrigger = MutableStateFlow(0L)
@@ -46,6 +46,7 @@ class AlarmSettingsViewModel @Inject constructor(
             isMasterNotificationEnabled = prefs.isNotificationEnabled,
             disabledPrayerNotifications = prefs.disabledPrayerNotifications,
             hasNotificationPermission = checkNotificationPermission(),
+            isNotificationChannelBlocked = checkNotificationChannelBlocked(),
             canScheduleExactAlarms = prayerAlarmScheduler.canScheduleExactAlarms(),
             isIgnoringBatteryOptimizations = checkBatteryOptimization(),
             isLoading = false,
@@ -55,6 +56,7 @@ class AlarmSettingsViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = AlarmSettingsUiState(
             hasNotificationPermission = checkNotificationPermission(),
+            isNotificationChannelBlocked = checkNotificationChannelBlocked(),
             canScheduleExactAlarms = prayerAlarmScheduler.canScheduleExactAlarms(),
             isIgnoringBatteryOptimizations = checkBatteryOptimization(),
             isLoading = true,
@@ -75,6 +77,14 @@ class AlarmSettingsViewModel @Inject constructor(
         return runtimeGranted && notificationsEnabled
     }
 
+    private fun checkNotificationChannelBlocked(): Boolean {
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+            ?: return false
+        val channel = notificationManager.getNotificationChannel(PrayerAlarmReceiver.CHANNEL_ID)
+            ?: return false
+        return isChannelImportanceBlocked(channel.importance)
+    }
+
     private fun checkBatteryOptimization(): Boolean {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         return powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: true
@@ -83,22 +93,18 @@ class AlarmSettingsViewModel @Inject constructor(
     fun onToggleMasterNotification(enabled: Boolean) {
         viewModelScope.launch {
             updateAllNotificationsUseCase(enabled)
-            if (!enabled) {
-                prayerAlarmScheduler.cancelAlarms()
-            } else {
-                prayerAlarmSynchronizer.syncAlarms()
-            }
         }
     }
 
     fun onTogglePrayerNotification(prayerType: PrayerType, enabled: Boolean) {
         viewModelScope.launch {
             updatePrayerNotificationUseCase(prayerType, enabled)
-            if (!enabled) {
-                prayerAlarmScheduler.cancelPrayerAlarm(prayerType)
-            } else {
-                prayerAlarmSynchronizer.syncAlarms()
-            }
+        }
+    }
+
+    companion object {
+        internal fun isChannelImportanceBlocked(importance: Int): Boolean {
+            return importance == NotificationManager.IMPORTANCE_NONE
         }
     }
 }

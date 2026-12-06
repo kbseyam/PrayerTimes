@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.data.repository
 
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
@@ -25,6 +26,7 @@ import javax.inject.Singleton
 class SettingsRepositoryImpl @Inject constructor(
     private val dataStoreManager: DataStoreManager,
     private val locationTracker: LocationTracker,
+    private val prayerAlarmScheduler: PrayerAlarmScheduler,
     private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val widgetUpdater: PrayerTimesWidgetUpdater,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
@@ -110,6 +112,10 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun updateAllNotifications(enabled: Boolean) = withContext(ioDispatcher) {
         dataStoreManager.updateNotificationEnabled(enabled)
+        if (!enabled) {
+            runCatching { prayerAlarmScheduler.cancelAlarms() }
+        }
+        refreshAlarms()
     }
 
     override suspend fun updatePrayerNotification(
@@ -117,5 +123,9 @@ class SettingsRepositoryImpl @Inject constructor(
         enabled: Boolean,
     ) = withContext(ioDispatcher) {
         dataStoreManager.updatePrayerNotification(prayerType, enabled)
+        if (!enabled) {
+            runCatching { prayerAlarmScheduler.cancelPrayerAlarm(prayerType) }
+        }
+        refreshAlarms()
     }
 }

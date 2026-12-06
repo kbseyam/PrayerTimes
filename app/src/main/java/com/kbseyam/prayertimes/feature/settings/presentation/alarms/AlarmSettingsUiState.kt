@@ -8,6 +8,7 @@ data class AlarmSettingsUiState(
     val isMasterNotificationEnabled: Boolean = true,
     val disabledPrayerNotifications: Set<PrayerType> = emptySet(),
     val hasNotificationPermission: Boolean = true,
+    val isNotificationChannelBlocked: Boolean = false,
     val canScheduleExactAlarms: Boolean = true,
     val isIgnoringBatteryOptimizations: Boolean = true,
     val isLoading: Boolean = false,

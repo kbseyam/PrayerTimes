@@ -56,11 +56,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.MasterNotificationCard
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationChannelBlockedCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.PrayerAlarmCard
 
@@ -214,6 +216,17 @@ fun AlarmSettingsScreen(
                 }
 
                 if (uiState.hasNotificationPermission) {
+                    if (uiState.isNotificationChannelBlocked) {
+                        item(key = "notification_channel_blocked_card", contentType = "permission_card") {
+                            NotificationChannelBlockedCard(
+                                onOpenChannelSettings = {
+                                    openNotificationChannelSettings(context = context)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+
                     if (!uiState.canScheduleExactAlarms) {
                         item(key = "exact_alarm_permission_card", contentType = "permission_card") {
                             ExactAlarmPermissionCard(
@@ -307,6 +320,18 @@ private fun openAppNotificationSettings(context: Context) {
             "package:${context.packageName}".toUri(),
         )
         context.startActivity(fallbackIntent)
+    }
+}
+
+private fun openNotificationChannelSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        putExtra(Settings.EXTRA_CHANNEL_ID, PrayerAlarmReceiver.CHANNEL_ID)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        openAppNotificationSettings(context)
     }
 }
 

@@ -23,6 +23,9 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 class PrayerAlarmReceiver : BroadcastReceiver() {
 
@@ -63,12 +66,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         CoroutineScope(dispatcher).launch {
             try {
-                try {
-                    widgetUpdater.updateWidget()
-                } catch (_: Exception) {
-                }
+                withTimeoutOrNull(GO_ASYNC_TIMEOUT) {
+                    try {
+                        widgetUpdater.updateWidget()
+                    } catch (_: Exception) {
+                    }
 
-                alarmSynchronizer.syncAlarms()
+                    alarmSynchronizer.syncAlarms()
+                }
             } catch (_: Exception) {
                 // Silently finish if data not available
             } finally {
@@ -164,6 +169,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         const val EXTRA_LOCATION_NAME = "extra_location_name"
         const val EXTRA_PRAYER_TIME_MILLIS = "extra_prayer_time_millis"
 
+        internal val GO_ASYNC_TIMEOUT: Duration = 8.seconds
         private const val NOTIFICATION_REQUEST_CODE_BASE = 1000
         private const val NOTIFICATION_ID_BASE = 2000
 

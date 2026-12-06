@@ -221,6 +221,11 @@
     <string name="notification_permission_desc">لتلقي تنبيهات الأذان وتذكيرات الصلاة اليومية، يرجى السماح بالإشعارات لتطبيق مواقيت الصلاة.</string>
     <string name="notification_permission_button">السماح بالإشعارات</string>
 
+    <!-- Notification Channel Blocked Prompt -->
+    <string name="notification_channel_blocked_title">قناة تنبيهات الأذان مكتومة</string>
+    <string name="notification_channel_blocked_desc">تنبيهات الصلاة مفعّلة في التطبيق، لكن قناة إشعارات الأذان متوقفة في إعدادات النظام.</string>
+    <string name="notification_channel_blocked_button">فتح إعدادات القناة</string>
+
     <!-- Exact Alarm Permission Prompt -->
     <string name="exact_alarm_permission_title">إذن المنبه الدقيق مطلوب</string>
     <string name="exact_alarm_permission_desc">لضمان انطلاق تنبيهات الأذان في وقت الصلاة بدقة دون تأخير من النظام، يرجى تفعيل المنبهات الدقيقة في إعدادات النظام.</string>

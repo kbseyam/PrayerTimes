@@ -221,6 +221,11 @@
     <string name="notification_permission_desc">To receive Adhan alerts and daily prayer reminders, please allow notifications for Prayer Times.</string>
     <string name="notification_permission_button">Allow Notifications</string>
 
+    <!-- Notification Channel Blocked Prompt -->
+    <string name="notification_channel_blocked_title">Adhan Channel Muted</string>
+    <string name="notification_channel_blocked_desc">Prayer alerts are enabled in the app, but the Adhan notification channel is turned off in system settings.</string>
+    <string name="notification_channel_blocked_button">Open Channel Settings</string>
+
     <!-- Exact Alarm Permission Prompt -->
     <string name="exact_alarm_permission_title">Exact Alarm Permission Required</string>
     <string name="exact_alarm_permission_desc">To ensure Adhan alerts trigger precisely on time without system delay, please enable exact alarms in system settings.</string>
