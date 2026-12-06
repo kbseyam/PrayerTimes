@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
-import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.getPrayerIcon
+import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 
 @Composable
 fun PrayerAlarmCard(
