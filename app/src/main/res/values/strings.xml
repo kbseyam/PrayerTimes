@@ -317,4 +317,22 @@
     <string name="qibla_calibration_step_3_title">3. Keep the phone flat</string>
     <string name="qibla_calibration_step_3_desc">Hold the device parallel to the ground for the most stable direction lock.</string>
     <string name="qibla_calibration_done">Got it</string>
+
+    <!-- Saved Cities Detail & Desktop Shortcuts -->
+    <string name="saved_cities_detail_title">City Prayer Times</string>
+    <string name="saved_cities_detail_back">Back to Cities</string>
+    <string name="saved_cities_add_city_tooltip">Add city (Ctrl+N)</string>
+    <string name="refresh_location_tooltip">Refresh Location (Ctrl+R)</string>
+    <string name="city_search_clear_tooltip">Clear search (Esc)</string>
+    <string name="saved_cities_done_tooltip">Done (Esc)</string>
+    <string name="widget_config_cancel_tooltip">Cancel (Esc)</string>
+    <string name="widget_config_save_tooltip">Save (Ctrl+S)</string>
+    <string name="shortcut_group_navigation">Navigation</string>
+    <string name="shortcut_group_actions">Actions</string>
+    <string name="shortcut_refresh_location">Refresh location</string>
+    <string name="shortcut_add_city">Add city</string>
+    <string name="shortcut_focus_search">Focus city search</string>
+    <string name="shortcut_dismiss_mode">Exit edit mode or clear search</string>
+    <string name="shortcut_save_widget">Save widget settings</string>
+    <string name="shortcut_cancel_widget">Cancel widget settings</string>
 </resources>

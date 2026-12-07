@@ -317,4 +317,22 @@
     <string name="qibla_calibration_step_3_title">٣. اجعل الهاتف مستوياً</string>
     <string name="qibla_calibration_step_3_desc">حافظ على الهاتف موازياً للأرض للحصول على أدق تثبيت للاتجاه.</string>
     <string name="qibla_calibration_done">حسناً</string>
+
+    <!-- Saved Cities Detail & Desktop Shortcuts -->
+    <string name="saved_cities_detail_title">مواقيت المدينة</string>
+    <string name="saved_cities_detail_back">الرجوع إلى المدن</string>
+    <string name="saved_cities_add_city_tooltip">إضافة مدينة (Ctrl+N)</string>
+    <string name="refresh_location_tooltip">تحديث الموقع (Ctrl+R)</string>
+    <string name="city_search_clear_tooltip">مسح البحث (Esc)</string>
+    <string name="saved_cities_done_tooltip">تم (Esc)</string>
+    <string name="widget_config_cancel_tooltip">إلغاء (Esc)</string>
+    <string name="widget_config_save_tooltip">حفظ (Ctrl+S)</string>
+    <string name="shortcut_group_navigation">التنقل</string>
+    <string name="shortcut_group_actions">الإجراءات</string>
+    <string name="shortcut_refresh_location">تحديث الموقع</string>
+    <string name="shortcut_add_city">إضافة مدينة</string>
+    <string name="shortcut_focus_search">التركيز على البحث</string>
+    <string name="shortcut_dismiss_mode">إنهاء وضع التعديل أو مسح البحث</string>
+    <string name="shortcut_save_widget">حفظ إعدادات الويدجت</string>
+    <string name="shortcut_cancel_widget">إلغاء إعدادات الويدجت</string>
 </resources>
