@@ -1,27 +1,30 @@
 package com.kbseyam.prayertimes.navigation
 
+import androidx.navigation3.runtime.NavKey
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import kotlinx.serialization.Serializable
 
 @Serializable
-object MainDestination
+data object PrayerTimesDestination : NavKey
 
 @Serializable
-object PrayerTimesDestination
+data object QiblaDestination : NavKey
 
 @Serializable
-object QiblaDestination
+data object SavedCitiesDestination : NavKey
 
 @Serializable
-object SavedCitiesDestination
+data class SavedCityDetailDestination(
+    val cityId: Int,
+) : NavKey
 
 @Serializable
-object SettingsDestination
+data object SettingsDestination : NavKey
 
 @Serializable
-object AlarmSettingsDestination
+data object AlarmSettingsDestination : NavKey
 
 @Serializable
 data class CitySearchDestination(
     val purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
-)
+) : NavKey

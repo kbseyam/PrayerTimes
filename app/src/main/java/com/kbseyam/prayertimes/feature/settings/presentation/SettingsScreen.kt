@@ -12,15 +12,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Contrast
@@ -33,12 +40,18 @@ import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -54,6 +67,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AlarmSettingsNavigationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AutoConfigurationCard
@@ -97,7 +111,7 @@ fun SettingsRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
@@ -115,7 +129,11 @@ fun SettingsScreen(
     onClearLocationError: () -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    val windowAdaptiveInfo = currentWindowAdaptiveInfo()
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = remember(windowAdaptiveInfo) {
+        calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    }
+    val isMultiPane = directive.maxHorizontalPartitions > 1
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
@@ -155,10 +173,22 @@ fun SettingsScreen(
         }
     }
 
+    val screenFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        screenFocusRequester.requestFocus()
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = if (isMultiPane) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+        } else {
+            WindowInsets.safeDrawing
+        },
         topBar = {
             MediumTopAppBar(
                 title = {
@@ -168,6 +198,11 @@ fun SettingsScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                },
+                windowInsets = if (isMultiPane) {
+                    TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Start)
+                } else {
+                    TopAppBarDefaults.windowInsets
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -179,32 +214,37 @@ fun SettingsScreen(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            val listState = rememberLazyListState()
-            LazyColumn(
-                state = listState,
+            val gridState = rememberLazyGridState()
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(340.dp),
+                state = gridState,
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 840.dp)
+                    .consumeWindowInsets(innerPadding)
                     .animateContentSize(
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow,
-                        )
+                        ),
                     ),
-                contentPadding = PaddingValues(
+                contentPadding = innerPadding + PaddingValues(
                     start = horizontalPadding,
                     top = 16.dp,
                     end = horizontalPadding,
                     bottom = 80.dp,
                 ),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                item(key = "auto_configure_card", contentType = "preset") {
+                item(
+                    key = "auto_configure_card",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "preset",
+                ) {
                     AnimatedVisibility(
                         visible = !uiState.isPresetMatched,
                         enter = fadeIn(
@@ -240,7 +280,11 @@ fun SettingsScreen(
                     }
                 }
 
-                item(key = "section_alarms", contentType = "header") {
+                item(
+                    key = "section_alarms",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "header",
+                ) {
                     SectionHeader(
                         icon = Icons.Default.Notifications,
                         title = stringResource(R.string.settings_alarms_title),
@@ -255,7 +299,11 @@ fun SettingsScreen(
                     )
                 }
 
-                item(key = "section_calculation", contentType = "header") {
+                item(
+                    key = "section_calculation",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "header",
+                ) {
                     SectionHeader(
                         icon = Icons.Default.Tune,
                         title = stringResource(R.string.settings_section_calculation),
@@ -287,7 +335,11 @@ fun SettingsScreen(
                     )
                 }
 
-                item(key = "section_hijri", contentType = "header") {
+                item(
+                    key = "section_hijri",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "header",
+                ) {
                     SectionHeader(
                         icon = Icons.Default.CalendarMonth,
                         title = stringResource(R.string.settings_section_hijri),
@@ -303,7 +355,11 @@ fun SettingsScreen(
                     )
                 }
 
-                item(key = "section_location", contentType = "header") {
+                item(
+                    key = "section_location",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "header",
+                ) {
                     SectionHeader(
                         icon = Icons.Default.LocationOn,
                         title = stringResource(R.string.settings_section_location),
@@ -325,7 +381,11 @@ fun SettingsScreen(
                     )
                 }
 
-                item(key = "section_appearance", contentType = "header") {
+                item(
+                    key = "section_appearance",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "header",
+                ) {
                     SectionHeader(
                         icon = Icons.Default.Contrast,
                         title = stringResource(R.string.settings_section_appearance),

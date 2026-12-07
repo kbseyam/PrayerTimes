@@ -13,25 +13,32 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
@@ -40,9 +47,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -58,6 +69,8 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard
@@ -71,6 +84,7 @@ fun AlarmSettingsRoute(
     viewModel: AlarmSettingsViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    showBackButton: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -85,6 +99,7 @@ fun AlarmSettingsRoute(
         onTogglePrayerNotification = viewModel::onTogglePrayerNotification,
         onNavigateBack = onNavigateBack,
         onRefreshPermissions = viewModel::refreshPermissions,
+        showBackButton = showBackButton,
         modifier = modifier,
     )
 }
@@ -98,6 +113,7 @@ fun AlarmSettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     onRefreshPermissions: () -> Unit = {},
+    showBackButton: Boolean = true,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -141,10 +157,24 @@ fun AlarmSettingsScreen(
         }
     }
 
+    val screenFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(showBackButton) {
+        if (showBackButton) {
+            screenFocusRequester.requestFocus()
+        }
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = if (!showBackButton) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+        } else {
+            WindowInsets.safeDrawing
+        },
         topBar = {
             MediumTopAppBar(
                 title = {
@@ -155,12 +185,23 @@ fun AlarmSettingsScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
+                windowInsets = if (!showBackButton) {
+                    TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.End)
+                } else {
+                    TopAppBarDefaults.windowInsets
+                },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.alarm_settings_back),
-                        )
+                    if (showBackButton) {
+                        val backLabel = stringResource(R.string.alarm_settings_back)
+                        TooltipIconButton(
+                            tooltipText = backLabel,
+                            onClick = onNavigateBack,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = backLabel,
+                            )
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -174,31 +215,38 @@ fun AlarmSettingsScreen(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            LazyColumn(
+            val gridState = rememberLazyGridState()
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(300.dp),
+                state = gridState,
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 840.dp)
+                    .consumeWindowInsets(innerPadding)
                     .animateContentSize(
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow,
                         ),
                     ),
-                contentPadding = PaddingValues(
+                contentPadding = innerPadding + PaddingValues(
                     start = horizontalPadding,
                     top = 16.dp,
                     end = horizontalPadding,
                     bottom = 80.dp,
                 ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (!uiState.hasNotificationPermission) {
-                    item(key = "notification_permission_card", contentType = "permission_card") {
+                    item(
+                        key = "notification_permission_card",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "permission_card",
+                    ) {
                         NotificationPermissionCard(
                             onRequestPermission = handleRequestNotificationPermission,
                             modifier = Modifier.fillMaxWidth(),
@@ -206,7 +254,11 @@ fun AlarmSettingsScreen(
                     }
                 }
 
-                item(key = "master_notification_switch", contentType = "master_card") {
+                item(
+                    key = "master_notification_switch",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "master_card",
+                ) {
                     MasterNotificationCard(
                         isEnabled = uiState.isMasterNotificationEnabled,
                         onToggle = onToggleMasterNotification,
@@ -217,7 +269,11 @@ fun AlarmSettingsScreen(
 
                 if (uiState.hasNotificationPermission) {
                     if (uiState.isNotificationChannelBlocked) {
-                        item(key = "notification_channel_blocked_card", contentType = "permission_card") {
+                        item(
+                            key = "notification_channel_blocked_card",
+                            span = { GridItemSpan(maxLineSpan) },
+                            contentType = "permission_card",
+                        ) {
                             NotificationChannelBlockedCard(
                                 onOpenChannelSettings = {
                                     openNotificationChannelSettings(context = context)
@@ -228,7 +284,11 @@ fun AlarmSettingsScreen(
                     }
 
                     if (!uiState.canScheduleExactAlarms) {
-                        item(key = "exact_alarm_permission_card", contentType = "permission_card") {
+                        item(
+                            key = "exact_alarm_permission_card",
+                            span = { GridItemSpan(maxLineSpan) },
+                            contentType = "permission_card",
+                        ) {
                             ExactAlarmPermissionCard(
                                 onRequestPermission = {
                                     val intent = Intent(
@@ -243,7 +303,11 @@ fun AlarmSettingsScreen(
                     }
 
                     if (!uiState.isIgnoringBatteryOptimizations) {
-                        item(key = "battery_optimization_card", contentType = "permission_card") {
+                        item(
+                            key = "battery_optimization_card",
+                            span = { GridItemSpan(maxLineSpan) },
+                            contentType = "permission_card",
+                        ) {
                             BatteryOptimizationCard(
                                 onRequestDisableOptimization = {
                                     try {
@@ -265,7 +329,11 @@ fun AlarmSettingsScreen(
                     }
                 }
 
-                item(key = "section_prayers_header", contentType = "header") {
+                item(
+                    key = "section_prayers_header",
+                    span = { GridItemSpan(maxLineSpan) },
+                    contentType = "header",
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,

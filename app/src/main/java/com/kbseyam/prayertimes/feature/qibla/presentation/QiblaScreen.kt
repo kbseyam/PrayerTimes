@@ -9,12 +9,15 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CompassCalibration
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -39,18 +41,32 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +80,9 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.location.hasLocationPermission
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
 import com.kbseyam.prayertimes.feature.qibla.domain.model.QiblaInfo
@@ -77,6 +96,8 @@ import kotlinx.coroutines.flow.StateFlow
 fun QiblaRoute(
     viewModel: QiblaViewModel,
     modifier: Modifier = Modifier,
+    refreshShortcutTick: Int = 0,
+    onModalVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -100,10 +121,13 @@ fun QiblaRoute(
         azimuthDegrees = viewModel.azimuthDegrees,
         onRefreshLocation = viewModel::onRefreshLocation,
         onClearError = viewModel::clearErrorMessage,
+        refreshShortcutTick = refreshShortcutTick,
+        onModalVisibilityChanged = onModalVisibilityChanged,
         modifier = modifier,
     )
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun QiblaScreen(
     uiState: QiblaUiState,
@@ -111,6 +135,8 @@ fun QiblaScreen(
     onRefreshLocation: () -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
+    refreshShortcutTick: Int = 0,
+    onModalVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -146,6 +172,17 @@ fun QiblaScreen(
     }
 
     var showCalibrationSheet by rememberSaveable { mutableStateOf(value = false) }
+    val currentOnModalVisibilityChanged by rememberUpdatedState(onModalVisibilityChanged)
+
+    LaunchedEffect(showCalibrationSheet) {
+        currentOnModalVisibilityChanged(showCalibrationSheet)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            currentOnModalVisibilityChanged(false)
+        }
+    }
 
     if (showCalibrationSheet) {
         CalibrationBottomSheet(
@@ -154,6 +191,9 @@ fun QiblaScreen(
     }
 
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = remember(windowAdaptiveInfo) {
+        calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    }
     val isMediumOrExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
@@ -161,7 +201,24 @@ fun QiblaScreen(
         WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
     )
     val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val twoPaneSpacing = directive.horizontalPartitionSpacerSize.coerceAtLeast(24.dp)
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollState = rememberScrollState()
+    val screenFocusRequester = remember { FocusRequester() }
+    var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
+
+    LaunchedEffect(Unit) {
+        screenFocusRequester.requestFocus()
+    }
+
+    LaunchedEffect(refreshShortcutTick) {
+        if (refreshShortcutTick != lastHandledRefreshTick) {
+            lastHandledRefreshTick = refreshShortcutTick
+            if (!uiState.isLoadingLocation) {
+                handleRefreshLocationClick()
+            }
+        }
+    }
 
     val showLowAccuracyBanner = (uiState.hasCompassSensor && !uiState.qiblaInfo.isAtKaaba) &&
         ((uiState.sensorAccuracy == CompassAccuracy.LOW) || (uiState.sensorAccuracy == CompassAccuracy.UNRELIABLE))
@@ -175,6 +232,22 @@ fun QiblaScreen(
     Scaffold(
         modifier = modifier
             .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                val isRefreshShortcut = (event.type == KeyEventType.KeyDown) &&
+                    (event.nativeKeyEvent.repeatCount == 0) &&
+                    (
+                        (event.isCtrlPressed && event.key == Key.R) ||
+                            (event.key == Key.F5)
+                        )
+                if (isRefreshShortcut && !uiState.isLoadingLocation) {
+                    handleRefreshLocationClick()
+                    true
+                } else {
+                    false
+                }
+            }
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -189,10 +262,14 @@ fun QiblaScreen(
                 },
                 actions = {
                     if (uiState.hasCompassSensor) {
-                        IconButton(onClick = onCalibrationClick) {
+                        val calibrateLabel = stringResource(R.string.qibla_calibrate_action)
+                        TooltipIconButton(
+                            tooltipText = calibrateLabel,
+                            onClick = onCalibrationClick,
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.CompassCalibration,
-                                contentDescription = stringResource(R.string.qibla_calibrate_action),
+                                contentDescription = calibrateLabel,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -203,24 +280,24 @@ fun QiblaScreen(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
+            val contentInsetPadding = innerPadding + PaddingValues(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = 16.dp,
+                bottom = 96.dp,
+            )
             if (isExpandedTwoPane) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 1040.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = horizontalPadding,
-                            end = horizontalPadding,
-                            top = 16.dp,
-                            bottom = 96.dp,
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        .consumeWindowInsets(innerPadding)
+                        .verticalScroll(scrollState)
+                        .padding(contentInsetPadding),
+                    horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     QiblaCompassDial(
@@ -254,13 +331,9 @@ fun QiblaScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 600.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = horizontalPadding,
-                            end = horizontalPadding,
-                            top = 16.dp,
-                            bottom = 96.dp,
-                        ),
+                        .consumeWindowInsets(innerPadding)
+                        .verticalScroll(scrollState)
+                        .padding(contentInsetPadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     QiblaLocationCard(
@@ -288,6 +361,10 @@ fun QiblaScreen(
                     )
                 }
             }
+
+            StatusBarProtection(
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }
@@ -327,7 +404,10 @@ private fun LowAccuracyBanner(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                TextButton(onClick = onGuideClick) {
+                TextButton(
+                    onClick = onGuideClick,
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                ) {
                     Text(
                         text = stringResource(R.string.qibla_calibrate_button),
                         style = MaterialTheme.typography.labelLarge,

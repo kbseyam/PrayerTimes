@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.savedcities.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
@@ -28,6 +29,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class SavedCitiesViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     observeSavedCitiesSchedulesUseCase: ObserveSavedCitiesSchedulesUseCase,
     private val removeSavedCityUseCase: RemoveSavedCityUseCase,
     private val moveSavedCityUseCase: MoveSavedCityUseCase,
@@ -39,12 +41,13 @@ class SavedCitiesViewModel @Inject constructor(
     private val _currentInstant = MutableStateFlow(clock.instant())
     val currentInstant: StateFlow<Instant> = _currentInstant.asStateFlow()
 
-    private val dayOffsetFlow = MutableStateFlow(0L)
+    private val dayOffsetFlow: StateFlow<Long> = savedStateHandle.getStateFlow(KEY_DAY_OFFSET, 0L)
     private val recalculationTriggerFlow = MutableStateFlow(clock.instant())
-    private val isEditModeFlow = MutableStateFlow(false)
-    private val expandedCityIdFlow = MutableStateFlow<Int?>(null)
-    private val selectedCityIdFlow = MutableStateFlow<Int?>(null)
+    private val isEditModeFlow: StateFlow<Boolean> = savedStateHandle.getStateFlow(KEY_IS_EDIT_MODE, false)
+    private val expandedCityIdFlow: StateFlow<Int?> = savedStateHandle.getStateFlow(KEY_EXPANDED_CITY_ID, null)
+    private val selectedCityIdFlow: StateFlow<Int?> = savedStateHandle.getStateFlow(KEY_SELECTED_CITY_ID, null)
 
+    private val activeTickerOwners = LinkedHashSet<Any>()
     private var tickerJob: Job? = null
 
     val uiState: StateFlow<SavedCitiesUiState> = combine(
@@ -71,6 +74,18 @@ class SavedCitiesViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = SavedCitiesUiState(isLoading = true),
     )
+
+    fun acquireTicker(owner: Any) {
+        activeTickerOwners.add(owner)
+        startTicker()
+    }
+
+    fun releaseTicker(owner: Any) {
+        activeTickerOwners.remove(owner)
+        if (activeTickerOwners.isEmpty()) {
+            stopTicker()
+        }
+    }
 
     fun startTicker() {
         if (tickerJob?.isActive == true) return
@@ -109,32 +124,38 @@ class SavedCitiesViewModel @Inject constructor(
     }
 
     fun onPreviousDay() {
-        dayOffsetFlow.value -= 1L
+        savedStateHandle[KEY_DAY_OFFSET] = dayOffsetFlow.value - 1L
     }
 
     fun onNextDay() {
-        dayOffsetFlow.value += 1L
+        savedStateHandle[KEY_DAY_OFFSET] = dayOffsetFlow.value + 1L
     }
 
     fun onToday() {
-        dayOffsetFlow.value = 0L
+        savedStateHandle[KEY_DAY_OFFSET] = 0L
         recalculationTriggerFlow.value = clock.instant()
     }
 
     fun onToggleEditMode() {
-        isEditModeFlow.value = !isEditModeFlow.value
+        savedStateHandle[KEY_IS_EDIT_MODE] = !isEditModeFlow.value
     }
 
     fun onToggleExpandCity(cityId: Int) {
-        expandedCityIdFlow.value = if (expandedCityIdFlow.value == cityId) null else cityId
-        selectedCityIdFlow.value = cityId
+        savedStateHandle[KEY_EXPANDED_CITY_ID] =
+            if (expandedCityIdFlow.value == cityId) null else cityId
+        savedStateHandle[KEY_SELECTED_CITY_ID] = cityId
     }
 
     fun onSelectCityForDetail(cityId: Int) {
-        selectedCityIdFlow.value = cityId
+        savedStateHandle[KEY_SELECTED_CITY_ID] = cityId
+        savedStateHandle[KEY_EXPANDED_CITY_ID] = cityId
     }
 
     fun onRemoveCity(city: CityEntity) {
+        val currentCities = uiState.value.cities
+        if ((currentCities.size <= 1) && currentCities.any { it.city.id == city.id }) {
+            savedStateHandle[KEY_IS_EDIT_MODE] = false
+        }
         viewModelScope.launch(ioDispatcher) {
             removeSavedCityUseCase(city.id)
         }
@@ -156,5 +177,12 @@ class SavedCitiesViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             setPrimaryCityUseCase(city)
         }
+    }
+
+    private companion object {
+        const val KEY_DAY_OFFSET = "day_offset"
+        const val KEY_IS_EDIT_MODE = "is_edit_mode"
+        const val KEY_EXPANDED_CITY_ID = "expanded_city_id"
+        const val KEY_SELECTED_CITY_ID = "selected_city_id"
     }
 }

@@ -1,0 +1,224 @@
+package com.kbseyam.prayertimes.feature.savedcities.presentation
+
+import android.content.res.Configuration
+import android.text.format.DateFormat
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
+import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityDetailPane
+import com.kbseyam.prayertimes.feature.savedcities.presentation.components.sampleSavedCitySchedule
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.time.Instant
+
+@Composable
+fun SavedCityDetailRoute(
+    cityId: Int,
+    viewModel: SavedCitiesViewModel,
+    showBackButton: Boolean,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.acquireTicker(lifecycleOwner)
+                Lifecycle.Event.ON_STOP -> viewModel.releaseTicker(lifecycleOwner)
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            viewModel.releaseTicker(lifecycleOwner)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val citySchedule = remember(uiState.cities, cityId) {
+        uiState.cities.firstOrNull { it.city.id == cityId }
+    }
+
+    LaunchedEffect(uiState.isLoading, citySchedule) {
+        if (!uiState.isLoading && citySchedule == null) {
+            onNavigateBack()
+        }
+    }
+
+    SavedCityDetailScreen(
+        citySchedule = citySchedule,
+        currentInstant = viewModel.currentInstant,
+        showBackButton = showBackButton,
+        onSetAsPrimaryCity = viewModel::onSetAsPrimaryCity,
+        onRemoveCity = { city ->
+            viewModel.onRemoveCity(city)
+            onNavigateBack()
+        },
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SavedCityDetailScreen(
+    citySchedule: SavedCitySchedule?,
+    currentInstant: StateFlow<Instant>,
+    showBackButton: Boolean,
+    onSetAsPrimaryCity: (CityEntity) -> Unit,
+    onRemoveCity: (CityEntity) -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) { configuration.locales[0] }
+    val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val screenFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(showBackButton) {
+        if (showBackButton) {
+            screenFocusRequester.requestFocus()
+        }
+    }
+
+    val titleText = citySchedule?.city?.getLocalizedName(activeLocale)
+        ?: stringResource(R.string.saved_cities_detail_title)
+
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = if (!showBackButton) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
+        } else {
+            WindowInsets.safeDrawing
+        },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                windowInsets = if (!showBackButton) {
+                    TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.End)
+                } else {
+                    TopAppBarDefaults.windowInsets
+                },
+                navigationIcon = {
+                    if (showBackButton) {
+                        val backLabel = stringResource(R.string.saved_cities_detail_back)
+                        TooltipIconButton(
+                            tooltipText = backLabel,
+                            onClick = onNavigateBack,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = backLabel,
+                            )
+                        }
+                    }
+                },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            SavedCityDetailPane(
+                citySchedule = citySchedule,
+                use24HourFormat = use24HourFormat,
+                currentInstant = currentInstant,
+                onSetAsPrimary = { onSetAsPrimaryCity(it.city) },
+                onRemove = { onRemoveCity(it.city) },
+                contentPadding = innerPadding,
+                modifier = Modifier.widthIn(max = 840.dp),
+            )
+
+            StatusBarProtection(
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+    }
+}
+
+@Preview(name = "Detail Screen - Compact", showBackground = true)
+@Composable
+private fun SavedCityDetailScreenCompactPreview() {
+    PrayerTimesTheme(dynamicColor = false) {
+        SavedCityDetailScreen(
+            citySchedule = sampleSavedCitySchedule,
+            currentInstant = MutableStateFlow(Instant.now()),
+            showBackButton = true,
+            onSetAsPrimaryCity = {},
+            onRemoveCity = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Detail Screen - Multi-Pane Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SavedCityDetailScreenMultiPaneDarkPreview() {
+    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+        SavedCityDetailScreen(
+            citySchedule = sampleSavedCitySchedule,
+            currentInstant = MutableStateFlow(Instant.now()),
+            showBackButton = false,
+            onSetAsPrimaryCity = {},
+            onRemoveCity = {},
+            onNavigateBack = {},
+        )
+    }
+}

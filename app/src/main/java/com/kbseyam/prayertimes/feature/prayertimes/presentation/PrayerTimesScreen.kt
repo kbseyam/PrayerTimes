@@ -12,18 +12,25 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,11 +41,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,6 +69,8 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.LocationHeaderCard
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.NextDayFajrCard
@@ -69,6 +88,7 @@ import java.time.ZoneId
 fun PrayerTimesRoute(
     viewModel: PrayerTimesViewModel,
     modifier: Modifier = Modifier,
+    refreshShortcutTick: Int = 0,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -105,6 +125,7 @@ fun PrayerTimesRoute(
         onToday = viewModel::onToday,
         countdownRemaining = viewModel.countdownRemaining,
         currentInstant = viewModel.currentInstant,
+        refreshShortcutTick = refreshShortcutTick,
         modifier = modifier,
     )
 }
@@ -120,6 +141,7 @@ fun PrayerTimesScreen(
     onToday: () -> Unit = {},
     countdownRemaining: StateFlow<Duration> = MutableStateFlow(Duration.ZERO),
     currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
+    refreshShortcutTick: Int = 0,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -159,36 +181,74 @@ fun PrayerTimesScreen(
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val screenFocusRequester = remember { FocusRequester() }
+    var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
+
+    LaunchedEffect(Unit) {
+        screenFocusRequester.requestFocus()
+    }
+
+    LaunchedEffect(refreshShortcutTick) {
+        if (refreshShortcutTick != lastHandledRefreshTick) {
+            lastHandledRefreshTick = refreshShortcutTick
+            if (!uiState.isLoadingLocation) {
+                handleRefreshLocationClick()
+            }
+        }
+    }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                val isRefreshShortcut = (event.type == KeyEventType.KeyDown) &&
+                    (event.nativeKeyEvent.repeatCount == 0) &&
+                    (
+                        (event.isCtrlPressed && event.key == Key.R) ||
+                            (event.key == Key.F5)
+                        )
+                if (isRefreshShortcut && !uiState.isLoadingLocation) {
+                    handleRefreshLocationClick()
+                    true
+                } else {
+                    false
+                }
+            },
+        contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             val schedule = uiState.schedule
             if (schedule != null) {
-                val listState = rememberLazyListState()
+                val gridState = rememberLazyGridState()
                 var cachedNextDayFajr by remember { mutableStateOf(schedule.nextDayFajr) }
                 schedule.nextDayFajr?.let { cachedNextDayFajr = it }
 
-                LazyColumn(
-                    state = listState,
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(300.dp),
+                    state = gridState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .widthIn(max = 840.dp),
-                    contentPadding = PaddingValues(
+                        .widthIn(max = 840.dp)
+                        .consumeWindowInsets(innerPadding),
+                    contentPadding = innerPadding + PaddingValues(
                         start = horizontalPadding,
                         end = horizontalPadding,
                         top = 16.dp,
-                        bottom = 96.dp,
+                        bottom = 16.dp,
                     ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item(key = "header_location") {
+                    item(
+                        key = "header_location",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
                         LocationHeaderCard(
                             schedule = schedule,
                             isLoadingLocation = uiState.isLoadingLocation,
@@ -203,14 +263,17 @@ fun PrayerTimesScreen(
                         )
                     }
 
-                    item(key = "hero_next_prayer") {
+                    item(
+                        key = "hero_next_prayer",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
                         AnimatedVisibility(
                             visible = schedule.nextPrayer != null,
                             enter = slideInVertically { -it / 3 } + fadeIn(),
                             exit = slideOutVertically { -it / 3 } + fadeOut() + shrinkVertically(),
                         ) {
                             Column {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
                                 NextPrayerHeroCard(
                                     schedule = schedule,
                                     use24HourFormat = use24HourFormat,
@@ -221,8 +284,11 @@ fun PrayerTimesScreen(
                         }
                     }
 
-                    item(key = "prayer_list_header_spacer") {
-                        Spacer(modifier = Modifier.height(16.dp))
+                    item(
+                        key = "prayer_list_header_spacer",
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     items(
@@ -234,13 +300,15 @@ fun PrayerTimesScreen(
                             prayerItem = item,
                             date = schedule.date,
                             use24HourFormat = use24HourFormat,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
-                    item(key = "next_day_fajr", contentType = "next_day_fajr_card") {
+                    item(
+                        key = "next_day_fajr",
+                        span = { GridItemSpan(maxLineSpan) },
+                        contentType = "next_day_fajr_card",
+                    ) {
                         AnimatedVisibility(
                             visible = schedule.nextDayFajr != null,
                             enter = slideInVertically { it / 3 } + fadeIn() + expandVertically(),
@@ -253,7 +321,7 @@ fun PrayerTimesScreen(
                                     use24HourFormat = use24HourFormat,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
                                 )
                             }
                         }
@@ -261,7 +329,10 @@ fun PrayerTimesScreen(
                 }
             } else {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(
@@ -269,6 +340,10 @@ fun PrayerTimesScreen(
                     )
                 }
             }
+
+            StatusBarProtection(
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }

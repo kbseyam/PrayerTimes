@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.citysearch.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
@@ -12,6 +13,9 @@ import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.NormalizeCitySe
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.ObserveSavedManualCityUseCase
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.SearchCitiesUseCase
 import com.kbseyam.prayertimes.feature.citysearch.domain.usecase.SelectManualCityUseCase
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -20,10 +24,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -35,14 +37,16 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+import java.util.concurrent.atomic.AtomicBoolean
 
 sealed interface CitySearchEvent {
     data object CitySelected : CitySearchEvent
 }
 
-@HiltViewModel
-class CitySearchViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = CitySearchViewModel.Factory::class)
+class CitySearchViewModel @AssistedInject constructor(
+    @Assisted val purpose: CitySearchPurpose,
+    private val savedStateHandle: SavedStateHandle,
     private val getTopCitiesUseCase: GetTopCitiesUseCase,
     private val searchCitiesUseCase: SearchCitiesUseCase,
     private val normalizeCitySearchQueryUseCase: NormalizeCitySearchQueryUseCase,
@@ -53,11 +57,17 @@ class CitySearchViewModel @Inject constructor(
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+    @AssistedFactory
+    interface Factory {
+        fun create(purpose: CitySearchPurpose): CitySearchViewModel
+    }
+
+    val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
 
     private val _events = Channel<CitySearchEvent>(Channel.BUFFERED)
     val events: Flow<CitySearchEvent> = _events.receiveAsFlow()
+
+    private val isCitySelectionHandled = AtomicBoolean(false)
 
     private data class QueryResult(
         val rawQuery: String,
@@ -68,7 +78,7 @@ class CitySearchViewModel @Inject constructor(
 
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<CitySearchUiState> = combine(
-        _searchQuery
+        searchQuery
             .debounce(150L)
             .distinctUntilChanged()
             .flatMapLatest { rawQuery ->
@@ -116,34 +126,49 @@ class CitySearchViewModel @Inject constructor(
             debouncedQuery = queryResult.rawQuery,
             savedManualCityId = savedManualCity?.cityId,
             savedCityIds = savedCityIds.toImmutableSet(),
+            purpose = purpose,
             isLoading = false,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = CitySearchUiState(isLoading = true),
+        initialValue = CitySearchUiState(
+            purpose = purpose,
+            isLoading = true,
+        ),
     )
 
     fun onSearchQueryChange(query: String) {
-        _searchQuery.value = query
+        savedStateHandle[KEY_SEARCH_QUERY] = query
     }
 
     fun onClearSearch() {
-        _searchQuery.value = ""
+        savedStateHandle[KEY_SEARCH_QUERY] = ""
     }
 
     fun onSelectCity(
         city: CityEntity,
-        purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
+        purpose: CitySearchPurpose = this.purpose,
     ) {
+        if (!isCitySelectionHandled.compareAndSet(false, true)) return
+
         viewModelScope.launch(ioDispatcher) {
-            when (purpose) {
-                CitySearchPurpose.SELECT_PRIMARY_CITY -> selectManualCityUseCase(city)
-                CitySearchPurpose.ADD_SAVED_CITY -> savedCitiesRepository.addSavedCity(city.id)
-            }
-            withContext(mainDispatcher) {
-                _events.send(CitySearchEvent.CitySelected)
+            try {
+                when (purpose) {
+                    CitySearchPurpose.SELECT_PRIMARY_CITY -> selectManualCityUseCase(city)
+                    CitySearchPurpose.ADD_SAVED_CITY -> savedCitiesRepository.addSavedCity(city.id)
+                }
+                withContext(mainDispatcher) {
+                    _events.send(CitySearchEvent.CitySelected)
+                }
+            } catch (throwable: Throwable) {
+                isCitySelectionHandled.set(false)
+                throw throwable
             }
         }
+    }
+
+    private companion object {
+        const val KEY_SEARCH_QUERY = "search_query"
     }
 }

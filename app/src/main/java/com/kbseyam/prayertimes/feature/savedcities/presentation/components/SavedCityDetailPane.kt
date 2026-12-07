@@ -17,14 +17,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -41,13 +48,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,11 +72,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
@@ -81,6 +96,45 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 @Composable
+fun SavedCityDetailPlaceholder(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues? = null,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing,
+) {
+    val insetModifier = if (contentPadding != null) {
+        Modifier
+            .padding(contentPadding)
+            .consumeWindowInsets(contentPadding)
+    } else {
+        Modifier.windowInsetsPadding(windowInsets)
+    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .then(insetModifier)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Rounded.Public,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(48.dp),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.saved_cities_select_detail_prompt),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
 fun SavedCityDetailPane(
     citySchedule: SavedCitySchedule?,
     use24HourFormat: Boolean,
@@ -88,32 +142,26 @@ fun SavedCityDetailPane(
     onSetAsPrimary: (SavedCitySchedule) -> Unit,
     onRemove: (SavedCitySchedule) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    itemScaleProvider: () -> Float = { 1f },
 ) {
     if (citySchedule == null) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Rounded.Public,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(48.dp),
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.saved_cities_select_detail_prompt),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
+        SavedCityDetailPlaceholder(
+            modifier = modifier,
+            contentPadding = contentPadding,
+        )
         return
     }
+
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = remember(windowAdaptiveInfo) {
+        calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    }
+    val isMediumOrExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+    )
+    val isMultiPane = directive.maxHorizontalPartitions > 1
+    val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
 
     val configuration = LocalConfiguration.current
     val activeLocale = remember(configuration) { configuration.locales[0] }
@@ -121,14 +169,33 @@ fun SavedCityDetailPane(
     val schedule = citySchedule.schedule
     val city = citySchedule.city
     val offsetLabel = rememberFormattedOffsetDelta(citySchedule.timezoneOffsetDeltaSeconds)
+    val gridState = rememberLazyGridState()
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 24.dp, top = 16.dp, bottom = 96.dp),
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(280.dp),
+        state = gridState,
+        modifier = modifier
+            .fillMaxSize()
+            .consumeWindowInsets(contentPadding),
+        contentPadding = contentPadding + PaddingValues(
+            start = if (isMultiPane) 0.dp else horizontalPadding,
+            end = horizontalPadding,
+            top = 16.dp,
+            bottom = 96.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "detail_header") {
+        item(
+            key = "detail_header",
+            span = { GridItemSpan(maxLineSpan) },
+        ) {
             ElevatedCard(
+                modifier = Modifier.graphicsLayer {
+                    val scale = itemScaleProvider()
+                    scaleX = scale
+                    scaleY = scale
+                },
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.elevatedCardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -217,6 +284,7 @@ fun SavedCityDetailPane(
                                     onSetAsPrimary(citySchedule)
                                 },
                                 shape = MaterialTheme.shapes.extraLarge,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.MyLocation,
@@ -238,6 +306,7 @@ fun SavedCityDetailPane(
                                 onRemove(citySchedule)
                             },
                             shape = MaterialTheme.shapes.extraLarge,
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
@@ -259,10 +328,18 @@ fun SavedCityDetailPane(
             }
         }
 
-        item(key = "detail_hero") {
+        item(
+            key = "detail_hero",
+            span = { GridItemSpan(maxLineSpan) },
+        ) {
             val nextPrayer = schedule.nextPrayer
             AnimatedVisibility(
                 visible = nextPrayer != null,
+                modifier = Modifier.graphicsLayer {
+                    val scale = itemScaleProvider()
+                    scaleX = scale
+                    scaleY = scale
+                },
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically(),
             ) {
@@ -286,7 +363,13 @@ fun SavedCityDetailPane(
                 prayerItem = prayerItem,
                 date = schedule.date,
                 use24HourFormat = use24HourFormat,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val scale = itemScaleProvider()
+                        scaleX = scale
+                        scaleY = scale
+                    },
             )
         }
     }

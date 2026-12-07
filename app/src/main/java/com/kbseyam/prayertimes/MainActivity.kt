@@ -4,6 +4,10 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -11,7 +15,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -21,6 +24,7 @@ import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
+import com.kbseyam.prayertimes.navigation.ActiveShortcutContext
 import com.kbseyam.prayertimes.navigation.PrayerTimesNavHost
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,7 +40,8 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var getUserSettingsUseCase: GetUserSettingsUseCase
 
-    private var resetToPrayerTimesTrigger by mutableIntStateOf(0)
+    private var shouldResetToPrayerTimes by mutableStateOf(value = false)
+    private var activeShortcutContext by mutableStateOf(ActiveShortcutContext())
     var activeWidgetType by mutableStateOf<String?>(null)
         private set
 
@@ -66,8 +71,17 @@ class MainActivity : ComponentActivity() {
                 detectDarkMode = initialDetectDarkMode,
             ),
         )
+        window.isNavigationBarContrastEnforced = false
 
-        handleWidgetIntent(intent)
+        if (savedInstanceState == null) {
+            handleWidgetIntent(intent)
+        } else {
+            shouldResetToPrayerTimes = savedInstanceState.getBoolean(
+                KEY_SHOULD_RESET_TO_PRAYER_TIMES,
+                false,
+            )
+            activeWidgetType = intent?.getStringExtra(EXTRA_WIDGET_TYPE)
+        }
 
         setContent {
             val darkThemeConfig by remember {
@@ -93,15 +107,117 @@ class MainActivity : ComponentActivity() {
                         DARK_SCRIM,
                     ) { isDarkTheme },
                 )
+                window.isNavigationBarContrastEnforced = false
                 onDispose {}
             }
 
             PrayerTimesTheme(darkTheme = isDarkTheme) {
                 PrayerTimesNavHost(
-                    resetToPrayerTimesTrigger = resetToPrayerTimesTrigger,
+                    shouldResetToPrayerTimes = shouldResetToPrayerTimes,
+                    onResetToPrayerTimesHandled = { shouldResetToPrayerTimes = false },
+                    onShortcutContextChanged = { activeShortcutContext = it },
                 )
             }
         }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+
+        val contextState = activeShortcutContext
+        if (contextState.showTopLevelNavigation) {
+            val navigationShortcuts = listOf(
+                KeyboardShortcutInfo(
+                    getString(R.string.nav_prayer_times),
+                    KeyEvent.KEYCODE_1,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(
+                    getString(R.string.nav_saved_cities),
+                    KeyEvent.KEYCODE_2,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(
+                    getString(R.string.nav_qibla),
+                    KeyEvent.KEYCODE_3,
+                    KeyEvent.META_CTRL_ON,
+                ),
+                KeyboardShortcutInfo(
+                    getString(R.string.nav_settings),
+                    KeyEvent.KEYCODE_4,
+                    KeyEvent.META_CTRL_ON,
+                ),
+            )
+            data?.add(
+                KeyboardShortcutGroup(
+                    getString(R.string.shortcut_group_navigation),
+                    navigationShortcuts,
+                ),
+            )
+        }
+
+        val actionShortcuts = buildList {
+            if (contextState.canRefreshLocation) {
+                add(
+                    KeyboardShortcutInfo(
+                        getString(R.string.shortcut_refresh_location),
+                        KeyEvent.KEYCODE_R,
+                        KeyEvent.META_CTRL_ON,
+                    ),
+                )
+                add(
+                    KeyboardShortcutInfo(
+                        getString(R.string.shortcut_refresh_location),
+                        KeyEvent.KEYCODE_F5,
+                        0,
+                    ),
+                )
+            }
+            if (contextState.canAddCity) {
+                add(
+                    KeyboardShortcutInfo(
+                        getString(R.string.shortcut_add_city),
+                        KeyEvent.KEYCODE_N,
+                        KeyEvent.META_CTRL_ON,
+                    ),
+                )
+            }
+            if (contextState.canFocusSearch) {
+                add(
+                    KeyboardShortcutInfo(
+                        getString(R.string.shortcut_focus_search),
+                        KeyEvent.KEYCODE_F,
+                        KeyEvent.META_CTRL_ON,
+                    ),
+                )
+            }
+            if (contextState.canDismissMode) {
+                add(
+                    KeyboardShortcutInfo(
+                        getString(R.string.shortcut_dismiss_mode),
+                        KeyEvent.KEYCODE_ESCAPE,
+                        0,
+                    ),
+                )
+            }
+        }
+        if (actionShortcuts.isNotEmpty()) {
+            data?.add(
+                KeyboardShortcutGroup(
+                    getString(R.string.shortcut_group_actions),
+                    actionShortcuts,
+                ),
+            )
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_SHOULD_RESET_TO_PRAYER_TIMES, shouldResetToPrayerTimes)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -112,7 +228,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleWidgetIntent(intent: Intent?) {
         if (intent?.action?.startsWith(ACTION_SHOW_PRAYER_TIMES) == true) {
-            resetToPrayerTimesTrigger++
+            shouldResetToPrayerTimes = true
             activeWidgetType = intent.getStringExtra(EXTRA_WIDGET_TYPE)
         }
     }
@@ -122,6 +238,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_WIDGET_TYPE = "com.kbseyam.prayertimes.EXTRA_WIDGET_TYPE"
         const val WIDGET_TYPE_HORIZONTAL = "horizontal"
         const val WIDGET_TYPE_VERTICAL = "vertical"
+
+        private const val KEY_SHOULD_RESET_TO_PRAYER_TIMES = "should_reset_to_prayer_times"
 
         private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
         private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)

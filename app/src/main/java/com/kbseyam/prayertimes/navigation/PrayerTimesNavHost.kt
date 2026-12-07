@@ -1,118 +1,122 @@
 package com.kbseyam.prayertimes.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.SupportingPaneSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberSupportingPaneSceneStrategy
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
+import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.components.CountryPresetDialog
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
+import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchViewModel
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
 import com.kbseyam.prayertimes.feature.qibla.presentation.QiblaRoute
 import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCitiesRoute
+import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCitiesViewModel
+import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCityDetailRoute
+import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityDetailPlaceholder
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsRoute
 
+private const val TAB_ORDINAL_METADATA_KEY = "tab_ordinal"
+private const val SAVED_CITIES_SCENE_KEY = "saved_cities_list_detail"
+private const val SETTINGS_SCENE_KEY = "settings_supporting_pane"
+
+private val TOP_LEVEL_ROUTES: Set<NavKey> = TopLevelDestination.entries
+    .mapTo(linkedSetOf()) { it.route }
+
+@Immutable
+data class ActiveShortcutContext(
+    val showTopLevelNavigation: Boolean = true,
+    val canRefreshLocation: Boolean = false,
+    val canAddCity: Boolean = false,
+    val canFocusSearch: Boolean = false,
+    val canDismissMode: Boolean = false,
+)
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun PrayerTimesNavHost(
     modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController(),
-    resetToPrayerTimesTrigger: Int = 0,
-) {
-    LaunchedEffect(resetToPrayerTimesTrigger) {
-        if (resetToPrayerTimesTrigger > 0) {
-            navController.popBackStack(MainDestination, inclusive = false)
-        }
-    }
-
-    NavHost(
-        navController = navController,
-        startDestination = MainDestination,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        composable<MainDestination> {
-            MainScreen(
-                resetToPrayerTimesTrigger = resetToPrayerTimesTrigger,
-                onNavigateToAlarmSettings = {
-                    navController.navigate(AlarmSettingsDestination) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToCitySearch = { purpose ->
-                    navController.navigate(CitySearchDestination(purpose = purpose)) {
-                        launchSingleTop = true
-                    }
-                },
-            )
-        }
-        composable<AlarmSettingsDestination> {
-            AlarmSettingsRoute(
-                viewModel = hiltViewModel(),
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-            )
-        }
-        composable<CitySearchDestination> { backStackEntry ->
-            val route = backStackEntry.toRoute<CitySearchDestination>()
-            CitySearchRoute(
-                viewModel = hiltViewModel(),
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
-                onCitySelected = {
-                    navController.popBackStack()
-                },
-                purpose = route.purpose,
-            )
-        }
-    }
-}
-
-@Composable
-fun MainScreen(
-    onNavigateToAlarmSettings: () -> Unit,
-    onNavigateToCitySearch: (CitySearchPurpose) -> Unit,
-    modifier: Modifier = Modifier,
-    resetToPrayerTimesTrigger: Int = 0,
+    shouldResetToPrayerTimes: Boolean = false,
+    onResetToPrayerTimesHandled: () -> Unit = {},
+    onShortcutContextChanged: (ActiveShortcutContext) -> Unit = {},
     mainViewModel: MainViewModel = hiltViewModel(),
-    tabNavController: NavHostController = rememberNavController(),
 ) {
     val context = LocalContext.current
     val presetPromptState by mainViewModel.presetPromptState.collectAsStateWithLifecycle()
-    var lastHandledResetTrigger by rememberSaveable { mutableIntStateOf(0) }
+    val savedCitiesViewModel: SavedCitiesViewModel = hiltViewModel()
+    val savedCitiesUiState by savedCitiesViewModel.uiState.collectAsStateWithLifecycle()
+    var refreshShortcutTick by rememberSaveable { mutableIntStateOf(0) }
+    var hasCitySearchQuery by rememberSaveable { mutableStateOf(false) }
+    var isQiblaModalOpen by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(resetToPrayerTimesTrigger) {
-        if (resetToPrayerTimesTrigger > lastHandledResetTrigger) {
-            lastHandledResetTrigger = resetToPrayerTimesTrigger
-            tabNavController.navigate(PrayerTimesDestination) {
-                popUpTo(tabNavController.graph.findStartDestination().id) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = true
-            }
+    val navigationState = rememberNavigationState(
+        startRoute = PrayerTimesDestination,
+        topLevelRoutes = TOP_LEVEL_ROUTES,
+    )
+    val navigator = remember(navigationState) { Navigator(navigationState) }
+
+    LaunchedEffect(shouldResetToPrayerTimes) {
+        if (shouldResetToPrayerTimes) {
+            navigator.resetToStart()
+            onResetToPrayerTimesHandled()
         }
     }
 
@@ -125,25 +129,197 @@ fun MainScreen(
         )
     }
 
-    val navBackStackEntry by tabNavController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = remember(windowAdaptiveInfo) {
+        calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    }
+    val isExpandedMultiPane = directive.maxHorizontalPartitions > 1
+    val listDetailSceneStrategy = rememberListDetailSceneStrategy<NavKey>(directive = directive)
+    val supportingPaneSceneStrategy = rememberSupportingPaneSceneStrategy<NavKey>(
+        backNavigationBehavior = BackNavigationBehavior.PopUntilCurrentDestinationChange,
+        directive = directive,
+    )
+
+    val entryProvider = remember(navigator, isExpandedMultiPane, savedCitiesViewModel) {
+        entryProvider {
+            entry<PrayerTimesDestination>(
+                metadata = tabOrderMetadata(TopLevelDestination.PRAYER_TIMES),
+            ) {
+                PrayerTimesRoute(
+                    viewModel = hiltViewModel(),
+                    refreshShortcutTick = refreshShortcutTick,
+                )
+            }
+            entry<SavedCitiesDestination>(
+                metadata = tabOrderMetadata(TopLevelDestination.SAVED_CITIES) +
+                    ListDetailSceneStrategy.listPane(
+                        sceneKey = SAVED_CITIES_SCENE_KEY,
+                        detailPlaceholder = {
+                            SavedCityDetailPlaceholder(
+                                windowInsets = if (isExpandedMultiPane) {
+                                    WindowInsets.safeDrawing.only(
+                                        WindowInsetsSides.Vertical + WindowInsetsSides.End,
+                                    )
+                                } else {
+                                    WindowInsets.safeDrawing
+                                },
+                            )
+                        },
+                    ),
+            ) {
+                val activeDetailCityId = (navigationState.currentRoute as? SavedCityDetailDestination)?.cityId
+                SavedCitiesRoute(
+                    viewModel = savedCitiesViewModel,
+                    activeDetailCityId = activeDetailCityId,
+                    onAddCityClick = dropUnlessResumed {
+                        navigator.navigate(CitySearchDestination(purpose = CitySearchPurpose.ADD_SAVED_CITY))
+                    },
+                    onOpenCityDetail = { cityId ->
+                        navigator.openSavedCityDetail(cityId)
+                    },
+                )
+            }
+            entry<SavedCityDetailDestination>(
+                metadata = ListDetailSceneStrategy.detailPane(
+                    sceneKey = SAVED_CITIES_SCENE_KEY,
+                ),
+            ) { key ->
+                SavedCityDetailRoute(
+                    cityId = key.cityId,
+                    viewModel = savedCitiesViewModel,
+                    showBackButton = !isExpandedMultiPane,
+                    onNavigateBack = dropUnlessResumed {
+                        navigator.goBack()
+                    },
+                )
+            }
+            entry<QiblaDestination>(
+                metadata = tabOrderMetadata(TopLevelDestination.QIBLA),
+            ) {
+                QiblaRoute(
+                    viewModel = hiltViewModel(),
+                    refreshShortcutTick = refreshShortcutTick,
+                    onModalVisibilityChanged = { isQiblaModalOpen = it },
+                )
+            }
+            entry<SettingsDestination>(
+                metadata = tabOrderMetadata(TopLevelDestination.SETTINGS) +
+                    SupportingPaneSceneStrategy.mainPane(
+                        sceneKey = SETTINGS_SCENE_KEY,
+                    ),
+            ) {
+                SettingsRoute(
+                    viewModel = hiltViewModel(),
+                    onNavigateToAlarmSettings = dropUnlessResumed {
+                        navigator.navigate(AlarmSettingsDestination)
+                    },
+                    onNavigateToCitySearch = dropUnlessResumed {
+                        navigator.navigate(CitySearchDestination(purpose = CitySearchPurpose.SELECT_PRIMARY_CITY))
+                    },
+                )
+            }
+            entry<AlarmSettingsDestination>(
+                metadata = SupportingPaneSceneStrategy.supportingPane(
+                    sceneKey = SETTINGS_SCENE_KEY,
+                ),
+            ) {
+                AlarmSettingsRoute(
+                    viewModel = hiltViewModel(),
+                    showBackButton = !isExpandedMultiPane,
+                    onNavigateBack = dropUnlessResumed {
+                        navigator.goBack()
+                    },
+                )
+            }
+            entry<CitySearchDestination> { key ->
+                val viewModel = hiltViewModel<CitySearchViewModel, CitySearchViewModel.Factory>(
+                    creationCallback = { factory -> factory.create(key.purpose) },
+                )
+                CitySearchRoute(
+                    viewModel = viewModel,
+                    onNavigateBack = dropUnlessResumed {
+                        navigator.goBack()
+                    },
+                    onCitySelected = {
+                        if (navigationState.currentRoute is CitySearchDestination) {
+                            navigator.goBack()
+                        }
+                    },
+                    onHasSearchQueryChanged = { hasCitySearchQuery = it },
+                )
+            }
+        }
+    }
+
+    val isTopLevelScreen = navigationState.currentRoute in TOP_LEVEL_ROUTES
+    val isMultiPaneDetailOrSupporting = isExpandedMultiPane && (
+        navigationState.currentRoute is SavedCityDetailDestination ||
+            navigationState.currentRoute is AlarmSettingsDestination
+        )
+    val shouldShowNavBar = isTopLevelScreen || isMultiPaneDetailOrSupporting
+    val isOnSavedCitiesScreen = (navigationState.currentRoute == SavedCitiesDestination) ||
+        (isExpandedMultiPane && (navigationState.currentRoute is SavedCityDetailDestination))
+    val canRefreshLocation = (navigationState.currentRoute == PrayerTimesDestination) ||
+        (navigationState.currentRoute == QiblaDestination)
+    val canFocusSearch = navigationState.currentRoute is CitySearchDestination
+    val isModalOpen = (presetPromptState != null) || isQiblaModalOpen
+    val canDismissMode = isModalOpen ||
+        (isOnSavedCitiesScreen && savedCitiesUiState.isEditMode) ||
+        (canFocusSearch && hasCitySearchQuery)
+    val shortcutContext = ActiveShortcutContext(
+        showTopLevelNavigation = shouldShowNavBar && !isModalOpen,
+        canRefreshLocation = canRefreshLocation && !isModalOpen,
+        canAddCity = isOnSavedCitiesScreen && !savedCitiesUiState.isLoading && !isModalOpen,
+        canFocusSearch = canFocusSearch && !isModalOpen,
+        canDismissMode = canDismissMode,
+    )
+    LaunchedEffect(shortcutContext) {
+        onShortcutContextChanged(shortcutContext)
+    }
+
+    val layoutType = NavigationSuiteScaffoldDefaults.navigationSuiteType(windowAdaptiveInfo)
+    val navigationSuiteScaffoldState = rememberNavigationSuiteScaffoldState(
+        initialValue = if (shouldShowNavBar) {
+            NavigationSuiteScaffoldValue.Visible
+        } else {
+            NavigationSuiteScaffoldValue.Hidden
+        },
+    )
+
+    LaunchedEffect(shouldShowNavBar) {
+        if (shouldShowNavBar) {
+            navigationSuiteScaffoldState.show()
+        } else {
+            navigationSuiteScaffoldState.hide()
+        }
+    }
+
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val predictiveSpatialSpec = remember {
+        spring<IntOffset>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        )
+    }
+    val predictiveEffectsSpec = remember {
+        spring<Float>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        )
+    }
+    val directionSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     NavigationSuiteScaffold(
+        layoutType = layoutType,
+        state = navigationSuiteScaffoldState,
         navigationSuiteItems = {
             TopLevelDestination.entries.forEach { destination ->
-                val isSelected = currentDestination.isTopLevelDestination(destination)
+                val isSelected = destination.route == navigationState.topLevelRoute
                 item(
                     selected = isSelected,
                     onClick = {
-                        if (!isSelected) {
-                            tabNavController.navigate(destination.toRoute()) {
-                                popUpTo(tabNavController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
+                        navigator.navigate(destination.route)
                     },
                     icon = {
                         Icon(
@@ -158,59 +334,169 @@ fun MainScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                 )
             }
         },
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    when {
+                        event.isCtrlPressed -> {
+                            val targetDestination = if (shouldShowNavBar) {
+                                when (event.key) {
+                                    Key.One -> TopLevelDestination.PRAYER_TIMES
+                                    Key.Two -> TopLevelDestination.SAVED_CITIES
+                                    Key.Three -> TopLevelDestination.QIBLA
+                                    Key.Four -> TopLevelDestination.SETTINGS
+                                    else -> null
+                                }
+                            } else {
+                                null
+                            }
+                            when {
+                                targetDestination != null -> {
+                                    navigator.navigate(targetDestination.route)
+                                    true
+                                }
+                                canRefreshLocation && event.key == Key.R -> {
+                                    refreshShortcutTick++
+                                    true
+                                }
+                                isOnSavedCitiesScreen && event.key == Key.N &&
+                                    !savedCitiesUiState.isLoading -> {
+                                    navigator.navigate(
+                                        CitySearchDestination(purpose = CitySearchPurpose.ADD_SAVED_CITY),
+                                    )
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
+                        canRefreshLocation && event.key == Key.F5 -> {
+                            refreshShortcutTick++
+                            true
+                        }
+                        isOnSavedCitiesScreen && event.key == Key.Escape &&
+                            savedCitiesUiState.isEditMode -> {
+                            savedCitiesViewModel.onToggleEditMode()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            },
     ) {
-        NavHost(
-            navController = tabNavController,
-            startDestination = PrayerTimesDestination,
+        NavDisplay(
+            entries = navigationState.toEntries(entryProvider),
+            onBack = { navigator.goBack() },
+            sceneStrategies = listOf(listDetailSceneStrategy, supportingPaneSceneStrategy),
             modifier = Modifier.fillMaxSize(),
-        ) {
-            composable<PrayerTimesDestination> {
-                PrayerTimesRoute(
-                    viewModel = hiltViewModel(),
+            transitionSpec = {
+                resolveNavigationTransition(
+                    initialScene = initialState,
+                    targetScene = targetState,
+                    isPop = false,
+                    directionSign = directionSign,
+                    spatialSpec = spatialSpec,
+                    effectsSpec = effectsSpec,
                 )
-            }
-            composable<SavedCitiesDestination> {
-                SavedCitiesRoute(
-                    viewModel = hiltViewModel(),
-                    onAddCityClick = {
-                        onNavigateToCitySearch(CitySearchPurpose.ADD_SAVED_CITY)
-                    },
+            },
+            popTransitionSpec = {
+                resolveNavigationTransition(
+                    initialScene = initialState,
+                    targetScene = targetState,
+                    isPop = true,
+                    directionSign = directionSign,
+                    spatialSpec = spatialSpec,
+                    effectsSpec = effectsSpec,
                 )
-            }
-            composable<QiblaDestination> {
-                QiblaRoute(
-                    viewModel = hiltViewModel(),
+            },
+            predictivePopTransitionSpec = { swipeEdge ->
+                val popDirection = when (swipeEdge) {
+                    NavigationEvent.EDGE_LEFT -> 1
+                    NavigationEvent.EDGE_RIGHT -> -1
+                    else -> directionSign
+                }
+                horizontalSlideTransform(
+                    enterOffsetDirection = -popDirection,
+                    exitOffsetDirection = popDirection,
+                    spatialSpec = predictiveSpatialSpec,
+                    effectsSpec = predictiveEffectsSpec,
                 )
-            }
-            composable<SettingsDestination> {
-                SettingsRoute(
-                    viewModel = hiltViewModel(),
-                    onNavigateToAlarmSettings = onNavigateToAlarmSettings,
-                    onNavigateToCitySearch = {
-                        onNavigateToCitySearch(CitySearchPurpose.SELECT_PRIMARY_CITY)
-                    },
-                )
-            }
+            },
+        )
+    }
+}
+
+private fun tabOrderMetadata(destination: TopLevelDestination): Map<String, Any> =
+    mapOf(TAB_ORDINAL_METADATA_KEY to destination.ordinal)
+
+private fun directTabOrdinal(scene: Scene<NavKey>): Int? =
+    scene.entries.lastOrNull()?.metadata?.get(TAB_ORDINAL_METADATA_KEY) as? Int
+
+private fun owningTabOrdinal(scene: Scene<NavKey>): Int? =
+    directTabOrdinal(scene)
+        ?: scene.previousEntries.asReversed().firstNotNullOfOrNull {
+            it.metadata[TAB_ORDINAL_METADATA_KEY] as? Int
         }
+
+private fun resolveNavigationTransition(
+    initialScene: Scene<NavKey>,
+    targetScene: Scene<NavKey>,
+    isPop: Boolean,
+    directionSign: Int,
+    spatialSpec: FiniteAnimationSpec<IntOffset>,
+    effectsSpec: FiniteAnimationSpec<Float>,
+): ContentTransform {
+    val initialOrdinal = directTabOrdinal(initialScene)
+    val targetOrdinal = directTabOrdinal(targetScene)
+    val owningInitialOrdinal = owningTabOrdinal(initialScene)
+
+    return if ((initialOrdinal != null) && (targetOrdinal != null)) {
+        val slideDirection = if (targetOrdinal >= initialOrdinal) directionSign else -directionSign
+        horizontalSlideTransform(
+            enterOffsetDirection = slideDirection,
+            exitOffsetDirection = -slideDirection,
+            spatialSpec = spatialSpec,
+            effectsSpec = effectsSpec,
+        )
+    } else if ((owningInitialOrdinal != null) && (targetOrdinal != null) && (owningInitialOrdinal != targetOrdinal)) {
+        val slideDirection = if (targetOrdinal >= owningInitialOrdinal) directionSign else -directionSign
+        horizontalSlideTransform(
+            enterOffsetDirection = slideDirection,
+            exitOffsetDirection = -slideDirection,
+            spatialSpec = spatialSpec,
+            effectsSpec = effectsSpec,
+        )
+    } else if (isPop) {
+        horizontalSlideTransform(
+            enterOffsetDirection = -directionSign,
+            exitOffsetDirection = directionSign,
+            spatialSpec = spatialSpec,
+            effectsSpec = effectsSpec,
+        )
+    } else {
+        horizontalSlideTransform(
+            enterOffsetDirection = directionSign,
+            exitOffsetDirection = -directionSign,
+            spatialSpec = spatialSpec,
+            effectsSpec = effectsSpec,
+        )
     }
 }
 
-private fun TopLevelDestination.toRoute(): Any = when (this) {
-    TopLevelDestination.PRAYER_TIMES -> PrayerTimesDestination
-    TopLevelDestination.SAVED_CITIES -> SavedCitiesDestination
-    TopLevelDestination.QIBLA -> QiblaDestination
-    TopLevelDestination.SETTINGS -> SettingsDestination
-}
-
-private fun NavDestination?.isTopLevelDestination(destination: TopLevelDestination): Boolean {
-    return when (destination) {
-        TopLevelDestination.PRAYER_TIMES -> this?.hasRoute<PrayerTimesDestination>() == true
-        TopLevelDestination.SAVED_CITIES -> this?.hasRoute<SavedCitiesDestination>() == true
-        TopLevelDestination.QIBLA -> this?.hasRoute<QiblaDestination>() == true
-        TopLevelDestination.SETTINGS -> this?.hasRoute<SettingsDestination>() == true
-    }
-}
+private fun horizontalSlideTransform(
+    enterOffsetDirection: Int,
+    exitOffsetDirection: Int,
+    spatialSpec: FiniteAnimationSpec<IntOffset>,
+    effectsSpec: FiniteAnimationSpec<Float>,
+    exitFraction: Int = 4,
+): ContentTransform =
+    (slideInHorizontally(animationSpec = spatialSpec) { enterOffsetDirection * (it / 4) } +
+        fadeIn(animationSpec = effectsSpec)) togetherWith
+        (slideOutHorizontally(animationSpec = spatialSpec) { exitOffsetDirection * (it / exitFraction) } +
+            fadeOut(animationSpec = effectsSpec))

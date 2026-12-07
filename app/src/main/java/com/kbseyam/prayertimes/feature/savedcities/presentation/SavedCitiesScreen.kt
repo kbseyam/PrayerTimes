@@ -4,27 +4,37 @@ import android.content.res.Configuration
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -33,10 +43,10 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -45,28 +55,43 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.adaptive.layout.AnimatedPane
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
-import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
-import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
@@ -77,15 +102,20 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCitiesEmptyState
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityCard
-import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityDetailPane
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.sampleSavedCitySchedule
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -95,35 +125,58 @@ import java.time.LocalTime
 fun SavedCitiesRoute(
     viewModel: SavedCitiesViewModel,
     onAddCityClick: () -> Unit,
+    onOpenCityDetail: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    activeDetailCityId: Int? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
+    val isResumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+    val editModeBackState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+
+    NavigationBackHandler(
+        state = editModeBackState,
+        isBackEnabled = uiState.isEditMode && isResumed,
+        onBackCompleted = viewModel::onToggleEditMode,
+    )
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> viewModel.startTicker()
-                Lifecycle.Event.ON_STOP -> viewModel.stopTicker()
+                Lifecycle.Event.ON_START -> viewModel.acquireTicker(lifecycleOwner)
+                Lifecycle.Event.ON_STOP -> viewModel.releaseTicker(lifecycleOwner)
                 else -> {}
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            viewModel.releaseTicker(lifecycleOwner)
             lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val editModeBackProgress = remember(editModeBackState) {
+        {
+            (editModeBackState.transitionState as? NavigationEventTransitionState.InProgress)
+                ?.latestEvent?.progress ?: 0f
         }
     }
 
     SavedCitiesScreen(
         uiState = uiState,
         currentInstant = viewModel.currentInstant,
+        editModeBackProgress = editModeBackProgress,
+        activeDetailCityId = activeDetailCityId,
         onAddCityClick = onAddCityClick,
         onToggleEditMode = viewModel::onToggleEditMode,
         onPreviousDay = viewModel::onPreviousDay,
         onNextDay = viewModel::onNextDay,
         onToday = viewModel::onToday,
-        onToggleExpandCity = viewModel::onToggleExpandCity,
-        onSelectCityForDetail = viewModel::onSelectCityForDetail,
+        onOpenCityDetail = { cityId ->
+            viewModel.onSelectCityForDetail(cityId)
+            onOpenCityDetail(cityId)
+        },
         onSetAsPrimaryCity = viewModel::onSetAsPrimaryCity,
         onRemoveCity = viewModel::onRemoveCity,
         onMoveCityUp = viewModel::onMoveCityUp,
@@ -132,7 +185,7 @@ fun SavedCitiesRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SavedCitiesScreen(
     uiState: SavedCitiesUiState,
@@ -142,39 +195,75 @@ fun SavedCitiesScreen(
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
     onToday: () -> Unit,
-    onToggleExpandCity: (Int) -> Unit,
-    onSelectCityForDetail: (Int) -> Unit,
+    onOpenCityDetail: (Int) -> Unit,
     onSetAsPrimaryCity: (CityEntity) -> Unit,
     onRemoveCity: (CityEntity) -> Unit,
     onMoveCityUp: (Int) -> Unit,
     onMoveCityDown: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    activeDetailCityId: Int? = null,
+    editModeBackProgress: () -> Float = { 0f },
 ) {
     val context = LocalContext.current
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
 
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = remember(windowAdaptiveInfo) {
+        calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    }
     val isMediumOrExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
-    val isExpandedMultiPane = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
-        WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
-    )
+    val isMultiPane = directive.maxHorizontalPartitions > 1
+    val isDesktop = rememberIsDesktopEnvironment()
     val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val isFabExpanded by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 40
+            gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 40
         }
     }
+
+    val screenFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        screenFocusRequester.requestFocus()
+    }
+
+    val editModeScaleProvider = rememberEditModeBackScale(
+        isEditMode = uiState.isEditMode,
+        backProgressProvider = editModeBackProgress,
+    )
 
     Scaffold(
         modifier = modifier
             .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    when {
+                        event.isCtrlPressed && event.key == Key.N && !uiState.isLoading -> {
+                            onAddCityClick()
+                            true
+                        }
+                        event.key == Key.Escape && uiState.isEditMode -> {
+                            onToggleEditMode()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
             .nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets.safeDrawing,
+        contentWindowInsets = if (isMultiPane) {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
+        } else {
+            WindowInsets.safeDrawing
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -184,26 +273,40 @@ fun SavedCitiesScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
+                windowInsets = if (isMultiPane) {
+                    TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Start)
+                } else {
+                    TopAppBarDefaults.windowInsets
+                },
                 actions = {
                     AnimatedVisibility(
                         visible = uiState.cities.isNotEmpty(),
                         enter = fadeIn() + scaleIn(initialScale = 0.85f),
                         exit = fadeOut() + scaleOut(targetScale = 0.85f),
                     ) {
-                        IconButton(onClick = onToggleEditMode) {
+                        val actionLabel = stringResource(
+                            if (uiState.isEditMode) {
+                                R.string.saved_cities_done
+                            } else {
+                                R.string.saved_cities_edit
+                            },
+                        )
+                        val tooltipText = if (isDesktop && uiState.isEditMode) {
+                            stringResource(R.string.saved_cities_done_tooltip)
+                        } else {
+                            actionLabel
+                        }
+                        TooltipIconButton(
+                            tooltipText = tooltipText,
+                            onClick = onToggleEditMode,
+                        ) {
                             Icon(
                                 imageVector = if (uiState.isEditMode) {
                                     Icons.Rounded.Check
                                 } else {
                                     Icons.Rounded.Edit
                                 },
-                                contentDescription = stringResource(
-                                    if (uiState.isEditMode) {
-                                        R.string.saved_cities_done
-                                    } else {
-                                        R.string.saved_cities_edit
-                                    },
-                                ),
+                                contentDescription = actionLabel,
                             )
                         }
                     }
@@ -217,38 +320,58 @@ fun SavedCitiesScreen(
                 enter = fadeIn() + scaleIn(initialScale = 0.85f),
                 exit = fadeOut() + scaleOut(targetScale = 0.85f),
             ) {
-                ExtendedFloatingActionButton(
-                    onClick = onAddCityClick,
-                    expanded = isFabExpanded,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.AddLocationAlt,
-                            contentDescription = null,
-                        )
+                val addCityLabel = stringResource(R.string.saved_cities_add_city)
+                val addCityTooltip = stringResource(
+                    if (isDesktop) {
+                        R.string.saved_cities_add_city_tooltip
+                    } else {
+                        R.string.saved_cities_add_city
                     },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.saved_cities_add_city),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
+                val fabContent: @Composable () -> Unit = {
+                    ExtendedFloatingActionButton(
+                        onClick = onAddCityClick,
+                        expanded = isFabExpanded,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Rounded.AddLocationAlt,
+                                contentDescription = null,
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = addCityLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                    )
+                }
+                if (isDesktop || !isFabExpanded) {
+                    AdaptivePlainTooltip(
+                        tooltipText = addCityTooltip,
+                        content = fabContent,
+                    )
+                } else {
+                    fabContent()
+                }
             }
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             when {
                 uiState.isLoading -> {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
@@ -256,52 +379,10 @@ fun SavedCitiesScreen(
                 }
 
                 uiState.cities.isEmpty() -> {
-                    SavedCitiesEmptyState(onAddCityClick = onAddCityClick)
-                }
-
-                isExpandedMultiPane -> {
-                    val directive = calculatePaneScaffoldDirective(windowAdaptiveInfo)
-                    val scaffoldValue = ThreePaneScaffoldValue(
-                        primary = PaneAdaptedValue.Expanded,
-                        secondary = PaneAdaptedValue.Expanded,
-                        tertiary = PaneAdaptedValue.Hidden,
-                    )
-
-                    ListDetailPaneScaffold(
-                        directive = directive,
-                        value = scaffoldValue,
-                        listPane = {
-                            AnimatedPane {
-                                SavedCitiesListContent(
-                                    uiState = uiState,
-                                    use24HourFormat = use24HourFormat,
-                                    currentInstant = currentInstant,
-                                    horizontalPadding = horizontalPadding,
-                                    listState = listState,
-                                    isMultiPane = true,
-                                    onPreviousDay = onPreviousDay,
-                                    onNextDay = onNextDay,
-                                    onToday = onToday,
-                                    onCardClick = onSelectCityForDetail,
-                                    onSetAsPrimaryCity = onSetAsPrimaryCity,
-                                    onRemoveCity = onRemoveCity,
-                                    onMoveCityUp = onMoveCityUp,
-                                    onMoveCityDown = onMoveCityDown,
-                                )
-                            }
-                        },
-                        detailPane = {
-                            AnimatedPane {
-                                SavedCityDetailPane(
-                                    citySchedule = uiState.selectedCity,
-                                    use24HourFormat = use24HourFormat,
-                                    currentInstant = currentInstant,
-                                    onSetAsPrimary = { onSetAsPrimaryCity(it.city) },
-                                    onRemove = { onRemoveCity(it.city) },
-                                )
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
+                    SavedCitiesEmptyState(
+                        onAddCityClick = onAddCityClick,
+                        contentPadding = innerPadding,
+                        modifier = Modifier.consumeWindowInsets(innerPadding),
                     )
                 }
 
@@ -311,21 +392,64 @@ fun SavedCitiesScreen(
                         use24HourFormat = use24HourFormat,
                         currentInstant = currentInstant,
                         horizontalPadding = horizontalPadding,
-                        listState = listState,
-                        isMultiPane = false,
+                        gridState = gridState,
+                        isMultiPane = isMultiPane,
+                        activeDetailCityId = activeDetailCityId,
+                        contentPadding = innerPadding,
+                        itemScaleProvider = editModeScaleProvider,
                         onPreviousDay = onPreviousDay,
                         onNextDay = onNextDay,
                         onToday = onToday,
-                        onCardClick = onToggleExpandCity,
+                        onCardClick = { cityId ->
+                            if (!uiState.isEditMode) {
+                                onOpenCityDetail(cityId)
+                            }
+                        },
                         onSetAsPrimaryCity = onSetAsPrimaryCity,
                         onRemoveCity = onRemoveCity,
                         onMoveCityUp = onMoveCityUp,
                         onMoveCityDown = onMoveCityDown,
-                        modifier = Modifier.widthIn(max = 840.dp),
+                        modifier = if (isMultiPane) Modifier else Modifier.widthIn(max = 840.dp),
                     )
                 }
             }
+
+            StatusBarProtection(
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
+    }
+}
+
+@Composable
+private fun rememberEditModeBackScale(
+    isEditMode: Boolean,
+    backProgressProvider: () -> Float,
+): () -> Float {
+    val scaleAnimatable = remember { Animatable(1f) }
+    val currentBackProgressProvider by rememberUpdatedState(backProgressProvider)
+
+    LaunchedEffect(isEditMode) {
+        snapshotFlow {
+            if (isEditMode) currentBackProgressProvider().coerceIn(0f, 1f) else 0f
+        }.collectLatest { progress ->
+            val targetScale = 1f - (progress * 0.04f)
+            if (progress > 0f) {
+                scaleAnimatable.snapTo(targetScale)
+            } else if (scaleAnimatable.value != 1f) {
+                scaleAnimatable.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                )
+            }
+        }
+    }
+
+    return remember(scaleAnimatable) {
+        { scaleAnimatable.value }
     }
 }
 
@@ -334,9 +458,12 @@ private fun SavedCitiesListContent(
     uiState: SavedCitiesUiState,
     use24HourFormat: Boolean,
     currentInstant: StateFlow<Instant>,
-    horizontalPadding: androidx.compose.ui.unit.Dp,
-    listState: androidx.compose.foundation.lazy.LazyListState,
+    horizontalPadding: Dp,
+    gridState: LazyGridState,
     isMultiPane: Boolean,
+    activeDetailCityId: Int?,
+    contentPadding: PaddingValues,
+    itemScaleProvider: () -> Float,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
     onToday: () -> Unit,
@@ -347,24 +474,38 @@ private fun SavedCitiesListContent(
     onMoveCityDown: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(340.dp),
+        state = gridState,
+        modifier = modifier
+            .fillMaxSize()
+            .consumeWindowInsets(contentPadding),
+        contentPadding = contentPadding + PaddingValues(
             start = horizontalPadding,
-            end = if (isMultiPane) 16.dp else horizontalPadding,
+            end = if (isMultiPane) 0.dp else horizontalPadding,
             top = 8.dp,
             bottom = 96.dp,
         ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "day_comparison_bar", contentType = "day_bar") {
+        item(
+            key = "day_comparison_bar",
+            span = { GridItemSpan(maxLineSpan) },
+            contentType = "day_bar",
+        ) {
             DayComparisonBar(
                 dayOffset = uiState.dayOffset,
                 onPreviousDay = onPreviousDay,
                 onNextDay = onNextDay,
                 onToday = onToday,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val scale = itemScaleProvider()
+                        scaleX = scale
+                        scaleY = scale
+                    },
             )
         }
 
@@ -376,7 +517,7 @@ private fun SavedCitiesListContent(
             SavedCityCard(
                 citySchedule = citySchedule,
                 use24HourFormat = use24HourFormat,
-                isExpanded = !isMultiPane && (uiState.expandedCityId == citySchedule.city.id),
+                isExpanded = false,
                 isEditMode = uiState.isEditMode,
                 canMoveUp = index > 0,
                 canMoveDown = index < uiState.cities.lastIndex,
@@ -386,12 +527,17 @@ private fun SavedCitiesListContent(
                 onRemove = { onRemoveCity(citySchedule.city) },
                 onMoveUp = { onMoveCityUp(citySchedule.city.id) },
                 onMoveDown = { onMoveCityDown(citySchedule.city.id) },
-                isSelectedInPane = isMultiPane && (uiState.selectedCity?.city?.id == citySchedule.city.id),
+                isSelectedInPane = isMultiPane && (activeDetailCityId == citySchedule.city.id),
                 showFullGrid = !isMultiPane,
                 isToday = uiState.dayOffset == 0L,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateItem(),
+                    .animateItem()
+                    .graphicsLayer {
+                        val scale = itemScaleProvider()
+                        scaleX = scale
+                        scaleY = scale
+                    },
             )
         }
     }
@@ -418,10 +564,14 @@ private fun DayComparisonBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconButton(onClick = onPreviousDay) {
+            val prevLabel = stringResource(R.string.nav_previous_day)
+            TooltipIconButton(
+                tooltipText = prevLabel,
+                onClick = onPreviousDay,
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.nav_previous_day),
+                    contentDescription = prevLabel,
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -453,6 +603,7 @@ private fun DayComparisonBar(
                         onClick = onToday,
                         shape = MaterialTheme.shapes.small,
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Today,
@@ -474,10 +625,14 @@ private fun DayComparisonBar(
                 }
             }
 
-            IconButton(onClick = onNextDay) {
+            val nextLabel = stringResource(R.string.nav_next_day)
+            TooltipIconButton(
+                tooltipText = nextLabel,
+                onClick = onNextDay,
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = stringResource(R.string.nav_next_day),
+                    contentDescription = nextLabel,
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -546,8 +701,7 @@ private fun SavedCitiesScreenLightPreview() {
             onPreviousDay = {},
             onNextDay = {},
             onToday = {},
-            onToggleExpandCity = {},
-            onSelectCityForDetail = {},
+            onOpenCityDetail = {},
             onSetAsPrimaryCity = {},
             onRemoveCity = {},
             onMoveCityUp = {},
@@ -563,7 +717,6 @@ private fun SavedCitiesScreenDarkPreview() {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(sampleSavedCitySchedule, previewTokyoCitySchedule),
-                expandedCityId = sampleSavedCitySchedule.city.id,
                 isLoading = false,
             ),
             currentInstant = MutableStateFlow(Instant.now()),
@@ -572,8 +725,7 @@ private fun SavedCitiesScreenDarkPreview() {
             onPreviousDay = {},
             onNextDay = {},
             onToday = {},
-            onToggleExpandCity = {},
-            onSelectCityForDetail = {},
+            onOpenCityDetail = {},
             onSetAsPrimaryCity = {},
             onRemoveCity = {},
             onMoveCityUp = {},
@@ -592,14 +744,14 @@ private fun SavedCitiesScreenTabletPreview() {
                 selectedCityId = sampleSavedCitySchedule.city.id,
                 isLoading = false,
             ),
+            activeDetailCityId = sampleSavedCitySchedule.city.id,
             currentInstant = MutableStateFlow(Instant.now()),
             onAddCityClick = {},
             onToggleEditMode = {},
             onPreviousDay = {},
             onNextDay = {},
             onToday = {},
-            onToggleExpandCity = {},
-            onSelectCityForDetail = {},
+            onOpenCityDetail = {},
             onSetAsPrimaryCity = {},
             onRemoveCity = {},
             onMoveCityUp = {},
@@ -623,8 +775,7 @@ private fun SavedCitiesScreenFontScalePreview() {
             onPreviousDay = {},
             onNextDay = {},
             onToday = {},
-            onToggleExpandCity = {},
-            onSelectCityForDetail = {},
+            onOpenCityDetail = {},
             onSetAsPrimaryCity = {},
             onRemoveCity = {},
             onMoveCityUp = {},
@@ -648,8 +799,7 @@ private fun SavedCitiesScreenEmptyPreview() {
             onPreviousDay = {},
             onNextDay = {},
             onToday = {},
-            onToggleExpandCity = {},
-            onSelectCityForDetail = {},
+            onOpenCityDetail = {},
             onSetAsPrimaryCity = {},
             onRemoveCity = {},
             onMoveCityUp = {},

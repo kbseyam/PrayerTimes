@@ -24,10 +24,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -37,7 +42,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -48,15 +52,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -72,6 +86,9 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.collections.immutable.persistentListOf
 import java.util.Locale
@@ -82,15 +99,16 @@ fun CitySearchRoute(
     onNavigateBack: () -> Unit,
     onCitySelected: () -> Unit,
     modifier: Modifier = Modifier,
-    purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
+    onHasSearchQueryChanged: (Boolean) -> Unit = {},
 ) {
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnCitySelected by rememberUpdatedState(onCitySelected)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                CitySearchEvent.CitySelected -> onCitySelected()
+                CitySearchEvent.CitySelected -> currentOnCitySelected()
             }
         }
     }
@@ -100,9 +118,10 @@ fun CitySearchRoute(
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onClearSearch = viewModel::onClearSearch,
-        onCityClick = { city -> viewModel.onSelectCity(city, purpose) },
+        onCityClick = { city -> viewModel.onSelectCity(city) },
         onNavigateBack = onNavigateBack,
-        purpose = purpose,
+        onHasSearchQueryChanged = onHasSearchQueryChanged,
+        purpose = uiState.purpose,
         modifier = modifier,
     )
 }
@@ -116,7 +135,8 @@ fun CitySearchScreen(
     onCityClick: (CityEntity) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
+    onHasSearchQueryChanged: (Boolean) -> Unit = {},
+    purpose: CitySearchPurpose = uiState.purpose,
 ) {
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -130,13 +150,44 @@ fun CitySearchScreen(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val haptic = LocalHapticFeedback.current
+    val isDesktop = rememberIsDesktopEnvironment()
+    val currentOnHasSearchQueryChanged by rememberUpdatedState(onHasSearchQueryChanged)
+    val hasSearchQuery = searchQuery.isNotEmpty()
+
+    LaunchedEffect(hasSearchQuery) {
+        currentOnHasSearchQueryChanged(hasSearchQuery)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            currentOnHasSearchQueryChanged(false)
+        }
+    }
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
     }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    when {
+                        event.isCtrlPressed && event.key == Key.F -> {
+                            focusRequester.requestFocus()
+                            true
+                        }
+                        event.key == Key.Escape && searchQuery.isNotEmpty() -> {
+                            onClearSearch()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            },
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Surface(
@@ -165,10 +216,14 @@ fun CitySearchScreen(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(onClick = onNavigateBack) {
+                        val backLabel = stringResource(R.string.city_search_back)
+                        TooltipIconButton(
+                            tooltipText = backLabel,
+                            onClick = onNavigateBack,
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.city_search_back),
+                                contentDescription = backLabel,
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
@@ -211,10 +266,17 @@ fun CitySearchScreen(
                                     enter = fadeIn(),
                                     exit = fadeOut(),
                                 ) {
-                                    IconButton(onClick = onClearSearch) {
+                                    val clearLabel = stringResource(R.string.city_search_clear)
+                                    val clearTooltip = stringResource(
+                                        if (isDesktop) R.string.city_search_clear_tooltip else R.string.city_search_clear,
+                                    )
+                                    TooltipIconButton(
+                                        tooltipText = clearTooltip,
+                                        onClick = onClearSearch,
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.city_search_clear),
+                                            contentDescription = clearLabel,
                                         )
                                     }
                                 }
@@ -236,16 +298,16 @@ fun CitySearchScreen(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             when {
                 uiState.isLoading -> {
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(
@@ -258,7 +320,10 @@ fun CitySearchScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = horizontalPadding),
+                            .consumeWindowInsets(innerPadding)
+                            .verticalScroll(rememberScrollState())
+                            .padding(innerPadding)
+                            .padding(horizontal = horizontalPadding, vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -282,21 +347,30 @@ fun CitySearchScreen(
                 }
 
                 else -> {
-                    LazyColumn(
+                    val gridState = rememberLazyGridState()
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(300.dp),
+                        state = gridState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .widthIn(max = 840.dp),
-                        contentPadding = PaddingValues(
+                            .widthIn(max = 840.dp)
+                            .consumeWindowInsets(innerPadding),
+                        contentPadding = innerPadding + PaddingValues(
                             start = horizontalPadding,
                             end = horizontalPadding,
                             top = 12.dp,
                             bottom = 80.dp,
                         ),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val showLocalSection = !uiState.isSearchMode && uiState.localCities.isNotEmpty()
                         if (showLocalSection) {
-                            item(key = "city_local_header", contentType = "header") {
+                            item(
+                                key = "city_local_header",
+                                span = { GridItemSpan(maxLineSpan) },
+                                contentType = "header",
+                            ) {
                                 Text(
                                     text = stringResource(R.string.city_search_local_header),
                                     style = MaterialTheme.typography.titleSmall,
@@ -332,7 +406,11 @@ fun CitySearchScreen(
                         }
 
                         if (uiState.cities.isNotEmpty()) {
-                            item(key = "city_results_header", contentType = "header") {
+                            item(
+                                key = "city_results_header",
+                                span = { GridItemSpan(maxLineSpan) },
+                                contentType = "header",
+                            ) {
                                 Text(
                                     text = stringResource(
                                         if (uiState.isSearchMode) {
@@ -462,6 +540,7 @@ private fun CityResultItem(
         ),
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) {},
     )

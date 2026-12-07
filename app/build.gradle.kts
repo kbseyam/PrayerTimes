@@ -63,7 +63,7 @@ dependencies {
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // DataStore & Room
     implementation(libs.androidx.datastore.preferences)
@@ -81,8 +81,12 @@ dependencies {
     // Prayer Calculation
     implementation(libs.adhan2)
 
-    // Navigation & Serialization
-    implementation(libs.androidx.navigation.compose)
+    // Navigation 3, NavigationEvent & Serialization
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.navigationevent)
+    implementation(libs.androidx.navigationevent.compose)
     implementation(libs.kotlinx.serialization.json)
 
     // Adaptive & Glance Widgets

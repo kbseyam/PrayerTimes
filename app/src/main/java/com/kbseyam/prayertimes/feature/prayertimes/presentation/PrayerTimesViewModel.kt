@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
@@ -41,6 +42,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class PrayerTimesViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val getPrayerTimesUseCase: GetPrayerTimesUseCase,
     getInitialPrayerScheduleUseCase: GetInitialPrayerScheduleUseCase,
     private val calculateNextPrayerUseCase: CalculateNextPrayerUseCase,
@@ -53,15 +55,24 @@ class PrayerTimesViewModel @Inject constructor(
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val initialSchedule: DailyPrayerSchedule = getInitialPrayerScheduleUseCase(
+    private val initialDayOffset: Long = savedStateHandle[KEY_DAY_OFFSET] ?: 0L
+    private val baseInitialSchedule: DailyPrayerSchedule = getInitialPrayerScheduleUseCase(
         referenceInstant = clock.instant(),
     )
+    private val initialSchedule: DailyPrayerSchedule = if (initialDayOffset == 0L) {
+        baseInitialSchedule
+    } else {
+        getInitialPrayerScheduleUseCase(
+            date = baseInitialSchedule.date.plusDays(initialDayOffset),
+            referenceInstant = clock.instant(),
+        )
+    }
 
     private val _uiState = MutableStateFlow(
         PrayerTimesUiState(
             schedule = initialSchedule,
             selectedDate = initialSchedule.date,
-            cityToday = initialSchedule.date,
+            cityToday = baseInitialSchedule.date,
         ),
     )
     val uiState: StateFlow<PrayerTimesUiState> = _uiState.asStateFlow()
@@ -93,8 +104,8 @@ class PrayerTimesViewModel @Inject constructor(
 
     private val scheduleTrigger = MutableStateFlow(
         ScheduleTrigger(
-            dayOffset = 0L,
-            cityTodayMarker = initialSchedule.date,
+            dayOffset = initialDayOffset,
+            cityTodayMarker = baseInitialSchedule.date,
         ),
     )
 
@@ -110,6 +121,7 @@ class PrayerTimesViewModel @Inject constructor(
         val currentOffset = ChronoUnit.DAYS.between(state.cityToday, state.selectedDate)
         val newOffset = currentOffset - 1L
         val previousDay = state.cityToday.plusDays(newOffset)
+        savedStateHandle[KEY_DAY_OFFSET] = newOffset
         _uiState.update { it.copy(selectedDate = previousDay) }
         scheduleTrigger.value = ScheduleTrigger(
             dayOffset = newOffset,
@@ -122,6 +134,7 @@ class PrayerTimesViewModel @Inject constructor(
         val currentOffset = ChronoUnit.DAYS.between(state.cityToday, state.selectedDate)
         val newOffset = currentOffset + 1L
         val nextDay = state.cityToday.plusDays(newOffset)
+        savedStateHandle[KEY_DAY_OFFSET] = newOffset
         _uiState.update { it.copy(selectedDate = nextDay) }
         scheduleTrigger.value = ScheduleTrigger(
             dayOffset = newOffset,
@@ -135,6 +148,7 @@ class PrayerTimesViewModel @Inject constructor(
         val state = _uiState.value
         val cityZoneId = state.schedule?.locationData?.getZoneId() ?: ZoneId.systemDefault()
         val cityToday = now.atZone(cityZoneId).toLocalDate()
+        savedStateHandle[KEY_DAY_OFFSET] = 0L
         _uiState.update { it.copy(selectedDate = cityToday, cityToday = cityToday) }
         scheduleTrigger.value = ScheduleTrigger(
             dayOffset = 0L,
@@ -197,6 +211,7 @@ class PrayerTimesViewModel @Inject constructor(
             val wasViewingToday = (state.selectedDate == state.cityToday)
             val newSelectedDate = if (wasViewingToday) newCityToday else state.selectedDate
             val newOffset = ChronoUnit.DAYS.between(newCityToday, newSelectedDate)
+            savedStateHandle[KEY_DAY_OFFSET] = newOffset
             withContext(mainDispatcher) {
                 _uiState.update {
                     it.copy(
@@ -272,5 +287,9 @@ class PrayerTimesViewModel @Inject constructor(
 
     fun clearErrorMessage() {
         _uiState.update { it.copy(userErrorMessage = null) }
+    }
+
+    private companion object {
+        const val KEY_DAY_OFFSET = "day_offset"
     }
 }
