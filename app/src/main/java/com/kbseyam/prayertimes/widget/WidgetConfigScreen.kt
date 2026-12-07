@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -12,25 +13,37 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,7 +63,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -65,21 +77,38 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -101,10 +130,16 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
@@ -116,7 +151,7 @@ data class WidgetCityOption(
     val countryName: String,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun WidgetConfigScreen(
     selectedMode: WidgetThemeMode,
@@ -131,16 +166,53 @@ fun WidgetConfigScreen(
     widgetSizes: List<DpSize> = emptyList(),
     schedule: DailyPrayerSchedule? = null,
     isSaving: Boolean = false,
+    savingBackProgress: () -> Float = { 0f },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = remember(windowAdaptiveInfo) {
+        calculatePaneScaffoldDirective(windowAdaptiveInfo)
+    }
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
+    val isDesktop = rememberIsDesktopEnvironment()
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val twoPaneSpacing = directive.horizontalPartitionSpacerSize.coerceAtLeast(16.dp)
     val haptic = LocalHapticFeedback.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val previewScrollState = rememberScrollState()
+    val optionsScrollState = rememberScrollState()
+    val compactGridState = rememberLazyGridState()
+    val screenFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        screenFocusRequester.requestFocus()
+    }
+
+    val backScaleAnimatable = remember { Animatable(1f) }
+    val currentSavingBackProgress by rememberUpdatedState(savingBackProgress)
+    LaunchedEffect(isSaving) {
+        snapshotFlow {
+            if (isSaving) currentSavingBackProgress().coerceIn(0f, 1f) else 0f
+        }.collectLatest { progress ->
+            val targetScale = 1f - (progress * 0.03f)
+            if (progress > 0f) {
+                backScaleAnimatable.snapTo(targetScale)
+            } else if (backScaleAnimatable.value != 1f) {
+                backScaleAnimatable.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+                )
+            }
+        }
+    }
 
     val portraitCandidate = remember(widgetSizes) {
         resolvePreviewWidgetSize(sizes = widgetSizes, isLandscape = false)
@@ -153,7 +225,48 @@ fun WidgetConfigScreen(
     val previewWidgetSize = if (previewLandscape) landscapeCandidate else portraitCandidate
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .focusRequester(screenFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (
+                    !isSaving &&
+                    event.type == KeyEventType.KeyDown &&
+                    event.nativeKeyEvent.repeatCount == 0
+                ) {
+                    when {
+                        event.isCtrlPressed && event.key == Key.S -> {
+                            onSave()
+                            true
+                        }
+                        event.key == Key.Escape -> {
+                            onCancel()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
+            .then(
+                if (isSaving) {
+                    Modifier.pointerHoverIcon(
+                        PointerIcon(android.view.PointerIcon.TYPE_WAIT),
+                        overrideDescendants = true,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .graphicsLayer {
+                val scale = backScaleAnimatable.value
+                scaleX = scale
+                scaleY = scale
+            },
+        contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -166,13 +279,31 @@ fun WidgetConfigScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onCancel) {
+                    val cancelLabel = stringResource(R.string.widget_config_cancel)
+                    val cancelTooltip = stringResource(
+                        if (isDesktop) {
+                            R.string.widget_config_cancel_tooltip
+                        } else {
+                            R.string.widget_config_cancel
+                        },
+                    )
+                    TooltipIconButton(
+                        tooltipText = cancelTooltip,
+                        onClick = onCancel,
+                        enabled = !isSaving,
+                        pointerIcon = if (isSaving) {
+                            PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                        } else {
+                            PointerIcon.Hand
+                        },
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.widget_config_cancel),
+                            contentDescription = cancelLabel,
                         )
                     }
                 },
+                scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
@@ -187,7 +318,11 @@ fun WidgetConfigScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding(),
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                            ),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
@@ -197,46 +332,71 @@ fun WidgetConfigScreen(
                             .padding(horizontal = horizontalPadding, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        OutlinedButton(
-                            onClick = onCancel,
-                            enabled = !isSaving,
-                            shape = MaterialTheme.shapes.large,
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 48.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.widget_config_cancel),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Button(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSave()
-                            },
-                            enabled = !isSaving,
-                            shape = MaterialTheme.shapes.large,
-                            modifier = Modifier
-                                .weight(1f)
-                                .defaultMinSize(minHeight = 48.dp),
-                        ) {
-                            if (isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                        val cancelButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+                            OutlinedButton(
+                                onClick = onCancel,
+                                enabled = !isSaving,
+                                shape = MaterialTheme.shapes.large,
+                                modifier = buttonModifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.widget_config_cancel),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
                             }
-                            Text(
-                                text = stringResource(R.string.widget_config_save),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        }
+                        if (isDesktop && !isSaving) {
+                            AdaptivePlainTooltip(
+                                tooltipText = stringResource(R.string.widget_config_cancel_tooltip),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                cancelButton(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            cancelButton(Modifier.weight(1f))
+                        }
+
+                        val saveButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+                            Button(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSave()
+                                },
+                                enabled = !isSaving,
+                                shape = MaterialTheme.shapes.large,
+                                modifier = buttonModifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
+                            ) {
+                                if (isSaving) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                Text(
+                                    text = stringResource(R.string.widget_config_save),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (isDesktop && !isSaving) {
+                            AdaptivePlainTooltip(
+                                tooltipText = stringResource(R.string.widget_config_save_tooltip),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                saveButton(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            saveButton(Modifier.weight(1f))
                         }
                     }
                 }
@@ -244,18 +404,21 @@ fun WidgetConfigScreen(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (isExpanded) {
+                val layoutDirection = LocalLayoutDirection.current
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 960.dp)
-                        .padding(horizontal = horizontalPadding, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        .consumeWindowInsets(innerPadding)
+                        .padding(
+                            start = innerPadding.calculateStartPadding(layoutDirection) + horizontalPadding,
+                            end = innerPadding.calculateEndPadding(layoutDirection) + horizontalPadding,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
                     verticalAlignment = Alignment.Top,
                 ) {
                     WidgetLivePreviewSection(
@@ -267,13 +430,21 @@ fun WidgetConfigScreen(
                         onToggleOrientation = { previewLandscape = it },
                         modifier = Modifier
                             .weight(1f)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(previewScrollState)
+                            .padding(
+                                top = innerPadding.calculateTopPadding() + 16.dp,
+                                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                            ),
                     )
 
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .verticalScroll(rememberScrollState()),
+                            .verticalScroll(optionsScrollState)
+                            .padding(
+                                top = innerPadding.calculateTopPadding() + 16.dp,
+                                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         WidgetThemeSelectorCard(
@@ -292,14 +463,18 @@ fun WidgetConfigScreen(
                     }
                 }
             } else {
-                LazyColumn(
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(300.dp),
+                    state = compactGridState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .widthIn(max = 840.dp),
-                    contentPadding = PaddingValues(
+                        .widthIn(max = 840.dp)
+                        .consumeWindowInsets(innerPadding),
+                    contentPadding = innerPadding + PaddingValues(
                         horizontal = horizontalPadding,
                         vertical = 16.dp,
                     ),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     item(key = "widget_preview") {
@@ -333,6 +508,10 @@ fun WidgetConfigScreen(
                     }
                 }
             }
+
+            StatusBarProtection(
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }
@@ -513,6 +692,7 @@ private fun WidgetLivePreviewSection(
                             onClick = { onToggleOrientation(false) },
                             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                             icon = {},
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             label = {
                                 Text(
                                     text = stringResource(R.string.widget_config_preview_portrait),
@@ -527,6 +707,7 @@ private fun WidgetLivePreviewSection(
                             onClick = { onToggleOrientation(true) },
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                             icon = {},
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             label = {
                                 Text(
                                     text = stringResource(R.string.widget_config_preview_landscape),
@@ -928,6 +1109,7 @@ private fun WidgetThemeOptionCard(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(MaterialTheme.shapes.medium)
+            .pointerHoverIcon(PointerIcon.Hand)
             .selectable(
                 selected = isSelected,
                 onClick = onSelect,
@@ -1130,11 +1312,25 @@ private fun WidgetCitySelectorCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(
+            val optionCount = 1 + savedCities.size
+            Grid(
+                config = {
+                    val maxWidthDp = if (constraints.hasBoundedWidth) {
+                        constraints.maxWidth.toDp()
+                    } else {
+                        360.dp
+                    }
+                    val cols = if ((optionCount > 1) && (maxWidthDp >= 560.dp)) 2 else 1
+                    val rows = (optionCount + cols - 1) / cols
+                    val gapDp = 8.dp
+                    val cellWidth = ((maxWidthDp - (gapDp * (cols - 1))) / cols).coerceAtLeast(0.dp)
+                    repeat(cols) { column(cellWidth) }
+                    repeat(rows) { row(GridTrackSize.Auto) }
+                    gap(gapDp)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val isPrimarySelected = (selectedCityId == null) ||
                     savedCities.none { it.id == selectedCityId }
@@ -1227,6 +1423,7 @@ private fun WidgetCityOptionRow(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(MaterialTheme.shapes.medium)
+            .pointerHoverIcon(PointerIcon.Hand)
             .selectable(
                 selected = isSelected,
                 onClick = onClick,

@@ -5,44 +5,34 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.DpSize
-import androidx.datastore.preferences.core.Preferences
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.NavigationEventTransitionState
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kbseyam.prayertimes.R
-import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
-import com.kbseyam.prayertimes.core.di.IoDispatcher
-import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
-import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.time.Clock
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -51,18 +41,7 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
     @Inject
     lateinit var dataStoreManager: DataStoreManager
 
-    @Inject
-    lateinit var savedCitiesRepository: SavedCitiesRepository
-
-    @Inject
-    lateinit var prayerCalculator: PrayerCalculator
-
-    @Inject
-    lateinit var clock: Clock
-
-    @Inject
-    @IoDispatcher
-    lateinit var ioDispatcher: CoroutineDispatcher
+    private val viewModel: WidgetConfigViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -103,13 +82,12 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 detectDarkMode = initialDetectDarkMode,
             ),
         )
+        window.isNavigationBarContrastEnforced = false
 
         setContent {
-            val userPreferences by dataStoreManager.userPreferencesFlow
-                .collectAsStateWithLifecycle(initialValue = initialUserPreferences)
-            val savedCities by remember {
-                savedCitiesRepository.observeSavedCities()
-            }.collectAsStateWithLifecycle(initialValue = emptyList())
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val userPreferences = uiState.userPreferences
+            val snackbarHostState = remember { SnackbarHostState() }
 
             val isDarkTheme = when (userPreferences.darkThemeConfig) {
                 DarkThemeConfig.LIGHT -> false
@@ -128,15 +106,33 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                         DARK_SCRIM,
                     ) { isDarkTheme },
                 )
+                window.isNavigationBarContrastEnforced = false
                 onDispose {}
             }
 
-            var selectedMode by rememberSaveable { mutableStateOf(WidgetThemeMode.SYSTEM) }
-            var selectedCityId by rememberSaveable { mutableStateOf<Int?>(null) }
-            var hasLoadedInitialConfig by rememberSaveable { mutableStateOf(false) }
-            var widgetSizes by remember { mutableStateOf<List<DpSize>>(emptyList()) }
-            var isSaving by remember { mutableStateOf(false) }
-            val snackbarHostState = remember { SnackbarHostState() }
+            LaunchedEffect(appWidgetId) {
+                viewModel.loadInitialConfig(appWidgetId)
+            }
+
+            LaunchedEffect(viewModel) {
+                viewModel.events.collect { event ->
+                    when (event) {
+                        is WidgetConfigEvent.SaveSucceeded -> {
+                            val okResult = Intent().putExtra(
+                                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                                event.appWidgetId,
+                            )
+                            setResult(RESULT_OK, okResult)
+                            closeAndRemoveFromStack()
+                        }
+                        WidgetConfigEvent.SaveFailed -> {
+                            snackbarHostState.showSnackbar(
+                                message = getString(R.string.widget_config_save_error),
+                            )
+                        }
+                    }
+                }
+            }
 
             val activeLocale = remember(resources.configuration) {
                 getActiveWidgetLocale(this@PrayerTimesWidgetConfigActivity)
@@ -147,8 +143,8 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                     locale = activeLocale,
                 )
             }
-            val cityOptions = remember(savedCities, activeLocale) {
-                savedCities.map { entity ->
+            val cityOptions = remember(uiState.savedCities, activeLocale) {
+                uiState.savedCities.map { entity ->
                     WidgetCityOption(
                         id = entity.id,
                         name = entity.getLocalizedName(activeLocale),
@@ -157,134 +153,76 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 }.toImmutableList()
             }
 
-            val previewSchedule by produceState<DailyPrayerSchedule?>(
-                initialValue = null,
-                key1 = userPreferences,
-                key2 = savedCities,
-                key3 = selectedCityId,
-            ) {
-                value = withContext(ioDispatcher) {
-                    calculateWidgetSchedule(
-                        prayerCalculator = prayerCalculator,
-                        userPreferences = userPreferences,
-                        savedCities = savedCities,
-                        selectedCityId = selectedCityId,
-                        referenceInstant = clock.instant(),
-                    )
-                }
-            }
-
-            LaunchedEffect(appWidgetId) {
-                withContext(ioDispatcher) {
-                    runCatching {
-                        val manager = GlanceAppWidgetManager(this@PrayerTimesWidgetConfigActivity)
-                        val glanceId = manager.getGlanceIdBy(appWidgetId)
-                        val prefs: Preferences = getAppWidgetState(
-                            context = this@PrayerTimesWidgetConfigActivity,
-                            definition = PreferencesGlanceStateDefinition,
-                            glanceId = glanceId,
-                        )
-                        val sizes = manager.getAppWidgetSizes(glanceId)
-                        Triple(
-                            WidgetThemeState.readThemeMode(prefs),
-                            WidgetThemeState.readSelectedCityId(prefs),
-                            sizes,
+            val snackbarScope = rememberCoroutineScope()
+            val savingBackBlockState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+            NavigationBackHandler(
+                state = savingBackBlockState,
+                isBackEnabled = uiState.isSaving,
+                onBackCompleted = {
+                    snackbarScope.launch {
+                        snackbarHostState.showSnackbar(
+                            message = getString(R.string.widget_config_saving_in_progress),
                         )
                     }
-                }.onSuccess { (existingMode, existingCityId, sizes) ->
-                    if (!hasLoadedInitialConfig) {
-                        selectedMode = existingMode
-                        selectedCityId = existingCityId
-                        hasLoadedInitialConfig = true
-                    }
-                    widgetSizes = sizes
-                }
-            }
-
-            BackHandler {
-                if (!isSaving) {
-                    setResult(RESULT_CANCELED, resultIntent)
-                    closeAndRemoveFromStack()
+                },
+            )
+            val savingBackProgress = remember(savingBackBlockState) {
+                {
+                    (savingBackBlockState.transitionState as? NavigationEventTransitionState.InProgress)
+                        ?.latestEvent?.progress ?: 0f
                 }
             }
 
             PrayerTimesTheme(darkTheme = isDarkTheme) {
                 WidgetConfigScreen(
-                    selectedMode = selectedMode,
-                    onSelectMode = { mode ->
-                        if (!isSaving) {
-                            selectedMode = mode
-                            hasLoadedInitialConfig = true
-                        }
-                    },
+                    selectedMode = uiState.selectedMode,
+                    onSelectMode = viewModel::onSelectMode,
                     primaryLocationName = primaryLocationName,
                     savedCities = cityOptions,
-                    selectedCityId = selectedCityId,
-                    onSelectCity = { cityId ->
-                        if (!isSaving) {
-                            selectedCityId = cityId
-                            hasLoadedInitialConfig = true
-                        }
-                    },
-                    onSave = {
-                        if (isSaving) return@WidgetConfigScreen
-                        isSaving = true
-                        val modeToSave = selectedMode
-                        val cityIdToSave = selectedCityId?.takeIf { id ->
-                            savedCities.any { it.id == id }
-                        }
-                        lifecycleScope.launch {
-                            val saved = withContext(ioDispatcher + NonCancellable) {
-                                runCatching {
-                                    val manager = GlanceAppWidgetManager(this@PrayerTimesWidgetConfigActivity)
-                                    val glanceId = manager.getGlanceIdBy(appWidgetId)
-                                    updateAppWidgetState(
-                                        context = this@PrayerTimesWidgetConfigActivity,
-                                        glanceId = glanceId,
-                                    ) { prefs ->
-                                        prefs[WidgetThemeState.THEME_MODE_KEY] = modeToSave.name
-                                        if (cityIdToSave != null) {
-                                            prefs[WidgetThemeState.CITY_ID_KEY] = cityIdToSave
-                                        } else {
-                                            prefs.remove(WidgetThemeState.CITY_ID_KEY)
-                                        }
-                                    }
-                                    PrayerTimesWidget().update(
-                                        context = this@PrayerTimesWidgetConfigActivity,
-                                        id = glanceId,
-                                    )
-                                    WidgetUpdateWorker.scheduleNextTransitionUpdate(
-                                        this@PrayerTimesWidgetConfigActivity,
-                                    )
-                                }.isSuccess
-                            }
-
-                            if (saved) {
-                                val okResult = Intent().putExtra(
-                                    AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                    appWidgetId,
-                                )
-                                setResult(RESULT_OK, okResult)
-                                closeAndRemoveFromStack()
-                            } else {
-                                isSaving = false
-                                snackbarHostState.showSnackbar(
-                                    message = getString(R.string.widget_config_save_error),
-                                )
-                            }
-                        }
-                    },
+                    selectedCityId = uiState.selectedCityId,
+                    onSelectCity = viewModel::onSelectCity,
+                    onSave = { viewModel.saveConfig(appWidgetId) },
                     onCancel = {
+                        if (uiState.isSaving) return@WidgetConfigScreen
                         setResult(RESULT_CANCELED, resultIntent)
                         closeAndRemoveFromStack()
                     },
-                    widgetSizes = widgetSizes,
-                    schedule = previewSchedule,
-                    isSaving = isSaving,
+                    widgetSizes = uiState.widgetSizes,
+                    schedule = uiState.previewSchedule,
+                    isSaving = uiState.isSaving,
+                    savingBackProgress = savingBackProgress,
                     snackbarHostState = snackbarHostState,
                 )
             }
         }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int,
+    ) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        if (viewModel.uiState.value.isSaving) return
+
+        val actionShortcuts = listOf(
+            KeyboardShortcutInfo(
+                getString(R.string.shortcut_save_widget),
+                KeyEvent.KEYCODE_S,
+                KeyEvent.META_CTRL_ON,
+            ),
+            KeyboardShortcutInfo(
+                getString(R.string.shortcut_cancel_widget),
+                KeyEvent.KEYCODE_ESCAPE,
+                0,
+            ),
+        )
+        data?.add(
+            KeyboardShortcutGroup(
+                getString(R.string.shortcut_group_actions),
+                actionShortcuts,
+            ),
+        )
     }
 
     private fun closeAndRemoveFromStack() {
