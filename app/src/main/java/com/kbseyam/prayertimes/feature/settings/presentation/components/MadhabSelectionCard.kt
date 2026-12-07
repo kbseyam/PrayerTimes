@@ -19,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,6 +68,7 @@ fun MadhabSelectionCard(
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(MaterialTheme.shapes.small)
+                        .pointerHoverIcon(PointerIcon.Hand)
                         .clickable(role = Role.RadioButton) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelectMadhab(madhab)

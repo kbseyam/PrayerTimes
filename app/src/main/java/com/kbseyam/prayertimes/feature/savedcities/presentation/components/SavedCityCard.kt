@@ -15,6 +15,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +41,6 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,6 +76,7 @@ import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
@@ -151,7 +155,9 @@ fun SavedCityCard(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onCardClick()
         },
-        modifier = modifier.semantics(mergeDescendants = false) {},
+        modifier = modifier
+            .pointerHoverIcon(if (isEditMode) PointerIcon.Default else PointerIcon.Hand)
+            .semantics(mergeDescendants = false) {},
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
             containerColor = containerColor,
@@ -298,7 +304,9 @@ fun SavedCityCard(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(
+                    val moveUpLabel = stringResource(R.string.saved_cities_move_up)
+                    TooltipIconButton(
+                        tooltipText = moveUpLabel,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onMoveUp()
@@ -307,10 +315,12 @@ fun SavedCityCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowUp,
-                            contentDescription = stringResource(R.string.saved_cities_move_up),
+                            contentDescription = moveUpLabel,
                         )
                     }
-                    IconButton(
+                    val moveDownLabel = stringResource(R.string.saved_cities_move_down)
+                    TooltipIconButton(
+                        tooltipText = moveDownLabel,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onMoveDown()
@@ -319,10 +329,12 @@ fun SavedCityCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = stringResource(R.string.saved_cities_move_down),
+                            contentDescription = moveDownLabel,
                         )
                     }
-                    IconButton(
+                    val removeLabel = stringResource(R.string.saved_cities_remove)
+                    TooltipIconButton(
+                        tooltipText = removeLabel,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onRemove()
@@ -330,7 +342,7 @@ fun SavedCityCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = stringResource(R.string.saved_cities_remove),
+                            contentDescription = removeLabel,
                             tint = MaterialTheme.colorScheme.error,
                         )
                     }
@@ -407,6 +419,7 @@ fun SavedCityCard(
                                     onSetAsPrimary()
                                 },
                                 shape = MaterialTheme.shapes.extraLarge,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.MyLocation,
@@ -428,6 +441,7 @@ fun SavedCityCard(
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onRemove()
                             },
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
@@ -626,40 +640,38 @@ private fun PrayerMiniGrid(
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val firstRow = remember(prayers) { prayers.take(3) }
-    val secondRow = remember(prayers) { prayers.drop(3).take(3) }
+    if (prayers.isEmpty()) return
 
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Grid(
+        config = {
+            val maxWidthDp = if (constraints.hasBoundedWidth) {
+                constraints.maxWidth.toDp()
+            } else {
+                360.dp
+            }
+            val minCellWidth = if (fontScale > 1.2f) 136.dp else 96.dp
+            val rawCols = (maxWidthDp / minCellWidth).toInt().coerceIn(2, prayers.size.coerceAtLeast(2))
+            val cols = when {
+                (prayers.size >= 6) && (rawCols >= 6) -> 6
+                (prayers.size >= 3) && (rawCols >= 3) -> 3
+                else -> 2
+            }
+            val rows = (prayers.size + cols - 1) / cols
+            val gapDp = 8.dp
+            val cellWidth = ((maxWidthDp - (gapDp * (cols - 1))) / cols).coerceAtLeast(0.dp)
+            repeat(cols) { column(cellWidth) }
+            repeat(rows) { row(GridTrackSize.Auto) }
+            gap(gapDp)
+        },
+        modifier = modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            firstRow.forEach { item ->
-                PrayerMiniTile(
-                    prayerItem = item,
-                    scheduleDate = scheduleDate,
-                    use24HourFormat = use24HourFormat,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        if (secondRow.isNotEmpty()) {
-            Row(
+        prayers.forEach { item ->
+            PrayerMiniTile(
+                prayerItem = item,
+                scheduleDate = scheduleDate,
+                use24HourFormat = use24HourFormat,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                secondRow.forEach { item ->
-                    PrayerMiniTile(
-                        prayerItem = item,
-                        scheduleDate = scheduleDate,
-                        use24HourFormat = use24HourFormat,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
+            )
         }
     }
 }

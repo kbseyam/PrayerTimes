@@ -29,7 +29,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -41,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.SavedManualCity
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 @Composable
@@ -115,6 +117,7 @@ fun LocationModeCard(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(MaterialTheme.shapes.small)
+                    .pointerHoverIcon(PointerIcon.Hand)
                     .clickable(role = Role.RadioButton) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleLocationMode(false)
@@ -153,6 +156,7 @@ fun LocationModeCard(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(MaterialTheme.shapes.small)
+                    .pointerHoverIcon(PointerIcon.Hand)
                     .clickable(role = Role.RadioButton) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleLocationMode(true)
@@ -217,6 +221,7 @@ fun LocationModeCard(
                     .padding(start = 16.dp)
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(MaterialTheme.shapes.medium)
+                    .pointerHoverIcon(if (isCustomLocation) PointerIcon.Hand else PointerIcon.Default)
                     .clickable(
                         enabled = isCustomLocation,
                         role = Role.Button,
@@ -309,10 +314,14 @@ fun LocationModeCard(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = onDismissLocationError) {
+                        val dismissLabel = stringResource(R.string.settings_location_error_dismiss)
+                        TooltipIconButton(
+                            tooltipText = dismissLabel,
+                            onClick = onDismissLocationError,
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.settings_location_error_dismiss),
+                                contentDescription = dismissLabel,
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         }

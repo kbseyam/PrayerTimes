@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -160,6 +162,7 @@ private fun ThemeOptionCard(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(MaterialTheme.shapes.medium)
+            .pointerHoverIcon(PointerIcon.Hand)
             .selectable(
                 selected = isSelected,
                 onClick = onSelect,

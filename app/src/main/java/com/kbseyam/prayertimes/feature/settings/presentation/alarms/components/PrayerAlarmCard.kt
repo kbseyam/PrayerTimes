@@ -26,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,6 +73,7 @@ fun PrayerAlarmCard(
     Card(
         modifier = modifier
             .semantics(mergeDescendants = true) {}
+            .pointerHoverIcon(if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default)
             .clickable(
                 enabled = isMasterEnabled,
                 role = Role.Switch,
@@ -168,6 +171,9 @@ fun PrayerAlarmCard(
                     onToggle(it)
                 },
                 enabled = isMasterEnabled,
+                modifier = Modifier.pointerHoverIcon(
+                    if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default,
+                ),
             )
         }
     }

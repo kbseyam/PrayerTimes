@@ -22,9 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +41,7 @@ fun CalculationMethodDropdown(
     onSelectMethod: (CalculationMethod) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -78,7 +80,8 @@ fun CalculationMethodDropdown(
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .pointerHoverIcon(PointerIcon.Hand, overrideDescendants = true),
                     shape = MaterialTheme.shapes.medium,
                 )
 
@@ -89,6 +92,7 @@ fun CalculationMethodDropdown(
                 ) {
                     CalculationMethod.entries.forEach { method ->
                         DropdownMenuItem(
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             text = {
                                 Text(
                                     text = stringResource(method.displayNameResId),

@@ -31,7 +31,6 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,8 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
@@ -128,9 +131,20 @@ fun LocationHeaderCard(
                     HijriDatePartsRow(schedule = schedule)
                 }
 
-                IconButton(
+                val isDesktop = rememberIsDesktopEnvironment()
+                val refreshLabel = stringResource(R.string.refresh_location)
+                val refreshTooltip = stringResource(
+                    if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
+                )
+                TooltipIconButton(
+                    tooltipText = refreshTooltip,
                     onClick = onRefreshLocation,
                     enabled = !isLoadingLocation,
+                    pointerIcon = if (isLoadingLocation) {
+                        PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                    } else {
+                        PointerIcon.Hand
+                    },
                 ) {
                     if (isLoadingLocation) {
                         CircularProgressIndicator(
@@ -141,7 +155,7 @@ fun LocationHeaderCard(
                     } else {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = stringResource(R.string.refresh_location),
+                            contentDescription = refreshLabel,
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -159,10 +173,14 @@ fun LocationHeaderCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconButton(onClick = onPreviousDay) {
+                val previousDayLabel = stringResource(R.string.nav_previous_day)
+                TooltipIconButton(
+                    tooltipText = previousDayLabel,
+                    onClick = onPreviousDay,
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                        contentDescription = stringResource(R.string.nav_previous_day),
+                        contentDescription = previousDayLabel,
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -180,6 +198,7 @@ fun LocationHeaderCard(
                             onClick = onToday,
                             shape = MaterialTheme.shapes.small,
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Today,
@@ -203,10 +222,14 @@ fun LocationHeaderCard(
                     }
                 }
 
-                IconButton(onClick = onNextDay) {
+                val nextDayLabel = stringResource(R.string.nav_next_day)
+                TooltipIconButton(
+                    tooltipText = nextDayLabel,
+                    onClick = onNextDay,
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.nav_next_day),
+                        contentDescription = nextDayLabel,
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }

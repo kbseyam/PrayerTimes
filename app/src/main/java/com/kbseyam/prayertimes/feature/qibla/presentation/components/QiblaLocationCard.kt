@@ -23,7 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +40,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
 
@@ -124,9 +128,20 @@ fun QiblaLocationCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                IconButton(
+                val isDesktop = rememberIsDesktopEnvironment()
+                val refreshLabel = stringResource(R.string.refresh_location)
+                val refreshTooltip = stringResource(
+                    if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
+                )
+                TooltipIconButton(
+                    tooltipText = refreshTooltip,
                     onClick = onRefreshLocation,
                     enabled = !isLoadingLocation,
+                    pointerIcon = if (isLoadingLocation) {
+                        PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                    } else {
+                        PointerIcon.Hand
+                    },
                 ) {
                     if (isLoadingLocation) {
                         CircularProgressIndicator(
@@ -137,7 +152,7 @@ fun QiblaLocationCard(
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.refresh_location),
+                            contentDescription = refreshLabel,
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -164,34 +179,46 @@ fun QiblaLocationCard(
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    onClick = onCalibrationClick,
-                    enabled = isSensorAvailable,
-                    shape = CircleShape,
-                    color = badgeContainerColor,
-                    contentColor = badgeContentColor,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                val accuracyChip: @Composable () -> Unit = {
+                    Surface(
+                        onClick = onCalibrationClick,
+                        enabled = isSensorAvailable,
+                        shape = CircleShape,
+                        color = badgeContainerColor,
+                        contentColor = badgeContentColor,
+                        modifier = Modifier.pointerHoverIcon(
+                            if (isSensorAvailable) PointerIcon.Hand else PointerIcon.Default,
+                        ),
                     ) {
-                        Icon(
-                            imageVector = if (isLowAccuracy) {
-                                Icons.Rounded.WarningAmber
-                            } else {
-                                Icons.Rounded.Sensors
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(sensorAccuracy.toLabelResId()),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = if (isLowAccuracy) {
+                                    Icons.Rounded.WarningAmber
+                                } else {
+                                    Icons.Rounded.Sensors
+                                },
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(sensorAccuracy.toLabelResId()),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
+                }
+                if (isSensorAvailable) {
+                    AdaptivePlainTooltip(tooltipText = stringResource(R.string.qibla_calibrate_action)) {
+                        accuracyChip()
+                    }
+                } else {
+                    accuracyChip()
                 }
             }
         }

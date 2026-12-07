@@ -30,6 +30,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -103,6 +105,7 @@ fun MasterNotificationCard(
     ElevatedCard(
         modifier = modifier
             .semantics(mergeDescendants = true) {}
+            .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
             .clickable(
                 enabled = enabled,
                 role = Role.Switch,
@@ -166,6 +169,9 @@ fun MasterNotificationCard(
                     onToggle(it)
                 },
                 enabled = enabled,
+                modifier = Modifier.pointerHoverIcon(
+                    if (enabled) PointerIcon.Hand else PointerIcon.Default,
+                ),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = MaterialTheme.colorScheme.primary,

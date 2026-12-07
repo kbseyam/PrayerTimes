@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,7 +121,7 @@ fun QiblaCompassDial(
         (abs(signedDeltaToQibla) <= ALIGNMENT_THRESHOLD_DEGREES)
 
     val hapticFeedback = LocalHapticFeedback.current
-    var wasAligned by remember { mutableStateOf(value = false) }
+    var wasAligned by rememberSaveable { mutableStateOf(value = false) }
     LaunchedEffect(isAligned) {
         if (isAligned && !wasAligned) {
             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
