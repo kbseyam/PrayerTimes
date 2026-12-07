@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.savedcities.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.AsrJuristic
@@ -104,8 +105,15 @@ class SavedCitiesViewModelTest {
         fakeRepository = FakeSavedCitiesRepository(
             initialCities = listOf(cairoCity, londonCity, karachiCity),
         )
+        viewModel = createViewModel()
+    }
+
+    private fun createViewModel(
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ): SavedCitiesViewModel {
         val prayerCalculator = PrayerCalculator(fakeHijriOffsetProvider)
-        viewModel = SavedCitiesViewModel(
+        return SavedCitiesViewModel(
+            savedStateHandle = savedStateHandle,
             observeSavedCitiesSchedulesUseCase = ObserveSavedCitiesSchedulesUseCase(
                 savedCitiesRepository = fakeRepository,
                 prayerCalculator = prayerCalculator,
@@ -220,6 +228,26 @@ class SavedCitiesViewModelTest {
         assertFalse(updatedCities.first { it.city.id == cairoCity.id }.isPrimaryCity)
         assertTrue(updatedCities.first { it.city.id == londonCity.id }.isPrimaryCity)
         assertFalse(updatedCities.first { it.city.id == karachiCity.id }.isPrimaryCity)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun restoredSavedStateHandle_preservesDayOffsetEditModeAndSelectedCity() = runTest(testDispatcher) {
+        val restoredHandle = SavedStateHandle(
+            mapOf(
+                "day_offset" to 1L,
+                "is_edit_mode" to true,
+                "selected_city_id" to londonCity.id,
+            ),
+        )
+        val restoredVm = createViewModel(savedStateHandle = restoredHandle)
+        val collectJob = launch { restoredVm.uiState.collect {} }
+        advanceUntilIdle()
+
+        val state = restoredVm.uiState.value
+        assertEquals(1L, state.dayOffset)
+        assertTrue(state.isEditMode)
+        assertEquals(londonCity.id, state.selectedCityId)
         collectJob.cancel()
     }
 }

@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.citysearch.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
@@ -89,7 +90,16 @@ class CitySearchViewModelTest {
             searchResults = mapOf("الري*" to listOf(riyadhCity)),
         )
         fakeSavedCitiesRepository = FakeCitySearchSavedCitiesRepository()
-        viewModel = CitySearchViewModel(
+        viewModel = createViewModel(CitySearchPurpose.SELECT_PRIMARY_CITY)
+    }
+
+    private fun createViewModel(
+        purpose: CitySearchPurpose,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ): CitySearchViewModel =
+        CitySearchViewModel(
+            purpose = purpose,
+            savedStateHandle = savedStateHandle,
             getTopCitiesUseCase = GetTopCitiesUseCase(fakeRepository, testDispatcher),
             searchCitiesUseCase = SearchCitiesUseCase(fakeRepository, testDispatcher),
             normalizeCitySearchQueryUseCase = NormalizeCitySearchQueryUseCase(),
@@ -99,7 +109,6 @@ class CitySearchViewModelTest {
             ioDispatcher = testDispatcher,
             mainDispatcher = testDispatcher,
         )
-    }
 
     @After
     fun tearDown() {
@@ -174,13 +183,49 @@ class CitySearchViewModelTest {
 
     @Test
     fun onSelectCity_inAddSavedCityMode_addsSavedCityWithoutReplacingPrimary() = runTest(testDispatcher) {
-        viewModel.onSelectCity(cairoCity, CitySearchPurpose.ADD_SAVED_CITY)
+        val addSavedViewModel = createViewModel(CitySearchPurpose.ADD_SAVED_CITY)
+        assertEquals(CitySearchPurpose.ADD_SAVED_CITY, addSavedViewModel.uiState.value.purpose)
+
+        addSavedViewModel.onSelectCity(cairoCity)
         advanceUntilIdle()
 
         assertNull(fakeRepository.lastSelectedCity)
         assertEquals(listOf(cairoCity.id), fakeSavedCitiesRepository.addedCityIds)
-        val event = viewModel.events.first()
+        val event = addSavedViewModel.events.first()
         assertEquals(CitySearchEvent.CitySelected, event)
+    }
+
+    @Test
+    fun onSelectCity_whenCalledTwiceRapidly_persistsAndEmitsOnlyOnce() = runTest(testDispatcher) {
+        val collectedEvents = mutableListOf<CitySearchEvent>()
+        val collectJob = launch {
+            viewModel.events.collect { collectedEvents += it }
+        }
+
+        viewModel.onSelectCity(cairoCity, CitySearchPurpose.ADD_SAVED_CITY)
+        viewModel.onSelectCity(riyadhCity, CitySearchPurpose.ADD_SAVED_CITY)
+        advanceUntilIdle()
+
+        assertEquals(listOf(cairoCity.id), fakeSavedCitiesRepository.addedCityIds)
+        assertEquals(listOf(CitySearchEvent.CitySelected), collectedEvents)
+        collectJob.cancel()
+    }
+
+    @Test
+    fun restoredSavedStateHandle_preservesSearchQueryAcrossRecreation() = runTest(testDispatcher) {
+        val restoredHandle = SavedStateHandle(mapOf("search_query" to "الري"))
+        val restoredViewModel = createViewModel(
+            purpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
+            savedStateHandle = restoredHandle,
+        )
+        val collectJob = launch { restoredViewModel.uiState.collect {} }
+        advanceTimeBy(151L)
+        advanceUntilIdle()
+
+        assertEquals("الري", restoredViewModel.searchQuery.value)
+        assertTrue(restoredViewModel.uiState.value.isSearchMode)
+        assertEquals(listOf(riyadhCity), restoredViewModel.uiState.value.cities)
+        collectJob.cancel()
     }
 }
 

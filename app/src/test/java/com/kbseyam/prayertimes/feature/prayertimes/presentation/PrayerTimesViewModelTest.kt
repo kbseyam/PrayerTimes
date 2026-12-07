@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
@@ -83,11 +84,13 @@ class PrayerTimesViewModelTest {
     }
 
     private fun createViewModel(
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
         updater: PrayerTimesWidgetUpdater = widgetUpdater,
         ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined,
         mainDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined,
     ): PrayerTimesViewModel {
         return PrayerTimesViewModel(
+            savedStateHandle = savedStateHandle,
             getPrayerTimesUseCase = getPrayerTimesUseCase,
             getInitialPrayerScheduleUseCase = getInitialPrayerScheduleUseCase,
             calculateNextPrayerUseCase = calculateNextPrayerUseCase,
@@ -123,6 +126,16 @@ class PrayerTimesViewModelTest {
 
         viewModel.onPreviousDay()
         assertEquals(cityToday, viewModel.uiState.value.selectedDate)
+    }
+
+    @Test
+    fun `restored SavedStateHandle preserves selected day offset`() {
+        val restoredHandle = SavedStateHandle(mapOf("day_offset" to 2L))
+        val restoredVm = createViewModel(savedStateHandle = restoredHandle)
+
+        assertEquals(LocalDate.of(2026, 12, 6), restoredVm.uiState.value.selectedDate)
+        assertEquals(LocalDate.of(2026, 12, 4), restoredVm.uiState.value.cityToday)
+        assertEquals(LocalDate.of(2026, 12, 6), restoredVm.uiState.value.schedule?.date)
     }
 
     @Test
@@ -251,6 +264,7 @@ class PrayerTimesViewModelTest {
             }
 
             val vm = PrayerTimesViewModel(
+                savedStateHandle = SavedStateHandle(),
                 getPrayerTimesUseCase = GetPrayerTimesUseCase(twoPrayerRepo, testDispatcher),
                 getInitialPrayerScheduleUseCase = GetInitialPrayerScheduleUseCase(twoPrayerRepo),
                 calculateNextPrayerUseCase = calculateNextPrayerUseCase,
