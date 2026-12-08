@@ -13,6 +13,8 @@ import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,12 +59,16 @@ class MainViewModel @Inject constructor(
     fun onApplyRecommendedPreset() {
         val currentPrompt = _presetPromptState.value ?: return
         viewModelScope.launch(ioDispatcher) {
-            dataStoreManager.updatePreset(
-                method = currentPrompt.recommendedPreset.method,
-                asrJuristic = currentPrompt.recommendedPreset.madhab,
-            )
-            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
-            runCatching { widgetUpdater.updateWidget() }
+            withContext(NonCancellable) {
+                dataStoreManager.updatePreset(
+                    method = currentPrompt.recommendedPreset.method,
+                    asrJuristic = currentPrompt.recommendedPreset.madhab,
+                )
+                coroutineScope {
+                    launch { runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) } }
+                    launch { runCatching { widgetUpdater.updateWidget() } }
+                }
+            }
         }
     }
 

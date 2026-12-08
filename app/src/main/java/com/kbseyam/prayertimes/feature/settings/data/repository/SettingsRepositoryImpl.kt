@@ -15,9 +15,13 @@ import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.settings.domain.repository.SettingsRepository
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,60 +36,70 @@ class SettingsRepositoryImpl @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SettingsRepository {
 
+    private val backgroundSyncScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+
     override fun getUserPreferences(): Flow<UserPreferences> {
         return dataStoreManager.userPreferencesFlow.flowOn(ioDispatcher)
     }
 
-    private suspend fun refreshAlarms(clearExisting: Boolean = false) {
-        runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = clearExisting) }
+    private fun refreshAlarmsAsync() {
+        backgroundSyncScope.launch {
+            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+        }
     }
 
     private suspend fun refreshWidget() {
         runCatching { widgetUpdater.updateWidget() }
     }
 
-    override suspend fun updateCalculationMethod(method: CalculationMethod) = withContext(ioDispatcher) {
+    override suspend fun updateCalculationMethod(method: CalculationMethod) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updateCalculationMethod(method)
-        refreshAlarms(clearExisting = true)
+        refreshAlarmsAsync()
         refreshWidget()
     }
 
-    override suspend fun updateMadhab(madhab: AsrJuristic) = withContext(ioDispatcher) {
+    override suspend fun updateMadhab(madhab: AsrJuristic) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updateAsrJuristic(madhab)
-        refreshAlarms(clearExisting = true)
+        refreshAlarmsAsync()
         refreshWidget()
     }
 
-    override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) = withContext(ioDispatcher) {
+    override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updateHighLatitudeRule(rule)
-        refreshAlarms(clearExisting = true)
+        refreshAlarmsAsync()
         refreshWidget()
     }
 
-    override suspend fun updateHijriOffset(offsetDays: Int) = withContext(ioDispatcher) {
+    override suspend fun updateHijriOffset(offsetDays: Int) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updateHijriOffset(offsetDays)
         refreshWidget()
     }
 
     override suspend fun updateLocationMode(isCustomLocation: Boolean): Resource<Unit> = withContext(ioDispatcher) {
         if (isCustomLocation) {
-            if (dataStoreManager.switchToSavedManualCity()) {
-                refreshAlarms(clearExisting = true)
-                refreshWidget()
+            return@withContext withContext(NonCancellable) {
+                if (dataStoreManager.switchToSavedManualCity()) {
+                    refreshAlarmsAsync()
+                    refreshWidget()
+                }
+                Resource.Success(Unit)
             }
-            return@withContext Resource.Success(Unit)
         }
 
         val current = dataStoreManager.userPreferencesFlow.first()
         val wasAutoGps = current.userLocation.isAutoGps
         if (!wasAutoGps) {
-            dataStoreManager.updateUserLocation(current.userLocation.copy(isAutoGps = true))
+            withContext(NonCancellable) {
+                dataStoreManager.updateUserLocation(current.userLocation.copy(isAutoGps = true))
+            }
         }
         // Resolve current GPS coordinates & nearest city offline via CityDao.getNearestCity
         val result = locationTracker.getCurrentLocation()
         if (!wasAutoGps || result is Resource.Success) {
-            refreshAlarms(clearExisting = true)
-            refreshWidget()
+            withContext(NonCancellable) {
+                refreshAlarmsAsync()
+                refreshWidget()
+            }
         }
         when (result) {
             is Resource.Success -> Resource.Success(Unit)
@@ -104,28 +118,34 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun updatePreset(
         method: CalculationMethod,
         madhab: AsrJuristic,
-    ) = withContext(ioDispatcher) {
+    ) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updatePreset(method, madhab)
-        refreshAlarms(clearExisting = true)
+        refreshAlarmsAsync()
         refreshWidget()
     }
 
-    override suspend fun updateAllNotifications(enabled: Boolean) = withContext(ioDispatcher) {
+    override suspend fun updateAllNotifications(enabled: Boolean) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updateNotificationEnabled(enabled)
-        if (!enabled) {
-            runCatching { prayerAlarmScheduler.cancelAlarms() }
+        backgroundSyncScope.launch {
+            if (!enabled) {
+                runCatching { prayerAlarmScheduler.cancelAlarms() }
+            }
+            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = false) }
         }
-        refreshAlarms()
+        Unit
     }
 
     override suspend fun updatePrayerNotification(
         prayerType: PrayerType,
         enabled: Boolean,
-    ) = withContext(ioDispatcher) {
+    ) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.updatePrayerNotification(prayerType, enabled)
-        if (!enabled) {
-            runCatching { prayerAlarmScheduler.cancelPrayerAlarm(prayerType) }
+        backgroundSyncScope.launch {
+            if (!enabled) {
+                runCatching { prayerAlarmScheduler.cancelPrayerAlarm(prayerType) }
+            }
+            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = false) }
         }
-        refreshAlarms()
+        Unit
     }
 }

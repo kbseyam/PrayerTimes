@@ -1,6 +1,9 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
@@ -13,6 +16,7 @@ import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.FetchLocationU
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetInitialPrayerScheduleUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetPrayerTimesUseCase
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,13 +26,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Clock
@@ -202,6 +210,85 @@ class PrayerTimesViewModelTest {
 
         vm.onLanguageChanged(java.util.Locale.forLanguageTag("ar"))
         assertEquals(1, updateCalls)
+    }
+
+    @Test
+    fun `onRefreshLocation updates widget on success and clears loading state`() {
+        var updateCalls = 0
+        val countingUpdater = object : PrayerTimesWidgetUpdater {
+            override suspend fun updateWidget() {
+                updateCalls++
+            }
+        }
+        val vm = createViewModel(updater = countingUpdater)
+
+        vm.onRefreshLocation()
+
+        assertFalse(vm.uiState.value.isLoadingLocation)
+        assertNull(vm.uiState.value.userErrorMessage)
+        assertEquals(1, updateCalls)
+    }
+
+    @Test
+    fun `onRefreshLocation does not update widget on error`() {
+        var updateCalls = 0
+        val countingUpdater = object : PrayerTimesWidgetUpdater {
+            override suspend fun updateWidget() {
+                updateCalls++
+            }
+        }
+        repository.refreshResultOverride = Resource.Error(message = "GPS unavailable")
+        val vm = createViewModel(updater = countingUpdater)
+
+        vm.onRefreshLocation()
+
+        assertFalse(vm.uiState.value.isLoadingLocation)
+        assertEquals("GPS unavailable", vm.uiState.value.userErrorMessage)
+        assertEquals(0, updateCalls)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `onRefreshLocation completes widget update even when viewModelScope is cleared`() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        Dispatchers.setMain(testDispatcher)
+        try {
+            val widgetStarted = CompletableDeferred<Unit>()
+            val allowWidgetFinish = CompletableDeferred<Unit>()
+            var widgetCompleted = false
+            val suspendingUpdater = object : PrayerTimesWidgetUpdater {
+                override suspend fun updateWidget() {
+                    widgetStarted.complete(Unit)
+                    allowWidgetFinish.await()
+                    widgetCompleted = true
+                }
+            }
+            val store = ViewModelStore()
+            val factory = object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return createViewModel(
+                        updater = suspendingUpdater,
+                        ioDispatcher = testDispatcher,
+                        mainDispatcher = testDispatcher,
+                    ) as T
+                }
+            }
+            val vm = ViewModelProvider(store, factory)[PrayerTimesViewModel::class.java]
+
+            vm.onRefreshLocation()
+            runCurrent()
+            assertTrue(widgetStarted.isCompleted)
+
+            // Simulate user pressing Home / leaving screen while widget update is in flight
+            store.clear()
+            allowWidgetFinish.complete(Unit)
+            advanceUntilIdle()
+
+            assertTrue(widgetCompleted)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -396,10 +483,12 @@ private class FakePrayerTimesRepository(
         )
     }
 
+    var refreshResultOverride: Resource<LocationData>? = null
+
     override fun observeLocation(): Flow<LocationData> = locationFlow
 
     override suspend fun refreshLocation(): Resource<LocationData> {
-        return Resource.Success(locationFlow.value)
+        return refreshResultOverride ?: Resource.Success(locationFlow.value)
     }
 
     override suspend fun regeocodeLocation(locale: java.util.Locale?): LocationData {

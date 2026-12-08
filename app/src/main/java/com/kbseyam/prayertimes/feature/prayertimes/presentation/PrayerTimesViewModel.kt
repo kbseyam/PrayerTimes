@@ -19,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -250,8 +251,10 @@ class PrayerTimesViewModel @Inject constructor(
             return
         }
         viewModelScope.launch(ioDispatcher) {
-            prayerTimesRepository.regeocodeLocation(locale)
-            widgetUpdater.updateWidget()
+            withContext(NonCancellable) {
+                prayerTimesRepository.regeocodeLocation(locale)
+                runCatching { widgetUpdater.updateWidget() }
+            }
         }
     }
 
@@ -263,15 +266,17 @@ class PrayerTimesViewModel @Inject constructor(
 
             val result = fetchLocationUseCase()
 
-            withContext(mainDispatcher) {
-                when (result) {
-                    is Resource.Success<LocationData> -> {
+            when (result) {
+                is Resource.Success<LocationData> -> {
+                    withContext(mainDispatcher) {
                         _uiState.update { it.copy(isLoadingLocation = false) }
-                        viewModelScope.launch(ioDispatcher) {
-                            widgetUpdater.updateWidget()
-                        }
                     }
-                    is Resource.Error<LocationData> -> {
+                    withContext(NonCancellable) {
+                        runCatching { widgetUpdater.updateWidget() }
+                    }
+                }
+                is Resource.Error<LocationData> -> {
+                    withContext(mainDispatcher) {
                         _uiState.update {
                             it.copy(
                                 isLoadingLocation = false,
@@ -279,8 +284,8 @@ class PrayerTimesViewModel @Inject constructor(
                             )
                         }
                     }
-                    is Resource.Loading<LocationData> -> {}
                 }
+                is Resource.Loading<LocationData> -> {}
             }
         }
     }

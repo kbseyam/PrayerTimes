@@ -10,9 +10,12 @@ import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.feature.prayertimes.domain.repository.PrayerTimesRepository
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Instant
@@ -30,6 +33,8 @@ class PrayerTimesRepositoryImpl @Inject constructor(
     private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : PrayerTimesRepository {
+
+    private val backgroundSyncScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     override fun getInitialPrayerSchedule(
         date: LocalDate?,
@@ -73,7 +78,9 @@ class PrayerTimesRepositoryImpl @Inject constructor(
     override suspend fun refreshLocation(): Resource<LocationData> = withContext(ioDispatcher) {
         val result = locationTracker.getCurrentLocation()
         if (result is Resource.Success) {
-            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+            backgroundSyncScope.launch {
+                runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+            }
         }
         result
     }

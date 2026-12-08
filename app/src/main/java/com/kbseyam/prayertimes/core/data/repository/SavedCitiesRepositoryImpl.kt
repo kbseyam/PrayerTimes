@@ -8,12 +8,16 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +30,8 @@ class SavedCitiesRepositoryImpl @Inject constructor(
     private val widgetUpdater: PrayerTimesWidgetUpdater,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SavedCitiesRepository {
+
+    private val backgroundSyncScope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     override fun observeSavedCityIds(): Flow<List<Int>> {
         return dataStoreManager.savedCityIdsFlow.flowOn(ioDispatcher)
@@ -57,7 +63,7 @@ class SavedCitiesRepositoryImpl @Inject constructor(
         dataStoreManager.addSavedCity(cityId)
     }
 
-    override suspend fun removeSavedCity(cityId: Int) = withContext(ioDispatcher) {
+    override suspend fun removeSavedCity(cityId: Int) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.removeSavedCity(cityId)
         runCatching { widgetUpdater.updateWidget() }
         Unit
@@ -67,9 +73,11 @@ class SavedCitiesRepositoryImpl @Inject constructor(
         dataStoreManager.moveSavedCity(cityId = cityId, moveUp = moveUp)
     }
 
-    override suspend fun selectPrimaryManualCity(city: CityEntity) = withContext(ioDispatcher) {
+    override suspend fun selectPrimaryManualCity(city: CityEntity) = withContext(ioDispatcher + NonCancellable) {
         dataStoreManager.selectManualCity(city)
-        runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+        backgroundSyncScope.launch {
+            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = true) }
+        }
         runCatching { widgetUpdater.updateWidget() }
         Unit
     }
