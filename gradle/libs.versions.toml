@@ -100,6 +100,8 @@ androidx-adaptive-navigation-suite = { group = "androidx.compose.material3", nam
 androidx-glance = { group = "androidx.glance", name = "glance", version.ref = "glance" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance" }
+androidx-glance-preview = { group = "androidx.glance", name = "glance-preview", version.ref = "glance" }
+androidx-glance-appwidget-preview = { group = "androidx.glance", name = "glance-appwidget-preview", version.ref = "glance" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 
 # Testing
@@ -128,7 +130,9 @@ adaptive = [
 glance = [
     "androidx-glance",
     "androidx-glance-appwidget",
-    "androidx-glance-material3"
+    "androidx-glance-material3",
+    "androidx-glance-preview",
+    "androidx-glance-appwidget-preview"
 ]
 room = [
     "androidx-room-runtime",
