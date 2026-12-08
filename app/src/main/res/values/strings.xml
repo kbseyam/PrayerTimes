@@ -245,6 +245,9 @@
     <string name="widget_tap_to_open">Tap to open app</string>
     <string name="widget_location_loading">Loading location…</string>
     <string name="widget_size_too_small">Widget size too small</string>
+    <string name="widget_refresh_content_description">Refresh prayer times</string>
+    <string name="widget_next_prayer_tomorrow">Next (Tomorrow)</string>
+    <string name="widget_next_prayer_tomorrow_prefix">Tomorrow: %1$s at %2$s</string>
 
     <!-- Widget Configuration -->
     <string name="widget_config_title">Widget Settings</string>

@@ -3,4 +3,15 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_initial_background" />
+    android:background="@drawable/widget_initial_background"
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:text="@string/widget_tap_to_open"
+        android:textColor="@color/widget_preview_row_text"
+        android:textSize="13sp" />
+</FrameLayout>

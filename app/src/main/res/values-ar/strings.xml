@@ -245,6 +245,9 @@
     <string name="widget_tap_to_open">اضغط لفتح التطبيق</string>
     <string name="widget_location_loading">جارٍ تحديد الموقع…</string>
     <string name="widget_size_too_small">حجم الويدجت صغير جداً</string>
+    <string name="widget_refresh_content_description">تحديث مواقيت الصلاة</string>
+    <string name="widget_next_prayer_tomorrow">التالية (غداً)</string>
+    <string name="widget_next_prayer_tomorrow_prefix">غداً: %1$s في %2$s</string>
 
     <!-- Widget Configuration -->
     <string name="widget_config_title">إعدادات الويدجت</string>

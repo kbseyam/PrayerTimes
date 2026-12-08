@@ -1,19 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_preview_background"
     android:orientation="vertical"
     android:padding="12dp">
 
-    <!-- Fajr -->
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp"
+        tools:ignore="UseCompoundDrawables">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="6dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_location"
+            android:tint="@color/widget_preview_next_text" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/default_city_makkah"
+            android:textAlignment="viewStart"
+            android:textColor="@color/widget_preview_row_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Fajr (Passed) -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginBottom="4dp"
         android:layout_weight="1"
         android:background="@drawable/widget_shape_vertical_top"
-        android:backgroundTint="@color/widget_preview_row_surface"
+        android:backgroundTint="@color/widget_preview_passed_surface"
         android:paddingHorizontal="12dp">
 
         <TextView
@@ -24,9 +56,8 @@
             android:layout_centerVertical="true"
             android:maxLines="1"
             android:text="@string/widget_preview_time_fajr"
-            android:textColor="@color/widget_preview_row_text"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textColor="@color/widget_preview_passed_text"
+            android:textSize="13sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -39,19 +70,18 @@
             android:maxLines="1"
             android:text="@string/prayer_fajr"
             android:textAlignment="viewStart"
-            android:textColor="@color/widget_preview_row_text"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textColor="@color/widget_preview_passed_text"
+            android:textSize="13sp" />
     </RelativeLayout>
 
-    <!-- Sunrise -->
+    <!-- Sunrise (Passed) -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginBottom="4dp"
         android:layout_weight="1"
         android:background="@drawable/widget_shape_middle"
-        android:backgroundTint="@color/widget_preview_row_surface"
+        android:backgroundTint="@color/widget_preview_passed_surface"
         android:paddingHorizontal="12dp">
 
         <TextView
@@ -62,9 +92,8 @@
             android:layout_centerVertical="true"
             android:maxLines="1"
             android:text="@string/widget_preview_time_sunrise"
-            android:textColor="@color/widget_preview_row_text"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textColor="@color/widget_preview_passed_text"
+            android:textSize="13sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -77,9 +106,8 @@
             android:maxLines="1"
             android:text="@string/prayer_sunrise"
             android:textAlignment="viewStart"
-            android:textColor="@color/widget_preview_row_text"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textColor="@color/widget_preview_passed_text"
+            android:textSize="13sp" />
     </RelativeLayout>
 
     <!-- Dhuhr (Next) -->
@@ -88,7 +116,7 @@
         android:layout_height="0dp"
         android:layout_marginBottom="4dp"
         android:layout_weight="1"
-        android:background="@drawable/widget_shape_middle"
+        android:background="@drawable/widget_shape_pill"
         android:backgroundTint="@color/widget_preview_next_container"
         android:paddingHorizontal="12dp">
 
@@ -113,14 +141,14 @@
             android:layout_toStartOf="@id/preview_time_dhuhr"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="@string/widget_preview_next_dhuhr"
+            android:text="@string/prayer_dhuhr"
             android:textAlignment="viewStart"
             android:textColor="@color/widget_preview_next_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Asr -->
+    <!-- Asr (Upcoming) -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -158,7 +186,7 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Maghrib -->
+    <!-- Maghrib (Upcoming) -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -196,7 +224,7 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
-    <!-- Isha -->
+    <!-- Isha (Upcoming) -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

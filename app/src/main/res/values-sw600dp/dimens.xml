@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="prayer_times_widget_min_width">180dp</dimen>
+    <dimen name="prayer_times_widget_min_height">184dp</dimen>
+    <dimen name="prayer_times_widget_max_resize_width">720dp</dimen>
+    <dimen name="prayer_times_widget_max_resize_height">520dp</dimen>
+</resources>

@@ -10,8 +10,68 @@
 
     <!-- Static Widget Picker Preview Tokens (Light) -->
     <color name="widget_preview_background">@android:color/system_neutral1_10</color>
-    <color name="widget_preview_row_surface">@android:color/system_neutral2_100</color>
-    <color name="widget_preview_row_text">@android:color/system_neutral1_900</color>
+    <color name="widget_preview_passed_surface">@android:color/system_neutral2_50</color>
+    <color name="widget_preview_passed_text">@android:color/system_neutral2_600</color>
+    <color name="widget_preview_row_surface">@android:color/system_accent2_100</color>
+    <color name="widget_preview_row_text">@android:color/system_accent2_900</color>
     <color name="widget_preview_next_container">@android:color/system_accent1_100</color>
     <color name="widget_preview_next_text">@android:color/system_accent1_900</color>
+
+    <!-- Glance Widget Dynamic Light Tokens -->
+    <color name="widget_light_primary">@android:color/system_accent1_600</color>
+    <color name="widget_light_on_primary">@android:color/system_neutral1_0</color>
+    <color name="widget_light_primary_container">@android:color/system_accent1_100</color>
+    <color name="widget_light_on_primary_container">@android:color/system_accent1_900</color>
+    <color name="widget_light_secondary">@android:color/system_accent2_600</color>
+    <color name="widget_light_on_secondary">@android:color/system_neutral1_0</color>
+    <color name="widget_light_secondary_container">@android:color/system_accent2_100</color>
+    <color name="widget_light_on_secondary_container">@android:color/system_accent2_900</color>
+    <color name="widget_light_tertiary">@android:color/system_accent3_600</color>
+    <color name="widget_light_on_tertiary">@android:color/system_neutral1_0</color>
+    <color name="widget_light_tertiary_container">@android:color/system_accent3_100</color>
+    <color name="widget_light_on_tertiary_container">@android:color/system_accent3_900</color>
+    <color name="widget_light_error">#FFB3261E</color>
+    <color name="widget_light_error_container">#FFF9DEDC</color>
+    <color name="widget_light_on_error">#FFFFFFFF</color>
+    <color name="widget_light_on_error_container">#FF410E0B</color>
+    <color name="widget_light_background">@android:color/system_neutral1_10</color>
+    <color name="widget_light_on_background">@android:color/system_neutral1_900</color>
+    <color name="widget_light_surface">@android:color/system_neutral1_10</color>
+    <color name="widget_light_on_surface">@android:color/system_neutral1_900</color>
+    <color name="widget_light_surface_variant">@android:color/system_neutral2_100</color>
+    <color name="widget_light_on_surface_variant">@android:color/system_neutral2_700</color>
+    <color name="widget_light_outline">@android:color/system_neutral2_500</color>
+    <color name="widget_light_inverse_on_surface">@android:color/system_neutral1_50</color>
+    <color name="widget_light_inverse_surface">@android:color/system_neutral1_800</color>
+    <color name="widget_light_inverse_primary">@android:color/system_accent1_200</color>
+    <color name="widget_light_widget_background">@android:color/system_neutral1_10</color>
+
+    <!-- Glance Widget Dynamic Dark Tokens -->
+    <color name="widget_dark_primary">@android:color/system_accent1_200</color>
+    <color name="widget_dark_on_primary">@android:color/system_accent1_800</color>
+    <color name="widget_dark_primary_container">@android:color/system_accent1_700</color>
+    <color name="widget_dark_on_primary_container">@android:color/system_accent1_100</color>
+    <color name="widget_dark_secondary">@android:color/system_accent2_200</color>
+    <color name="widget_dark_on_secondary">@android:color/system_accent2_800</color>
+    <color name="widget_dark_secondary_container">@android:color/system_accent2_700</color>
+    <color name="widget_dark_on_secondary_container">@android:color/system_accent2_100</color>
+    <color name="widget_dark_tertiary">@android:color/system_accent3_200</color>
+    <color name="widget_dark_on_tertiary">@android:color/system_accent3_800</color>
+    <color name="widget_dark_tertiary_container">@android:color/system_accent3_700</color>
+    <color name="widget_dark_on_tertiary_container">@android:color/system_accent3_100</color>
+    <color name="widget_dark_error">#FFF2B8B5</color>
+    <color name="widget_dark_error_container">#FF8C1D18</color>
+    <color name="widget_dark_on_error">#FF601410</color>
+    <color name="widget_dark_on_error_container">#FFF9DEDC</color>
+    <color name="widget_dark_background">@android:color/system_neutral1_900</color>
+    <color name="widget_dark_on_background">@android:color/system_neutral1_100</color>
+    <color name="widget_dark_surface">@android:color/system_neutral1_900</color>
+    <color name="widget_dark_on_surface">@android:color/system_neutral1_100</color>
+    <color name="widget_dark_surface_variant">@android:color/system_neutral2_700</color>
+    <color name="widget_dark_on_surface_variant">@android:color/system_neutral2_200</color>
+    <color name="widget_dark_outline">@android:color/system_neutral2_400</color>
+    <color name="widget_dark_inverse_on_surface">@android:color/system_neutral1_800</color>
+    <color name="widget_dark_inverse_surface">@android:color/system_neutral1_100</color>
+    <color name="widget_dark_inverse_primary">@android:color/system_accent1_600</color>
+    <color name="widget_dark_widget_background">@android:color/system_neutral1_900</color>
 </resources>

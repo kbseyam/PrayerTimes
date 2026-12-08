@@ -8,8 +8,9 @@ import android.text.format.DateFormat
 import android.util.Log
 import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -22,15 +23,25 @@ import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalGlanceId
 import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.components.CircleIconButton
+import androidx.glance.appwidget.components.Scaffold
+import androidx.glance.appwidget.components.TitleBar
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.background
@@ -45,29 +56,56 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.layout.wrapContentHeight
+import androidx.glance.preview.ExperimentalGlancePreviewApi
+import androidx.glance.preview.Preview
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import com.kbseyam.prayertimes.MainActivity
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
+import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
+import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
+import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.util.Locale
+
+class RefreshWidgetAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
+        updatePrayerTimesWidgets(context)
+    }
+}
 
 class PrayerTimesWidget : GlanceAppWidget() {
 
@@ -82,34 +120,71 @@ class PrayerTimesWidget : GlanceAppWidget() {
         fun savedCitiesRepository(): SavedCitiesRepository
         fun prayerCalculator(): PrayerCalculator
         fun clock(): Clock
+        @IoDispatcher
+        fun ioDispatcher(): CoroutineDispatcher
     }
+
+    private sealed interface WidgetSavedCitiesState {
+        data object Unloaded : WidgetSavedCitiesState
+        data class Loaded(val cities: List<CityEntity>) : WidgetSavedCitiesState
+    }
+
+    private data class ScheduleCacheKey(
+        val prefs: UserPreferences?,
+        val savedCities: List<CityEntity>,
+        val selectedCityId: Int?,
+        val revision: Long,
+    )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = EntryPointAccessors.fromApplication(
             context.applicationContext,
             WidgetEntryPoint::class.java,
         )
+        val appWidgetId = runCatching {
+            GlanceAppWidgetManager(context).getAppWidgetId(id)
+        }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
 
-        val initialPrefs = try {
-            entryPoint.dataStoreManager().userPreferencesFlow.first()
-        } catch (_: Exception) {
-            null
+        val initialPrefs: UserPreferences?
+        val initialWidgetPrefs: Preferences?
+        coroutineScope {
+            val prefsDeferred = async {
+                try {
+                    entryPoint.dataStoreManager().userPreferencesFlow.first()
+                } catch (_: Exception) {
+                    runCatching { entryPoint.dataStoreManager().getInitialUserPreferences() }.getOrNull()
+                }
+            }
+            val widgetPrefsDeferred = async {
+                try {
+                    getAppWidgetState(
+                        context = context,
+                        definition = PreferencesGlanceStateDefinition,
+                        glanceId = id,
+                    )
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            initialPrefs = prefsDeferred.await()
+            initialWidgetPrefs = widgetPrefsDeferred.await()
         }
-        val initialSavedCities = try {
-            entryPoint.savedCitiesRepository().observeSavedCities().first()
-        } catch (_: Exception) {
-            emptyList()
+        val initialSelectedCityId = initialWidgetPrefs?.let(WidgetThemeState::readSelectedCityId)
+        val initialSavedCitiesState: WidgetSavedCitiesState = if (initialSelectedCityId != null) {
+            try {
+                WidgetSavedCitiesState.Loaded(
+                    entryPoint.savedCitiesRepository().observeSavedCities().first(),
+                )
+            } catch (_: Exception) {
+                WidgetSavedCitiesState.Loaded(emptyList())
+            }
+        } else {
+            WidgetSavedCitiesState.Unloaded
         }
-        val initialSelectedCityId = try {
-            val prefs = getAppWidgetState(
-                context = context,
-                definition = PreferencesGlanceStateDefinition,
-                glanceId = id,
-            )
-            WidgetThemeState.readSelectedCityId(prefs)
-        } catch (_: Exception) {
-            null
-        }
+        val initialSavedCities = (initialSavedCitiesState as? WidgetSavedCitiesState.Loaded)
+            ?.cities
+            .orEmpty()
+        val initialRevision = initialWidgetPrefs?.let(WidgetThemeState::readRevision) ?: 0L
         val initialSchedule = initialPrefs?.let { prefs ->
             calculateWidgetSchedule(
                 prayerCalculator = entryPoint.prayerCalculator(),
@@ -120,39 +195,90 @@ class PrayerTimesWidget : GlanceAppWidget() {
             )
         }
 
+        // Hoist computed schedule across SizeMode.Exact passes for the same revision/data snapshot.
+        var cachedKey = ScheduleCacheKey(
+            prefs = initialPrefs,
+            savedCities = initialSavedCities,
+            selectedCityId = initialSelectedCityId,
+            revision = initialRevision,
+        )
+        var cachedSchedule = initialSchedule
+
         provideContent {
+            LaunchedEffect(Unit) {
+                withContext(entryPoint.ioDispatcher()) {
+                    WidgetUpdateWorker.ensureTransitionScheduledIfMissing(
+                        context = context,
+                        ioDispatcher = entryPoint.ioDispatcher(),
+                    )
+                }
+            }
+
             val widgetPrefs = currentState<Preferences>()
             val themeMode = WidgetThemeState.readThemeMode(widgetPrefs)
             val selectedCityId = WidgetThemeState.readSelectedCityId(widgetPrefs)
-            val colorProviders = WidgetThemeState.resolveColorProviders(
-                context = context,
-                mode = themeMode,
-            )
+            val revision = WidgetThemeState.readRevision(widgetPrefs)
             val activeLocale = getActiveWidgetLocale(context)
             val localizedContext = remember(activeLocale) {
                 getLocalizedContext(context, activeLocale)
             }
             val use24HourFormat = DateFormat.is24HourFormat(context)
-            val currentStatePair by remember {
-                combine(
-                    entryPoint.dataStoreManager().userPreferencesFlow,
-                    entryPoint.savedCitiesRepository().observeSavedCities(),
-                ) { prefs, cities -> prefs to cities }
-            }.collectAsState(initial = initialPrefs to initialSavedCities)
-            val (currentPrefs, savedCities) = currentStatePair
-            val schedule = remember(currentPrefs, savedCities, selectedCityId) {
-                currentPrefs?.let { prefs ->
+            val currentPrefs = remember {
+                entryPoint.dataStoreManager().userPreferencesFlow
+            }.collectAsState(initial = initialPrefs).value
+            val savedCitiesState: WidgetSavedCitiesState = if (selectedCityId != null) {
+                remember {
+                    entryPoint.savedCitiesRepository().observeSavedCities()
+                        .map<List<CityEntity>, WidgetSavedCitiesState> { WidgetSavedCitiesState.Loaded(it) }
+                }.collectAsState(initial = initialSavedCitiesState).value
+            } else {
+                WidgetSavedCitiesState.Loaded(emptyList())
+            }
+            val isSavedCitiesReady = (selectedCityId == null) ||
+                (savedCitiesState is WidgetSavedCitiesState.Loaded)
+            val savedCities = (savedCitiesState as? WidgetSavedCitiesState.Loaded)
+                ?.cities
+                .orEmpty()
+
+            val currentKey = ScheduleCacheKey(
+                prefs = currentPrefs,
+                savedCities = savedCities,
+                selectedCityId = selectedCityId,
+                revision = revision,
+            )
+            val now = entryPoint.clock().instant()
+            val schedule = if (!isSavedCitiesReady) {
+                cachedSchedule ?: initialSchedule
+            } else if ((currentKey == cachedKey) && isCachedWidgetScheduleValid(cachedSchedule, now)) {
+                cachedSchedule
+            } else {
+                (currentPrefs?.let { prefs ->
                     calculateWidgetSchedule(
                         prayerCalculator = entryPoint.prayerCalculator(),
                         userPreferences = prefs,
                         savedCities = savedCities,
                         selectedCityId = selectedCityId,
-                        referenceInstant = entryPoint.clock().instant(),
+                        referenceInstant = now,
                     )
-                } ?: initialSchedule
+                } ?: initialSchedule).also { computed ->
+                    cachedKey = currentKey
+                    cachedSchedule = computed
+                }
             }
 
-            GlanceTheme(colors = colorProviders) {
+            if (isSavedCitiesReady) {
+                SideEffect {
+                    WidgetCompositionTracker.markComposed(
+                        appWidgetId = appWidgetId,
+                        revision = revision,
+                    )
+                }
+            }
+
+            PrayerTimesWidgetTheme(
+                context = context,
+                mode = themeMode,
+            ) {
                 WidgetContent(
                     context = context,
                     localizedContext = localizedContext,
@@ -165,8 +291,12 @@ class PrayerTimesWidget : GlanceAppWidget() {
     }
 
     override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        val appWidgetId = runCatching {
+            GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
+        }.getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
+        WidgetCompositionTracker.clear(appWidgetId)
         super.onDelete(context, glanceId)
-        // GlanceAppWidget.deleted automatically removes the per-widget DataStore in its finally block.
+        WidgetUpdateWorker.syncScheduleWithWidgetPresence(context)
     }
 
     override fun onCompositionError(
@@ -191,29 +321,14 @@ class PrayerTimesWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val glanceId = LocalGlanceId.current
         val widgetIdHash = glanceId.hashCode()
-
-        // Cell dimensions classification on real launchers:
-        // 1-cell width is width < 150.dp (e.g. 1x1, 1x2, 1x3)
-        // 1-cell height is height < 105.dp
-        // At least 3 cells width is width >= 220.dp
-        val isOneCellWide = size.width < 150.dp
-        val isOneCellHeight = size.height < 105.dp
-        val isAtLeastThreeCellsWide = size.width >= 220.dp
-
-        // Disallowed sizes:
-        // - Any 1-cell wide widget (1x1, 1x2, 1x3) -> width < 150.dp
-        // - Any 1-cell height widget that is less than 3 cells wide (1x1, 2x1) -> height < 105.dp && width < 220.dp
-        val isTooSmall = isOneCellWide || (isOneCellHeight && !isAtLeastThreeCellsWide)
-
-        // Horizontal layout is used ONLY when height is 1 cell AND width is at least 3 cells (3x1, 4x1)
-        val isHorizontal = isOneCellHeight && isAtLeastThreeCellsWide
+        val tier = resolveWidgetLayoutTier(size)
+        val isHorizontal = (tier == WidgetLayoutTier.HORIZONTAL_STRIP)
 
         val widgetTypeExtra = if (isHorizontal) {
             MainActivity.WIDGET_TYPE_HORIZONTAL
         } else {
             MainActivity.WIDGET_TYPE_VERTICAL
         }
-
         val widgetUriType = if (isHorizontal) "horizontal" else "vertical"
 
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -223,356 +338,1009 @@ class PrayerTimesWidget : GlanceAppWidget() {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
 
-        if (isTooSmall) {
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .appWidgetBackground()
-                    .background(GlanceTheme.colors.widgetBackground)
-                    .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-                    .padding(8.dp)
-                    .clickable(actionStartActivity(intent)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = localizedContext.getString(R.string.widget_size_too_small),
-                    style = TextStyle(
-                        color = GlanceTheme.colors.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                )
-            }
-        } else if (isHorizontal) {
-            val outerPadding = if (size.width < 220.dp) 4.dp else 8.dp
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .appWidgetBackground()
-                    .background(GlanceTheme.colors.widgetBackground)
-                    .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-                    .padding(outerPadding)
-                    .clickable(actionStartActivity(intent)),
-                contentAlignment = Alignment.TopStart,
-            ) {
-                if (schedule == null) {
-                    Box(
-                        modifier = GlanceModifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = localizedContext.getString(R.string.widget_location_loading),
-                            style = TextStyle(
-                                color = GlanceTheme.colors.onSurfaceVariant,
-                                fontSize = 14.sp,
-                            ),
-                        )
-                    }
-                } else {
-                    WidgetHorizontalScheduleContent(
-                        context = localizedContext,
-                        activeLocale = activeLocale,
-                        use24HourFormat = use24HourFormat,
-                        schedule = schedule,
-                        size = size,
-                    )
-                }
-            }
-        } else {
-            val (outerPaddingStartEnd, outerPaddingTopBottom) = when {
-                size.height < 150.dp -> Pair(8.dp, 6.dp)
-                else -> Pair(12.dp, 10.dp)
-            }
-
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .appWidgetBackground()
-                    .background(GlanceTheme.colors.widgetBackground)
-                    .cornerRadius(android.R.dimen.system_app_widget_background_radius)
-                    .padding(
-                        start = outerPaddingStartEnd,
-                        end = outerPaddingStartEnd,
-                        top = outerPaddingTopBottom,
-                        bottom = outerPaddingTopBottom,
-                    )
-                    .clickable(actionStartActivity(intent)),
-                contentAlignment = Alignment.TopStart,
-            ) {
-                if (schedule == null) {
-                    Box(
-                        modifier = GlanceModifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = localizedContext.getString(R.string.widget_location_loading),
-                            style = TextStyle(
-                                color = GlanceTheme.colors.onSurfaceVariant,
-                                fontSize = 14.sp,
-                            ),
-                        )
-                    }
-                } else {
-                    WidgetVerticalScheduleContent(
-                        context = localizedContext,
-                        activeLocale = activeLocale,
-                        use24HourFormat = use24HourFormat,
-                        schedule = schedule,
-                        size = size,
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun WidgetHorizontalScheduleContent(
-        context: Context,
-        activeLocale: Locale,
-        use24HourFormat: Boolean,
-        schedule: DailyPrayerSchedule,
-        size: DpSize,
-    ) {
-        val lastIndex = schedule.prayers.lastIndex
-        val nameFontSize = if (size.width < 220.dp) 10.sp else 12.sp
-        val timeFontSize = if (size.width < 220.dp) 9.sp else 11.sp
-        val cardSpacing = if (size.width < 220.dp) 1.dp else 2.dp
-        val cardPadding = if (size.width < 220.dp) 3.dp else 4.dp
-
-        Row(
-            modifier = GlanceModifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            schedule.prayers.forEachIndexed { index, prayer ->
-                val shapeResId = when (index) {
-                    0 -> R.drawable.widget_shape_horizontal_start
-                    lastIndex -> R.drawable.widget_shape_horizontal_end
-                    else -> R.drawable.widget_shape_middle
-                }
-                PrayerGlanceCardHorizontal(
-                    context = context,
-                    activeLocale = activeLocale,
-                    use24HourFormat = use24HourFormat,
-                    scheduleDate = schedule.date,
-                    prayer = prayer,
-                    shapeResId = shapeResId,
-                    nameFontSize = nameFontSize,
-                    timeFontSize = timeFontSize,
-                    cardPadding = cardPadding,
-                    cardSpacing = cardSpacing,
-                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun PrayerGlanceCardHorizontal(
-        context: Context,
-        activeLocale: Locale,
-        use24HourFormat: Boolean,
-        scheduleDate: LocalDate,
-        prayer: PrayerItem,
-        shapeResId: Int,
-        nameFontSize: TextUnit,
-        timeFontSize: TextUnit,
-        cardPadding: Dp,
-        cardSpacing: Dp,
-        modifier: GlanceModifier = GlanceModifier,
-    ) {
-        val timePattern = resolveWidgetTimePattern(
-            isHorizontal = true,
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = localizedContext,
+            activeLocale = activeLocale,
             use24HourFormat = use24HourFormat,
+            schedule = schedule,
+            size = size,
+            scaffoldModifier = GlanceModifier.clickable(actionStartActivity(intent)),
         )
-        val timeFormatter = DateTimeFormatter.ofPattern(timePattern, activeLocale)
-            .withDecimalStyle(DecimalStyle.of(activeLocale))
-        val rawName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
-        val prayerName = if (prayer.isNext) {
-            context.getString(R.string.widget_next_prayer_bullet, rawName)
-        } else {
-            rawName
-        }
-        val prayerTime = prayer.localTime.format(timeFormatter)
-
-        val containerColor = if (prayer.isNext) {
-            GlanceTheme.colors.primaryContainer
-        } else {
-            GlanceTheme.colors.surfaceVariant
-        }
-        val textColor = if (prayer.isNext) {
-            GlanceTheme.colors.onPrimaryContainer
-        } else {
-            GlanceTheme.colors.onSurface
-        }
-
-        Box(
-            modifier = modifier.padding(horizontal = cardSpacing),
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(
-                        imageProvider = ImageProvider(shapeResId),
-                        colorFilter = ColorFilter.tint(containerColor),
-                    )
-                    .padding(vertical = cardPadding, horizontal = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = prayerName,
-                    style = TextStyle(
-                        color = textColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = nameFontSize,
-                    ),
-                    maxLines = 1,
-                )
-                Spacer(modifier = GlanceModifier.height(1.dp))
-                Text(
-                    text = prayerTime,
-                    style = TextStyle(
-                        color = textColor,
-                        fontWeight = if (prayer.isNext) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = timeFontSize,
-                    ),
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-
-    @Composable
-    private fun WidgetVerticalScheduleContent(
-        context: Context,
-        activeLocale: Locale,
-        use24HourFormat: Boolean,
-        schedule: DailyPrayerSchedule,
-        size: DpSize,
-    ) {
-        val (fontSize, rowVerticalPadding, rowHorizontalPadding, itemSpacing) = when {
-            size.height < 150.dp -> Quadruple(11.5.sp, 2.dp, 8.dp, 1.dp)
-            else -> Quadruple(14.sp, 4.dp, 12.dp, 2.dp)
-        }
-        val lastIndex = schedule.prayers.lastIndex
-
-        Column(
-            modifier = GlanceModifier.fillMaxSize(),
-        ) {
-            schedule.prayers.forEachIndexed { index, prayer ->
-                val shapeResId = when (index) {
-                    0 -> R.drawable.widget_shape_vertical_top
-                    lastIndex -> R.drawable.widget_shape_vertical_bottom
-                    else -> R.drawable.widget_shape_middle
-                }
-                PrayerGlanceRowVertical(
-                    context = context,
-                    activeLocale = activeLocale,
-                    use24HourFormat = use24HourFormat,
-                    scheduleDate = schedule.date,
-                    prayer = prayer,
-                    shapeResId = shapeResId,
-                    fontSize = fontSize,
-                    rowVerticalPadding = rowVerticalPadding,
-                    rowHorizontalPadding = rowHorizontalPadding,
-                    itemSpacing = itemSpacing,
-                    modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
-                )
-            }
-        }
-    }
-
-    private data class Quadruple<A, B, C, D>(
-        val first: A,
-        val second: B,
-        val third: C,
-        val fourth: D,
-    )
-
-    @Composable
-    private fun PrayerGlanceRowVertical(
-        context: Context,
-        activeLocale: Locale,
-        use24HourFormat: Boolean,
-        scheduleDate: LocalDate,
-        prayer: PrayerItem,
-        shapeResId: Int,
-        fontSize: TextUnit,
-        rowVerticalPadding: Dp,
-        rowHorizontalPadding: Dp,
-        itemSpacing: Dp,
-        modifier: GlanceModifier = GlanceModifier,
-    ) {
-        val timePattern = resolveWidgetTimePattern(
-            isHorizontal = false,
-            use24HourFormat = use24HourFormat,
-        )
-        val timeFormatter = DateTimeFormatter.ofPattern(timePattern, activeLocale)
-            .withDecimalStyle(DecimalStyle.of(activeLocale))
-        val rawName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
-        val prayerName = if (prayer.isNext) {
-            context.getString(R.string.widget_next_prayer_bullet, rawName)
-        } else {
-            rawName
-        }
-        val prayerTime = prayer.localTime.format(timeFormatter)
-
-        val containerColor = if (prayer.isNext) {
-            GlanceTheme.colors.primaryContainer
-        } else {
-            GlanceTheme.colors.surfaceVariant
-        }
-        val textColor = if (prayer.isNext) {
-            GlanceTheme.colors.onPrimaryContainer
-        } else {
-            GlanceTheme.colors.onSurface
-        }
-
-        Box(
-            modifier = modifier.padding(vertical = itemSpacing),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(
-                        imageProvider = ImageProvider(shapeResId),
-                        colorFilter = ColorFilter.tint(containerColor),
-                    )
-                    .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = prayerName,
-                    style = TextStyle(
-                        color = textColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = fontSize,
-                    ),
-                    maxLines = 1,
-                )
-                Spacer(modifier = GlanceModifier.defaultWeight())
-                Text(
-                    text = prayerTime,
-                    style = TextStyle(
-                        color = textColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = fontSize,
-                    ),
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-
-    private fun getLocalizedContext(context: Context, locale: Locale): Context {
-        val config = Configuration(context.resources.configuration)
-        config.setLocale(locale)
-        return context.createConfigurationContext(config)
     }
 
     companion object {
         private const val TAG = "PrayerTimesWidget"
     }
 }
+
+@Composable
+private fun PrayerTimesWidgetScaffoldContent(
+    localizedContext: Context,
+    activeLocale: Locale,
+    use24HourFormat: Boolean,
+    schedule: DailyPrayerSchedule?,
+    size: DpSize = LocalSize.current,
+    scaffoldModifier: GlanceModifier = GlanceModifier,
+) {
+    val tier = resolveWidgetLayoutTier(size)
+    val showTitleBar = (schedule != null) && when (tier) {
+        WidgetLayoutTier.STANDARD_VERTICAL -> true
+        WidgetLayoutTier.WIDE_HERO_SPLIT -> size.height >= 210.dp
+        else -> false
+    }
+
+    val horizontalPadding = when (tier) {
+        WidgetLayoutTier.TOO_SMALL -> 8.dp
+        WidgetLayoutTier.COMPACT_VERTICAL -> if (size.width < 150.dp) 6.dp else 8.dp
+        WidgetLayoutTier.HORIZONTAL_STRIP -> when {
+            size.width < 270.dp -> 6.dp
+            size.width >= 360.dp -> 10.dp
+            else -> 8.dp
+        }
+        WidgetLayoutTier.STANDARD_VERTICAL,
+        WidgetLayoutTier.WIDE_HERO_SPLIT,
+        -> 12.dp
+    }
+    val verticalPadding = when {
+        tier == WidgetLayoutTier.TOO_SMALL -> 8.dp
+        tier == WidgetLayoutTier.HORIZONTAL_STRIP -> if (size.height < 74.dp) 6.dp else 8.dp
+        showTitleBar -> 12.dp
+        size.height < 150.dp -> 6.dp
+        else -> 10.dp
+    }
+
+    Scaffold(
+        modifier = scaffoldModifier,
+        backgroundColor = GlanceTheme.colors.widgetBackground,
+        horizontalPadding = horizontalPadding,
+        titleBar = if (showTitleBar) {
+            {
+                TitleBar(
+                    startIcon = ImageProvider(R.drawable.ic_widget_location),
+                    title = schedule.locationData.getLocalizedCityName(localizedContext),
+                    iconColor = GlanceTheme.colors.primary,
+                    textColor = GlanceTheme.colors.onSurface,
+                    actions = {
+                        CircleIconButton(
+                            imageProvider = ImageProvider(R.drawable.ic_widget_refresh),
+                            contentDescription = localizedContext.getString(
+                                R.string.widget_refresh_content_description,
+                            ),
+                            contentColor = GlanceTheme.colors.onSurfaceVariant,
+                            backgroundColor = null,
+                            onClick = actionRunCallback<RefreshWidgetAction>(),
+                        )
+                    },
+                )
+            }
+        } else {
+            null
+        },
+    ) {
+        val contentModifier = if (showTitleBar) {
+            GlanceModifier
+                .fillMaxSize()
+                .padding(bottom = verticalPadding)
+        } else {
+            GlanceModifier
+                .fillMaxSize()
+                .padding(vertical = verticalPadding)
+        }
+
+        Box(
+            modifier = contentModifier,
+            contentAlignment = if ((tier == WidgetLayoutTier.TOO_SMALL) || (schedule == null)) {
+                Alignment.Center
+            } else {
+                Alignment.TopStart
+            },
+        ) {
+            when {
+                tier == WidgetLayoutTier.TOO_SMALL -> {
+                    Text(
+                        text = localizedContext.getString(R.string.widget_size_too_small),
+                        style = TextStyle(
+                            color = GlanceTheme.colors.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                    )
+                }
+                schedule == null -> {
+                    Text(
+                        text = localizedContext.getString(R.string.widget_location_loading),
+                        style = TextStyle(
+                            color = GlanceTheme.colors.onSurfaceVariant,
+                            fontSize = 14.sp,
+                        ),
+                    )
+                }
+                tier == WidgetLayoutTier.HORIZONTAL_STRIP -> {
+                    WidgetHorizontalScheduleContent(
+                        context = localizedContext,
+                        activeLocale = activeLocale,
+                        use24HourFormat = use24HourFormat,
+                        schedule = schedule,
+                        totalWidth = size.width,
+                        totalHeight = size.height,
+                    )
+                }
+                tier == WidgetLayoutTier.WIDE_HERO_SPLIT -> {
+                    val contentHeight = if (showTitleBar) {
+                        size.height - 56.dp - verticalPadding
+                    } else {
+                        size.height - (verticalPadding * 2)
+                    }
+                    WidgetWideHeroSplitContent(
+                        context = localizedContext,
+                        activeLocale = activeLocale,
+                        use24HourFormat = use24HourFormat,
+                        schedule = schedule,
+                        totalWidth = size.width - (horizontalPadding * 2),
+                        availableHeight = contentHeight,
+                        showCityInHero = !showTitleBar,
+                    )
+                }
+                else -> {
+                    val showSummaryBanner = (tier == WidgetLayoutTier.STANDARD_VERTICAL) && (size.height >= 245.dp)
+                    val bannerHeight = if (showSummaryBanner) 28.dp else 0.dp
+                    val contentHeight = (
+                        if (showTitleBar) {
+                            size.height - 56.dp - verticalPadding
+                        } else {
+                            size.height - (verticalPadding * 2)
+                        }
+                    ) - bannerHeight
+                    WidgetStandardOrCompactVerticalContent(
+                        context = localizedContext,
+                        activeLocale = activeLocale,
+                        use24HourFormat = use24HourFormat,
+                        schedule = schedule,
+                        totalWidth = size.width - (horizontalPadding * 2),
+                        availableHeight = contentHeight,
+                        showSummaryBanner = showSummaryBanner,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class WidgetRowStyleTokens(
+    val containerColor: ColorProvider,
+    val textColor: ColorProvider,
+    val fontWeight: FontWeight,
+)
+
+@Composable
+private fun resolveRowStyleTokens(visualState: WidgetPrayerVisualState): WidgetRowStyleTokens {
+    return when (visualState) {
+        WidgetPrayerVisualState.NEXT -> WidgetRowStyleTokens(
+            containerColor = GlanceTheme.colors.primaryContainer,
+            textColor = GlanceTheme.colors.onPrimaryContainer,
+            fontWeight = FontWeight.Bold,
+        )
+        WidgetPrayerVisualState.UPCOMING -> WidgetRowStyleTokens(
+            containerColor = GlanceTheme.colors.secondaryContainer,
+            textColor = GlanceTheme.colors.onSecondaryContainer,
+            fontWeight = FontWeight.Bold,
+        )
+        WidgetPrayerVisualState.PASSED -> WidgetRowStyleTokens(
+            containerColor = GlanceTheme.colors.surfaceVariant,
+            textColor = GlanceTheme.colors.onSurfaceVariant,
+            fontWeight = FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
+internal fun WidgetHorizontalScheduleContent(
+    context: Context,
+    activeLocale: Locale,
+    use24HourFormat: Boolean,
+    schedule: DailyPrayerSchedule,
+    totalWidth: Dp,
+    totalHeight: Dp,
+) {
+    val lastIndex = schedule.prayers.lastIndex
+    val visualStates = remember(schedule.prayers) { resolveWidgetPrayerStates(schedule.prayers) }
+    val nextTarget = remember(schedule) { resolveWidgetNextPrayerTarget(schedule) }
+    val showHeader = totalHeight >= 74.dp
+    val showNextInHeader = showHeader && (totalWidth >= 300.dp)
+    val cardSpacing = if (totalWidth < 270.dp) 1.dp else 2.dp
+    val nameFontSize = when {
+        totalWidth < 270.dp -> 10.sp
+        totalWidth >= 360.dp -> 12.5.sp
+        else -> 11.5.sp
+    }
+    val timeFontSize = when {
+        totalWidth < 270.dp -> 10.sp
+        totalWidth >= 360.dp -> 11.5.sp
+        else -> 11.sp
+    }
+
+    val cellTimePattern = resolveWidgetTimePattern(
+        isHorizontal = true,
+        use24HourFormat = use24HourFormat,
+    )
+    val cellTimeFormatter = remember(cellTimePattern, activeLocale) {
+        DateTimeFormatter.ofPattern(cellTimePattern, activeLocale)
+            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    }
+    val headerTimePattern = resolveWidgetTimePattern(
+        isHorizontal = false,
+        use24HourFormat = use24HourFormat,
+    )
+    val headerTimeFormatter = remember(headerTimePattern, activeLocale) {
+        DateTimeFormatter.ofPattern(headerTimePattern, activeLocale)
+            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    }
+
+    Column(modifier = GlanceModifier.fillMaxSize()) {
+        if (showHeader) {
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, end = 2.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_location),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                    modifier = GlanceModifier.size(13.dp),
+                )
+                Spacer(modifier = GlanceModifier.width(4.dp))
+                Text(
+                    text = schedule.locationData.getLocalizedCityName(context),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onSurface,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                    modifier = GlanceModifier.defaultWeight(),
+                )
+                if (showNextInHeader && (nextTarget != null)) {
+                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    val nextName = context.getString(nextTarget.nameResId)
+                    val nextTime = nextTarget.localTime.format(headerTimeFormatter)
+                    val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
+                    Box(
+                        modifier = GlanceModifier
+                            .background(GlanceTheme.colors.primaryContainer)
+                            .cornerRadius(8.dp)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = context.getString(badgeResId, nextName, nextTime),
+                            style = TextStyle(
+                                color = GlanceTheme.colors.onPrimaryContainer,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(modifier = GlanceModifier.width(4.dp))
+                val refreshTouchHeight = when {
+                    totalHeight >= 92.dp -> 40.dp
+                    totalHeight >= 88.dp -> 36.dp
+                    else -> 32.dp
+                }
+                Box(
+                    modifier = GlanceModifier
+                        .width(48.dp)
+                        .height(refreshTouchHeight)
+                        .cornerRadius(16.dp)
+                        .clickable(actionRunCallback<RefreshWidgetAction>()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_refresh),
+                        contentDescription = context.getString(
+                            R.string.widget_refresh_content_description,
+                        ),
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                        modifier = GlanceModifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            schedule.prayers.forEachIndexed { index, prayer ->
+                val visualState = visualStates[index]
+                val shapeResId = when {
+                    visualState == WidgetPrayerVisualState.NEXT -> R.drawable.widget_shape_pill
+                    index == 0 -> R.drawable.widget_shape_horizontal_start
+                    index == lastIndex -> R.drawable.widget_shape_horizontal_end
+                    else -> R.drawable.widget_shape_middle
+                }
+                PrayerGlanceCardHorizontal(
+                    context = context,
+                    timeFormatter = cellTimeFormatter,
+                    scheduleDate = schedule.date,
+                    prayer = prayer,
+                    visualState = visualState,
+                    shapeResId = shapeResId,
+                    cardSpacing = cardSpacing,
+                    nameFontSize = nameFontSize,
+                    timeFontSize = timeFontSize,
+                    modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrayerGlanceCardHorizontal(
+    context: Context,
+    timeFormatter: DateTimeFormatter,
+    scheduleDate: LocalDate,
+    prayer: PrayerItem,
+    visualState: WidgetPrayerVisualState,
+    shapeResId: Int,
+    cardSpacing: Dp,
+    nameFontSize: TextUnit,
+    timeFontSize: TextUnit,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val prayerName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
+    val prayerTime = prayer.localTime.format(timeFormatter)
+    val tokens = resolveRowStyleTokens(visualState)
+
+    Box(
+        modifier = modifier.padding(horizontal = cardSpacing),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(
+                    imageProvider = ImageProvider(shapeResId),
+                    colorFilter = ColorFilter.tint(tokens.containerColor),
+                )
+                .padding(vertical = 4.dp, horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = prayerName,
+                style = TextStyle(
+                    color = tokens.textColor,
+                    fontWeight = if (visualState == WidgetPrayerVisualState.PASSED) FontWeight.Normal else FontWeight.Bold,
+                    fontSize = nameFontSize,
+                ),
+                maxLines = 1,
+            )
+            Spacer(modifier = GlanceModifier.height(2.dp))
+            Text(
+                text = prayerTime,
+                style = TextStyle(
+                    color = tokens.textColor,
+                    fontWeight = when (visualState) {
+                        WidgetPrayerVisualState.NEXT -> FontWeight.Bold
+                        WidgetPrayerVisualState.UPCOMING -> FontWeight.Medium
+                        WidgetPrayerVisualState.PASSED -> FontWeight.Normal
+                    },
+                    fontSize = timeFontSize,
+                ),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun WidgetStandardOrCompactVerticalContent(
+    context: Context,
+    activeLocale: Locale,
+    use24HourFormat: Boolean,
+    schedule: DailyPrayerSchedule,
+    totalWidth: Dp,
+    availableHeight: Dp,
+    showSummaryBanner: Boolean,
+) {
+    val nextTarget = remember(schedule) { resolveWidgetNextPrayerTarget(schedule) }
+    val summaryTimePattern = remember(use24HourFormat) {
+        resolveWidgetTimePattern(isHorizontal = false, use24HourFormat = use24HourFormat)
+    }
+    val summaryTimeFormatter = remember(summaryTimePattern, activeLocale) {
+        DateTimeFormatter.ofPattern(summaryTimePattern, activeLocale)
+            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    }
+
+    Column(modifier = GlanceModifier.fillMaxSize()) {
+        if (showSummaryBanner && (nextTarget != null)) {
+            val nextPrayerName = context.getString(nextTarget.nameResId)
+            val nextPrayerTime = nextTarget.localTime.format(summaryTimeFormatter)
+            val bannerResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp, start = 4.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = context.getString(
+                        bannerResId,
+                        nextPrayerName,
+                        nextPrayerTime,
+                    ),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+        WidgetVerticalScheduleContent(
+            context = context,
+            activeLocale = activeLocale,
+            use24HourFormat = use24HourFormat,
+            schedule = schedule,
+            totalWidth = totalWidth,
+            availableHeight = availableHeight,
+            modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+internal fun WidgetWideHeroSplitContent(
+    context: Context,
+    activeLocale: Locale,
+    use24HourFormat: Boolean,
+    schedule: DailyPrayerSchedule,
+    totalWidth: Dp,
+    availableHeight: Dp,
+    showCityInHero: Boolean,
+) {
+    val heroWidth = (totalWidth * 0.41f).coerceIn(108.dp, 184.dp)
+    val listWidth = (totalWidth - heroWidth - 8.dp).coerceAtLeast(100.dp)
+    val nextTarget = remember(schedule) { resolveWidgetNextPrayerTarget(schedule) }
+    val timePattern = resolveWidgetTimePattern(
+        isHorizontal = false,
+        use24HourFormat = use24HourFormat,
+    )
+    val timeFormatter = remember(timePattern, activeLocale) {
+        DateTimeFormatter.ofPattern(timePattern, activeLocale)
+            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    }
+
+    Row(
+        modifier = GlanceModifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = GlanceModifier
+                .width(heroWidth)
+                .fillMaxHeight()
+                .background(GlanceTheme.colors.primaryContainer)
+                .cornerRadius(20.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.Start,
+        ) {
+            if (nextTarget != null) {
+                val labelResId = if (nextTarget.isTomorrow) {
+                    R.string.widget_next_prayer_tomorrow
+                } else {
+                    R.string.next_prayer
+                }
+                Text(
+                    text = context.getString(labelResId),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onPrimaryContainer,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    maxLines = 1,
+                )
+                Spacer(modifier = GlanceModifier.height(4.dp))
+                Text(
+                    text = context.getString(nextTarget.nameResId),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onPrimaryContainer,
+                        fontSize = if (availableHeight >= 180.dp) 20.sp else 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                )
+                Spacer(modifier = GlanceModifier.height(2.dp))
+                Text(
+                    text = nextTarget.localTime.format(timeFormatter),
+                    style = TextStyle(
+                        color = GlanceTheme.colors.onPrimaryContainer,
+                        fontSize = if (availableHeight >= 180.dp) 16.sp else 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                )
+            }
+
+            if (showCityInHero || (schedule.hijriDateFormatted.isNotBlank() && (availableHeight >= 165.dp))) {
+                Spacer(modifier = GlanceModifier.defaultWeight())
+                if (showCityInHero) {
+                    Text(
+                        text = schedule.locationData.getLocalizedCityName(context),
+                        style = TextStyle(
+                            color = GlanceTheme.colors.onPrimaryContainer,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                    )
+                }
+                if (schedule.hijriDateFormatted.isNotBlank() && (availableHeight >= 165.dp)) {
+                    Text(
+                        text = schedule.hijriDateFormatted,
+                        style = TextStyle(
+                            color = GlanceTheme.colors.onPrimaryContainer,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = GlanceModifier.width(8.dp))
+
+        WidgetVerticalScheduleContent(
+            context = context,
+            activeLocale = activeLocale,
+            use24HourFormat = use24HourFormat,
+            schedule = schedule,
+            totalWidth = listWidth,
+            availableHeight = availableHeight,
+            modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+        )
+    }
+}
+
+@Composable
+internal fun WidgetVerticalScheduleContent(
+    context: Context,
+    activeLocale: Locale,
+    use24HourFormat: Boolean,
+    schedule: DailyPrayerSchedule,
+    totalWidth: Dp = 200.dp,
+    availableHeight: Dp,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val isNarrowCompact = totalWidth < 138.dp
+    val rowMetrics = when {
+        isNarrowCompact -> VerticalRowMetrics(
+            fontSize = 10.5.sp,
+            rowVerticalPadding = 2.dp,
+            rowHorizontalPadding = 6.dp,
+            itemSpacing = 1.dp,
+        )
+        availableHeight < 165.dp -> VerticalRowMetrics(
+            fontSize = 11.5.sp,
+            rowVerticalPadding = 2.dp,
+            rowHorizontalPadding = 8.dp,
+            itemSpacing = 1.dp,
+        )
+        else -> VerticalRowMetrics(
+            fontSize = 13.5.sp,
+            rowVerticalPadding = 4.dp,
+            rowHorizontalPadding = 12.dp,
+            itemSpacing = 2.dp,
+        )
+    }
+    val timePattern = resolveWidgetTimePattern(
+        isHorizontal = isNarrowCompact,
+        use24HourFormat = use24HourFormat,
+    )
+    val timeFormatter = remember(timePattern, activeLocale) {
+        DateTimeFormatter.ofPattern(timePattern, activeLocale)
+            .withDecimalStyle(DecimalStyle.of(activeLocale))
+    }
+    val lastIndex = schedule.prayers.lastIndex
+    val visualStates = remember(schedule.prayers) { resolveWidgetPrayerStates(schedule.prayers) }
+
+    if (availableHeight < 150.dp) {
+        WidgetRoundedScrollingLazyColumn(modifier = modifier) {
+            itemsIndexed(
+                items = schedule.prayers,
+                itemId = { _, item -> item.type.ordinal.toLong() },
+            ) { index, prayer ->
+                val visualState = visualStates[index]
+                val shapeResId = resolveVerticalRowShape(
+                    index = index,
+                    lastIndex = lastIndex,
+                    visualState = visualState,
+                )
+                PrayerGlanceRowVertical(
+                    context = context,
+                    timeFormatter = timeFormatter,
+                    scheduleDate = schedule.date,
+                    prayer = prayer,
+                    visualState = visualState,
+                    shapeResId = shapeResId,
+                    fontSize = rowMetrics.fontSize,
+                    rowVerticalPadding = rowMetrics.rowVerticalPadding.coerceAtLeast(4.dp),
+                    rowHorizontalPadding = rowMetrics.rowHorizontalPadding,
+                    itemSpacing = rowMetrics.itemSpacing,
+                    fillHeight = false,
+                    modifier = GlanceModifier.fillMaxWidth(),
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier.fillMaxSize(),
+        ) {
+            schedule.prayers.forEachIndexed { index, prayer ->
+                val visualState = visualStates[index]
+                val shapeResId = resolveVerticalRowShape(
+                    index = index,
+                    lastIndex = lastIndex,
+                    visualState = visualState,
+                )
+                PrayerGlanceRowVertical(
+                    context = context,
+                    timeFormatter = timeFormatter,
+                    scheduleDate = schedule.date,
+                    prayer = prayer,
+                    visualState = visualState,
+                    shapeResId = shapeResId,
+                    fontSize = rowMetrics.fontSize,
+                    rowVerticalPadding = rowMetrics.rowVerticalPadding,
+                    rowHorizontalPadding = rowMetrics.rowHorizontalPadding,
+                    itemSpacing = rowMetrics.itemSpacing,
+                    fillHeight = true,
+                    modifier = GlanceModifier.defaultWeight().fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetRoundedScrollingLazyColumn(
+    modifier: GlanceModifier = GlanceModifier,
+    content: androidx.glance.appwidget.lazy.LazyListScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .cornerRadius(16.dp),
+    ) {
+        LazyColumn(
+            modifier = GlanceModifier.fillMaxSize(),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun PrayerTimesWidgetTheme(
+    context: Context,
+    mode: WidgetThemeMode,
+    content: @Composable () -> Unit,
+) {
+    if (mode == WidgetThemeMode.SYSTEM) {
+        GlanceTheme(content = content)
+    } else {
+        GlanceTheme(
+            colors = WidgetThemeState.resolveColorProviders(
+                context = context,
+                mode = mode,
+            ),
+            content = content,
+        )
+    }
+}
+
+private fun resolveVerticalRowShape(
+    index: Int,
+    lastIndex: Int,
+    visualState: WidgetPrayerVisualState,
+): Int {
+    return when {
+        visualState == WidgetPrayerVisualState.NEXT -> R.drawable.widget_shape_pill
+        index == 0 -> R.drawable.widget_shape_vertical_top
+        index == lastIndex -> R.drawable.widget_shape_vertical_bottom
+        else -> R.drawable.widget_shape_middle
+    }
+}
+
+private data class VerticalRowMetrics(
+    val fontSize: TextUnit,
+    val rowVerticalPadding: Dp,
+    val rowHorizontalPadding: Dp,
+    val itemSpacing: Dp,
+)
+
+@Composable
+private fun PrayerGlanceRowVertical(
+    context: Context,
+    timeFormatter: DateTimeFormatter,
+    scheduleDate: LocalDate,
+    prayer: PrayerItem,
+    visualState: WidgetPrayerVisualState,
+    shapeResId: Int,
+    fontSize: TextUnit,
+    rowVerticalPadding: Dp,
+    rowHorizontalPadding: Dp,
+    itemSpacing: Dp,
+    fillHeight: Boolean = true,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val prayerName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
+    val prayerTime = prayer.localTime.format(timeFormatter)
+    val tokens = resolveRowStyleTokens(visualState)
+    val rowModifier = if (fillHeight) {
+        GlanceModifier.fillMaxSize()
+    } else {
+        GlanceModifier.fillMaxWidth().wrapContentHeight()
+    }
+
+    Box(
+        modifier = modifier.padding(vertical = itemSpacing),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = rowModifier
+                .background(
+                    imageProvider = ImageProvider(shapeResId),
+                    colorFilter = ColorFilter.tint(tokens.containerColor),
+                )
+                .padding(horizontal = rowHorizontalPadding, vertical = rowVerticalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = prayerName,
+                style = TextStyle(
+                    color = tokens.textColor,
+                    fontWeight = tokens.fontWeight,
+                    fontSize = fontSize,
+                ),
+                maxLines = 1,
+            )
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            Text(
+                text = prayerTime,
+                style = TextStyle(
+                    color = tokens.textColor,
+                    fontWeight = tokens.fontWeight,
+                    fontSize = fontSize,
+                ),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun getLocalizedContext(context: Context, locale: Locale): Context {
+    val config = Configuration(context.resources.configuration)
+    config.setLocale(locale)
+    return context.createConfigurationContext(config)
+}
+
+private fun previewSampleSchedule(): DailyPrayerSchedule {
+    val date = LocalDate.of(2026, 12, 4)
+    val baseInstant = Instant.parse("2026-12-04T09:00:00Z")
+    val prayers = listOf(
+        PrayerItem(PrayerType.FAJR, baseInstant, LocalTime.of(5, 6)),
+        PrayerItem(PrayerType.SUNRISE, baseInstant, LocalTime.of(6, 26)),
+        PrayerItem(PrayerType.DHUHR, baseInstant, LocalTime.of(12, 11), isNext = true),
+        PrayerItem(PrayerType.ASR, baseInstant, LocalTime.of(15, 29)),
+        PrayerItem(PrayerType.MAGHRIB, baseInstant, LocalTime.of(17, 51)),
+        PrayerItem(PrayerType.ISHA, baseInstant, LocalTime.of(19, 10)),
+    )
+    return DailyPrayerSchedule(
+        date = date,
+        hijrahDate = null,
+        hijriDateFormatted = "23 Jumada II 1448 AH",
+        locationData = LocationData.MAKKAH_DEFAULT,
+        prayers = prayers,
+        currentPrayer = prayers[1],
+        nextPrayer = prayers[2],
+        timeRemainingToNext = null,
+    )
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 110, heightDp = 110)
+@Preview(widthDp = 140, heightDp = 180)
+@Preview(widthDp = 180, heightDp = 175)
+@Composable
+private fun PrayerTimesWidgetCompactVerticalPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@SmallWidgetPreview
+@Composable
+private fun PrayerTimesWidgetCanonicalSmallPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 210, heightDp = 260)
+@Composable
+private fun PrayerTimesWidgetStandardVerticalPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@MediumWidgetPreview
+@LargeWidgetPreview
+@Composable
+private fun PrayerTimesWidgetCanonicalWidePreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 320, heightDp = 165)
+@Composable
+private fun PrayerTimesWidgetWideHeroSplitCompactPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 360, heightDp = 240)
+@Composable
+private fun PrayerTimesWidgetWideHeroSplitExpandedPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 320, heightDp = 92)
+@Composable
+private fun PrayerTimesWidgetHorizontalPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 240, heightDp = 64)
+@Composable
+private fun PrayerTimesWidgetHorizontalCompactPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 90, heightDp = 90)
+@Composable
+private fun PrayerTimesWidgetTooSmallPreview() {
+    val context = LocalContext.current
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 210, heightDp = 240)
+@Composable
+private fun PrayerTimesWidgetLoadingPreview() {
+    val context = LocalContext.current
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = context,
+            activeLocale = activeLocaleForPreview(),
+            use24HourFormat = false,
+            schedule = null,
+        )
+    }
+}
+
+@Suppress("unused")
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 210, heightDp = 260)
+@Composable
+private fun PrayerTimesWidgetArabicPreview() {
+    val context = LocalContext.current
+    val arabicLocale = remember { Locale.forLanguageTag("ar") }
+    val localizedContext = remember(arabicLocale) { getLocalizedContext(context, arabicLocale) }
+    val schedule = remember { previewSampleSchedule() }
+    GlanceTheme {
+        PrayerTimesWidgetScaffoldContent(
+            localizedContext = localizedContext,
+            activeLocale = arabicLocale,
+            use24HourFormat = false,
+            schedule = schedule,
+        )
+    }
+}
+
+private fun activeLocaleForPreview(): Locale = Locale.ENGLISH
