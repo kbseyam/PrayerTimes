@@ -272,17 +272,13 @@
     <string name="widget_config_city_empty_saved">Add more cities in the Cities tab to assign a dedicated city to this widget.</string>
     <string name="widget_config_save_error">Couldn\'t save widget settings. Please try again.</string>
     <string name="widget_config_saving_in_progress">Saving widget settings…</string>
-    <string name="widget_config_preview_portrait">Portrait</string>
-    <string name="widget_config_preview_landscape">Landscape</string>
     <string name="widget_config_preview_a11y">Widget preview, %1$s</string>
-    <string name="widget_preview_next_dhuhr">• Dhuhr</string>
     <string name="widget_preview_time_fajr">04:42 AM</string>
     <string name="widget_preview_time_sunrise">06:05 AM</string>
     <string name="widget_preview_time_dhuhr">12:15 PM</string>
     <string name="widget_preview_time_asr">03:38 PM</string>
     <string name="widget_preview_time_maghrib">06:24 PM</string>
     <string name="widget_preview_time_isha">07:48 PM</string>
-    <string name="widget_next_prayer_bullet">• %1$s</string>
 
     <!-- Qibla -->
     <string name="qibla_title">Qibla Direction</string>

@@ -4,6 +4,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -14,9 +16,18 @@ import com.kbseyam.prayertimes.core.model.UserLocation
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.HijriOffsetProvider
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
+import com.kbseyam.prayertimes.feature.widgetconfig.presentation.calculateFittedPreviewSize
+import com.kbseyam.prayertimes.feature.widgetconfig.presentation.calculatePreviewScale
+import com.kbseyam.prayertimes.feature.widgetconfig.presentation.resolvePreviewWidgetSize
+import android.appwidget.AppWidgetManager
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -78,6 +89,20 @@ class WidgetThemeStateTest {
 
         val validPrefs = mutablePreferencesOf(WidgetThemeState.CITY_ID_KEY to 108410)
         assertEquals(108410, WidgetThemeState.readSelectedCityId(validPrefs))
+    }
+
+    @Test
+    fun readRevision_defaultsToZeroAndReadsStoredValue() {
+        assertEquals(0L, WidgetThemeState.readRevision(emptyPreferences()))
+
+        val revPrefs = mutablePreferencesOf(WidgetThemeState.REVISION_KEY to 7L)
+        assertEquals(7L, WidgetThemeState.readRevision(revPrefs))
+    }
+
+    @Test
+    fun refreshWidgetAction_hasZeroArgConstructorForGlanceRunCallback() {
+        val instance = RefreshWidgetAction::class.java.getDeclaredConstructor().newInstance()
+        assertNotNull(instance)
     }
 
     @Test
@@ -210,24 +235,19 @@ class WidgetThemeStateTest {
     }
 
     @Test
-    fun resolvePreviewWidgetSize_picksMatchingOrientationSize() {
-        val portraitSize = DpSize(180.dp, 220.dp)
-        val landscapeSize = DpSize(310.dp, 92.dp)
-        val sizes = listOf(portraitSize, landscapeSize)
+    fun resolvePreviewWidgetSize_picksPrimaryWidgetSize() {
+        val primarySize = DpSize(180.dp, 220.dp)
+        val secondarySize = DpSize(310.dp, 92.dp)
+        val sizes = listOf(secondarySize, primarySize)
 
-        assertEquals(portraitSize, resolvePreviewWidgetSize(sizes, isLandscape = false))
-        assertEquals(landscapeSize, resolvePreviewWidgetSize(sizes, isLandscape = true))
+        assertEquals(primarySize, resolvePreviewWidgetSize(sizes))
     }
 
     @Test
-    fun resolvePreviewWidgetSize_fallsBackWhenEmptyOrZero() {
+    fun resolvePreviewWidgetSize_fallsBackToDefaultWhenEmptyOrZero() {
         val emptySizes = listOf(DpSize.Zero)
 
-        val portraitFallback = resolvePreviewWidgetSize(emptySizes, isLandscape = false)
-        val landscapeFallback = resolvePreviewWidgetSize(emptySizes, isLandscape = true)
-
-        assertEquals(DpSize(220.dp, 220.dp), portraitFallback)
-        assertEquals(DpSize(300.dp, 96.dp), landscapeFallback)
+        assertEquals(DpSize(220.dp, 220.dp), resolvePreviewWidgetSize(emptySizes))
     }
 
     @Test
@@ -285,5 +305,327 @@ class WidgetThemeStateTest {
         assertEquals(R.string.prayer_jumuah, resolveWidgetPrayerNameResId(PrayerType.DHUHR, friday))
         assertEquals(R.string.prayer_dhuhr, resolveWidgetPrayerNameResId(PrayerType.DHUHR, thursday))
         assertEquals(R.string.prayer_fajr, resolveWidgetPrayerNameResId(PrayerType.FAJR, friday))
+    }
+
+    @Test
+    fun resolveWidgetLayoutTier_mapsDimensionsToExpectedTiers() {
+        assertEquals(WidgetLayoutTier.TOO_SMALL, resolveWidgetLayoutTier(DpSize(90.dp, 180.dp)))
+        assertEquals(WidgetLayoutTier.TOO_SMALL, resolveWidgetLayoutTier(DpSize(90.dp, 90.dp)))
+        assertEquals(WidgetLayoutTier.TOO_SMALL, resolveWidgetLayoutTier(DpSize(200.dp, 95.dp)))
+        assertEquals(WidgetLayoutTier.HORIZONTAL_STRIP, resolveWidgetLayoutTier(DpSize(220.dp, 95.dp)))
+        assertEquals(WidgetLayoutTier.HORIZONTAL_STRIP, resolveWidgetLayoutTier(DpSize(320.dp, 92.dp)))
+        assertEquals(WidgetLayoutTier.COMPACT_VERTICAL, resolveWidgetLayoutTier(DpSize(110.dp, 110.dp)))
+        assertEquals(WidgetLayoutTier.COMPACT_VERTICAL, resolveWidgetLayoutTier(DpSize(109.dp, 115.dp)))
+        assertEquals(WidgetLayoutTier.COMPACT_VERTICAL, resolveWidgetLayoutTier(DpSize(140.dp, 180.dp)))
+        assertEquals(WidgetLayoutTier.COMPACT_VERTICAL, resolveWidgetLayoutTier(DpSize(140.dp, 220.dp)))
+        assertEquals(WidgetLayoutTier.COMPACT_VERTICAL, resolveWidgetLayoutTier(DpSize(180.dp, 160.dp)))
+        assertEquals(WidgetLayoutTier.STANDARD_VERTICAL, resolveWidgetLayoutTier(DpSize(210.dp, 240.dp)))
+        assertEquals(WidgetLayoutTier.WIDE_HERO_SPLIT, resolveWidgetLayoutTier(DpSize(250.dp, 140.dp)))
+        assertEquals(WidgetLayoutTier.WIDE_HERO_SPLIT, resolveWidgetLayoutTier(DpSize(360.dp, 240.dp)))
+    }
+
+    @Test
+    fun resolveTransitionWorkPolicy_avoidsSelfCancellationForTaggedTransitionWork() {
+        assertEquals(
+            ExistingWorkPolicy.REPLACE,
+            WidgetUpdateWorker.resolveTransitionWorkPolicy(emptySet()),
+        )
+        assertEquals(
+            ExistingWorkPolicy.REPLACE,
+            WidgetUpdateWorker.resolveTransitionWorkPolicy(setOf("unrelated_tag")),
+        )
+        assertEquals(
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            WidgetUpdateWorker.resolveTransitionWorkPolicy(
+                setOf(WidgetUpdateWorker.TRANSITION_WORK_TAG),
+            ),
+        )
+    }
+
+    @Test
+    fun resolveWidgetPrayerStates_marksPassedNextUpcomingAndAllPassedPostIsha() {
+        val baseInstant = Instant.parse("2026-12-04T09:00:00Z")
+        val middayPrayers = listOf(
+            PrayerItem(PrayerType.FAJR, baseInstant, LocalTime.of(5, 6)),
+            PrayerItem(PrayerType.SUNRISE, baseInstant, LocalTime.of(6, 26)),
+            PrayerItem(PrayerType.DHUHR, baseInstant, LocalTime.of(12, 11), isNext = true),
+            PrayerItem(PrayerType.ASR, baseInstant, LocalTime.of(15, 29)),
+            PrayerItem(PrayerType.MAGHRIB, baseInstant, LocalTime.of(17, 51)),
+            PrayerItem(PrayerType.ISHA, baseInstant, LocalTime.of(19, 10)),
+        )
+        assertEquals(
+            listOf(
+                WidgetPrayerVisualState.PASSED,
+                WidgetPrayerVisualState.PASSED,
+                WidgetPrayerVisualState.NEXT,
+                WidgetPrayerVisualState.UPCOMING,
+                WidgetPrayerVisualState.UPCOMING,
+                WidgetPrayerVisualState.UPCOMING,
+            ),
+            resolveWidgetPrayerStates(middayPrayers),
+        )
+
+        val postIshaPrayers = middayPrayers.map { it.copy(isNext = false) }
+        assertEquals(
+            List(6) { WidgetPrayerVisualState.PASSED },
+            resolveWidgetPrayerStates(postIshaPrayers),
+        )
+    }
+
+    @Test
+    fun resolveWidgetNextPrayerTarget_handlesSameDayFridayAndPostIshaTomorrow() {
+        val fridayDhuhr = PrayerItem(
+            type = PrayerType.DHUHR,
+            instant = Instant.parse("2026-12-04T09:15:00Z"), // 12:15 Asia/Riyadh
+            localTime = LocalTime.of(12, 15),
+            isNext = true,
+        )
+        val fridaySchedule = DailyPrayerSchedule(
+            date = LocalDate.of(2026, 12, 4),
+            hijrahDate = null,
+            hijriDateFormatted = "1448 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = listOf(fridayDhuhr),
+            currentPrayer = null,
+            nextPrayer = fridayDhuhr,
+            timeRemainingToNext = null,
+        )
+        val sameDayTarget = resolveWidgetNextPrayerTarget(fridaySchedule)
+        assertNotNull(sameDayTarget)
+        assertEquals(R.string.prayer_jumuah, sameDayTarget?.nameResId)
+        assertEquals(LocalTime.of(12, 15), sameDayTarget?.localTime)
+        assertFalse(sameDayTarget?.isTomorrow ?: true)
+
+        val tomorrowFajr = PrayerItem(
+            type = PrayerType.FAJR,
+            instant = Instant.parse("2026-12-04T02:06:00Z"), // 05:06 Asia/Riyadh on Dec 4
+            localTime = LocalTime.of(5, 6),
+            isNext = true,
+        )
+        val postIshaWithNextPrayer = DailyPrayerSchedule(
+            date = LocalDate.of(2026, 12, 3),
+            hijrahDate = null,
+            hijriDateFormatted = "1448 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = emptyList(),
+            currentPrayer = null,
+            nextPrayer = tomorrowFajr,
+            timeRemainingToNext = null,
+        )
+        val tomorrowFromNext = resolveWidgetNextPrayerTarget(postIshaWithNextPrayer)
+        assertNotNull(tomorrowFromNext)
+        assertEquals(R.string.prayer_fajr, tomorrowFromNext?.nameResId)
+        assertEquals(LocalTime.of(5, 6), tomorrowFromNext?.localTime)
+        assertTrue(tomorrowFromNext?.isTomorrow ?: false)
+
+        val postIshaFallback = DailyPrayerSchedule(
+            date = LocalDate.of(2026, 12, 3),
+            hijrahDate = null,
+            hijriDateFormatted = "1448 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = emptyList(),
+            currentPrayer = null,
+            nextPrayer = null,
+            timeRemainingToNext = null,
+            nextDayFajr = tomorrowFajr.copy(isNext = false),
+        )
+        val tomorrowFromFallback = resolveWidgetNextPrayerTarget(postIshaFallback)
+        assertNotNull(tomorrowFromFallback)
+        assertEquals(R.string.prayer_fajr, tomorrowFromFallback?.nameResId)
+        assertEquals(LocalTime.of(5, 6), tomorrowFromFallback?.localTime)
+        assertTrue(tomorrowFromFallback?.isTomorrow ?: false)
+    }
+
+    @Test
+    fun presenceSyncWorkPolicy_keepsPendingOrRunningTransitionWork() {
+        assertEquals(ExistingWorkPolicy.KEEP, WidgetUpdateWorker.PRESENCE_SYNC_WORK_POLICY)
+    }
+
+    @Test
+    fun isCachedWidgetScheduleValid_detectsRolloverTransitionAndBackwardClock() {
+        assertFalse(isCachedWidgetScheduleValid(null, Instant.parse("2026-12-04T09:00:00Z")))
+
+        val fajr = PrayerItem(
+            type = PrayerType.FAJR,
+            instant = Instant.parse("2026-12-04T02:06:00Z"), // 05:06 Asia/Riyadh
+            localTime = LocalTime.of(5, 6),
+        )
+        val sunrise = PrayerItem(
+            type = PrayerType.SUNRISE,
+            instant = Instant.parse("2026-12-04T03:26:00Z"), // 06:26 Asia/Riyadh
+            localTime = LocalTime.of(6, 26),
+        )
+        val dhuhr = PrayerItem(
+            type = PrayerType.DHUHR,
+            instant = Instant.parse("2026-12-04T09:11:00Z"), // 12:11 Asia/Riyadh
+            localTime = LocalTime.of(12, 11),
+            isNext = true,
+        )
+        val schedule = DailyPrayerSchedule(
+            date = LocalDate.of(2026, 12, 4),
+            hijrahDate = null,
+            hijriDateFormatted = "1448 AH",
+            locationData = LocationData.MAKKAH_DEFAULT, // Asia/Riyadh
+            prayers = listOf(fajr, sunrise, dhuhr),
+            currentPrayer = sunrise,
+            nextPrayer = dhuhr,
+            timeRemainingToNext = null,
+        )
+
+        // Valid before next prayer transition on the same local date
+        assertTrue(isCachedWidgetScheduleValid(schedule, Instant.parse("2026-12-04T08:00:00Z")))
+
+        // Invalid once next prayer instant arrives
+        assertFalse(isCachedWidgetScheduleValid(schedule, Instant.parse("2026-12-04T09:11:00Z")))
+
+        // Invalid if system clock rolls back before a previously passed prayer
+        assertFalse(isCachedWidgetScheduleValid(schedule, Instant.parse("2026-12-04T03:00:00Z")))
+
+        // Invalid on local midnight rollover even post-Isha when nextPrayer is tomorrow's Fajr
+        val postIshaSchedule = schedule.copy(
+            prayers = listOf(fajr, sunrise, dhuhr.copy(isNext = false)),
+            nextPrayer = PrayerItem(
+                type = PrayerType.FAJR,
+                instant = Instant.parse("2026-12-05T02:07:00Z"),
+                localTime = LocalTime.of(5, 7),
+                isNext = true,
+            ),
+        )
+        assertTrue(isCachedWidgetScheduleValid(postIshaSchedule, Instant.parse("2026-12-04T20:59:59Z"))) // 23:59:59 Riyadh
+        assertFalse(isCachedWidgetScheduleValid(postIshaSchedule, Instant.parse("2026-12-04T21:00:00Z"))) // 00:00:00 Dec 5 Riyadh
+    }
+
+    @Test
+    fun refreshWidgetAction_hasPublicZeroArgConstructor() {
+        val constructor = RefreshWidgetAction::class.java.getConstructor()
+        assertNotNull(constructor)
+        val instance = constructor.newInstance()
+        assertTrue(instance is RefreshWidgetAction)
+    }
+
+    @Test
+    fun hasPendingTransitionWork_detectsEnqueuedAndRunningStatesOnly() {
+        fun workInfo(state: WorkInfo.State): WorkInfo = WorkInfo(
+            id = java.util.UUID.randomUUID(),
+            state = state,
+            tags = setOf(WidgetUpdateWorker.TRANSITION_WORK_TAG),
+        )
+
+        assertFalse(WidgetUpdateWorker.hasPendingTransitionWork(emptyList()))
+        assertFalse(WidgetUpdateWorker.hasPendingTransitionWork(listOf(workInfo(WorkInfo.State.SUCCEEDED))))
+        assertFalse(WidgetUpdateWorker.hasPendingTransitionWork(listOf(workInfo(WorkInfo.State.CANCELLED))))
+        assertTrue(WidgetUpdateWorker.hasPendingTransitionWork(listOf(workInfo(WorkInfo.State.ENQUEUED))))
+        assertTrue(WidgetUpdateWorker.hasPendingTransitionWork(listOf(workInfo(WorkInfo.State.RUNNING))))
+    }
+
+    @Test
+    fun widgetCompositionTracker_returnsTrueWhenAlreadyComposedAndFalseForInvalidId() = runBlocking {
+        val widgetId = 1001
+        WidgetCompositionTracker.clear(widgetId)
+        try {
+            assertFalse(
+                WidgetCompositionTracker.awaitRevision(
+                    appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID,
+                    targetRevision = 1L,
+                    timeoutMs = 50L,
+                    postPublishDelayMs = 0L,
+                ),
+            )
+
+            WidgetCompositionTracker.markComposed(widgetId, revision = 3L)
+            assertTrue(
+                WidgetCompositionTracker.awaitRevision(
+                    appWidgetId = widgetId,
+                    targetRevision = 3L,
+                    timeoutMs = 100L,
+                    postPublishDelayMs = 0L,
+                ),
+            )
+            // Lower revision does not regress the stored composed revision.
+            WidgetCompositionTracker.markComposed(widgetId, revision = 1L)
+            assertTrue(
+                WidgetCompositionTracker.awaitRevision(
+                    appWidgetId = widgetId,
+                    targetRevision = 3L,
+                    timeoutMs = 100L,
+                    postPublishDelayMs = 0L,
+                ),
+            )
+
+            // Clearing removes tracked revision state.
+            WidgetCompositionTracker.clear(widgetId)
+            assertFalse(
+                WidgetCompositionTracker.awaitRevision(
+                    appWidgetId = widgetId,
+                    targetRevision = 3L,
+                    timeoutMs = 40L,
+                    postPublishDelayMs = 0L,
+                ),
+            )
+        } finally {
+            WidgetCompositionTracker.clear(widgetId)
+        }
+    }
+
+    @Test
+    fun widgetCompositionTracker_awaitsAsyncMarkComposedAndTimesOutGracefully() = runBlocking {
+        val widgetId = 1002
+        WidgetCompositionTracker.clear(widgetId)
+        try {
+            val waiter = async {
+                WidgetCompositionTracker.awaitRevision(
+                    appWidgetId = widgetId,
+                    targetRevision = 2L,
+                    timeoutMs = 1_000L,
+                    postPublishDelayMs = 0L,
+                )
+            }
+            delay(30L)
+            WidgetCompositionTracker.markComposed(widgetId, revision = 1L)
+            delay(30L)
+            assertFalse(waiter.isCompleted)
+
+            WidgetCompositionTracker.markComposed(widgetId, revision = 2L)
+            assertTrue(waiter.await())
+
+            // Uncomposed revision times out cleanly and returns false.
+            assertFalse(
+                WidgetCompositionTracker.awaitRevision(
+                    appWidgetId = widgetId,
+                    targetRevision = 5L,
+                    timeoutMs = 40L,
+                    postPublishDelayMs = 0L,
+                ),
+            )
+        } finally {
+            WidgetCompositionTracker.clear(widgetId)
+        }
+    }
+
+    @Test
+    fun shouldCancelStalledSessionWork_cancelsOnlyWhenEnqueuedWithoutRunningWorker() {
+        fun workInfo(state: WorkInfo.State): WorkInfo = WorkInfo(
+            id = java.util.UUID.randomUUID(),
+            state = state,
+            tags = setOf("androidx.glance.session.SessionWorker"),
+        )
+
+        assertEquals("appWidget-114", sessionUniqueWorkName(114))
+        assertFalse(shouldCancelStalledSessionWork(emptyList()))
+        assertFalse(shouldCancelStalledSessionWork(listOf(workInfo(WorkInfo.State.SUCCEEDED))))
+        assertFalse(shouldCancelStalledSessionWork(listOf(workInfo(WorkInfo.State.CANCELLED))))
+        assertFalse(shouldCancelStalledSessionWork(listOf(workInfo(WorkInfo.State.RUNNING))))
+        assertFalse(
+            shouldCancelStalledSessionWork(
+                listOf(workInfo(WorkInfo.State.RUNNING), workInfo(WorkInfo.State.ENQUEUED)),
+            ),
+        )
+        assertTrue(shouldCancelStalledSessionWork(listOf(workInfo(WorkInfo.State.ENQUEUED))))
+    }
+
+    @Test
+    fun resolveNextPrayerBannerTextResId_returnsTomorrowOrTodayString() {
+        assertEquals(R.string.widget_next_prayer_prefix, resolveNextPrayerBannerTextResId(isTomorrow = false))
+        assertEquals(R.string.widget_next_prayer_tomorrow_prefix, resolveNextPrayerBannerTextResId(isTomorrow = true))
     }
 }

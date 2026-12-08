@@ -1,4 +1,4 @@
-package com.kbseyam.prayertimes.widget
+package com.kbseyam.prayertimes.feature.widgetconfig.presentation
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +17,10 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
+import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
+import com.kbseyam.prayertimes.widget.WidgetThemeMode
+import com.kbseyam.prayertimes.widget.WidgetThemeState
+import com.kbseyam.prayertimes.widget.calculateWidgetSchedule
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -62,6 +65,7 @@ class WidgetConfigViewModel @Inject constructor(
     dataStoreManager: DataStoreManager,
     savedCitiesRepository: SavedCitiesRepository,
     private val prayerCalculator: PrayerCalculator,
+    private val widgetUpdater: PrayerTimesWidgetUpdater,
     private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -184,26 +188,11 @@ class WidgetConfigViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val saved = withContext(ioDispatcher + NonCancellable) {
-                runCatching {
-                    val manager = GlanceAppWidgetManager(appContext)
-                    val glanceId = manager.getGlanceIdBy(appWidgetId)
-                    updateAppWidgetState(
-                        context = appContext,
-                        glanceId = glanceId,
-                    ) { prefs ->
-                        prefs[WidgetThemeState.THEME_MODE_KEY] = modeToSave.name
-                        if (cityIdToSave != null) {
-                            prefs[WidgetThemeState.CITY_ID_KEY] = cityIdToSave
-                        } else {
-                            prefs.remove(WidgetThemeState.CITY_ID_KEY)
-                        }
-                    }
-                    PrayerTimesWidget().update(
-                        context = appContext,
-                        id = glanceId,
-                    )
-                    WidgetUpdateWorker.scheduleNextTransitionUpdate(appContext)
-                }.isSuccess
+                widgetUpdater.updateWidgetConfig(
+                    appWidgetId = appWidgetId,
+                    mode = modeToSave,
+                    cityId = cityIdToSave,
+                ).isSuccess
             }
 
             if (saved) {

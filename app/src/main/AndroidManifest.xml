@@ -69,7 +69,7 @@
 
         <!-- Widget Per-Instance Configuration Activity -->
         <activity
-            android:name=".widget.PrayerTimesWidgetConfigActivity"
+            android:name=".feature.widgetconfig.presentation.PrayerTimesWidgetConfigActivity"
             android:autoRemoveFromRecents="true"
             android:excludeFromRecents="true"
             android:exported="true"

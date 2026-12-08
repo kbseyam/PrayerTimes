@@ -1,4 +1,4 @@
-package com.kbseyam.prayertimes.widget
+package com.kbseyam.prayertimes.feature.widgetconfig.presentation
 
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -30,6 +30,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.widget.getActiveWidgetLocale
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch

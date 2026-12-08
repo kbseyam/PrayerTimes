@@ -37,8 +37,8 @@ import com.kbseyam.prayertimes.feature.settings.presentation.SettingsScreen
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsUiState
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsScreen
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsUiState
-import com.kbseyam.prayertimes.widget.WidgetCityOption
-import com.kbseyam.prayertimes.widget.WidgetConfigScreen
+import com.kbseyam.prayertimes.feature.widgetconfig.presentation.WidgetCityOption
+import com.kbseyam.prayertimes.feature.widgetconfig.presentation.WidgetConfigScreen
 import com.kbseyam.prayertimes.widget.WidgetThemeMode
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow

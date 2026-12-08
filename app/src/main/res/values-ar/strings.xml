@@ -272,17 +272,13 @@
     <string name="widget_config_city_empty_saved">أضف مدناً أخرى من تبويب المدن لتخصيص مدينة مستقلة لهذا الويدجت.</string>
     <string name="widget_config_save_error">تعذّر حفظ إعدادات الويدجت. يرجى المحاولة مرة أخرى.</string>
     <string name="widget_config_saving_in_progress">جارٍ حفظ إعدادات الويدجت…</string>
-    <string name="widget_config_preview_portrait">عمودي</string>
-    <string name="widget_config_preview_landscape">أفقي</string>
     <string name="widget_config_preview_a11y">معاينة الويدجت، %1$s</string>
-    <string name="widget_preview_next_dhuhr">• الظهر</string>
     <string name="widget_preview_time_fajr">04:42 ص</string>
     <string name="widget_preview_time_sunrise">06:05 ص</string>
     <string name="widget_preview_time_dhuhr">12:15 م</string>
     <string name="widget_preview_time_asr">03:38 م</string>
     <string name="widget_preview_time_maghrib">06:24 م</string>
     <string name="widget_preview_time_isha">07:48 م</string>
-    <string name="widget_next_prayer_bullet">• %1$s</string>
 
     <!-- Qibla -->
     <string name="qibla_title">اتجاه القبلة</string>
