@@ -43,6 +43,12 @@
     <string name="location_error_unavailable">Could not retrieve current location</string>
     <string name="location_error_failed">Failed to get location</string>
     <string name="location_error_geocoder_failed">Could not determine city name from coordinates.</string>
+    <string name="location_permission_rationale_title">Location Permission Needed</string>
+    <string name="location_permission_rationale_desc">Prayer Times uses your location to calculate accurate local prayer times and Qibla direction.</string>
+    <string name="location_permission_rationale_confirm">Continue</string>
+    <string name="location_permission_rationale_dismiss">Not now</string>
+    <string name="location_permission_denied_settings_message">Location permission was denied. Enable it in app settings to use GPS.</string>
+    <string name="permission_open_settings">Open Settings</string>
 
     <!-- Unknown / Fallback Locations -->
     <string name="unknown_city">Unknown City</string>
@@ -220,6 +226,12 @@
     <string name="notification_permission_title">Notification Permission Required</string>
     <string name="notification_permission_desc">To receive Adhan alerts and daily prayer reminders, please allow notifications for Prayer Times.</string>
     <string name="notification_permission_button">Allow Notifications</string>
+    <string name="notification_permission_rationale_title">Notification Permission Needed</string>
+    <string name="notification_permission_rationale_desc">Allow notifications so Prayer Times can alert you when each prayer time begins.</string>
+    <string name="notification_permission_rationale_confirm">Allow</string>
+    <string name="notification_permission_rationale_dismiss">Not now</string>
+    <string name="notification_permission_denied_settings_message">Notification permission is disabled. Enable it in app settings to receive Adhan alerts.</string>
+    <string name="settings_screen_unavailable">Unable to open system settings on this device.</string>
 
     <!-- Notification Channel Blocked Prompt -->
     <string name="notification_channel_blocked_title">Adhan Channel Muted</string>

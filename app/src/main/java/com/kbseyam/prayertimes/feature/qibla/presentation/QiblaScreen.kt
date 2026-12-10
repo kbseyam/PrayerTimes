@@ -1,9 +1,6 @@
 package com.kbseyam.prayertimes.feature.qibla.presentation
 
-import android.Manifest
 import android.content.res.Configuration
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -34,8 +31,10 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -78,11 +78,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
-import com.kbseyam.prayertimes.core.location.hasLocationPermission
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
 import com.kbseyam.prayertimes.feature.qibla.domain.model.QiblaInfo
@@ -91,6 +92,7 @@ import com.kbseyam.prayertimes.feature.qibla.presentation.components.QiblaCompas
 import com.kbseyam.prayertimes.feature.qibla.presentation.components.QiblaLocationCard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 @Composable
 fun QiblaRoute(
@@ -148,27 +150,34 @@ fun QiblaScreen(
     }
 
     val context = LocalContext.current
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permissions ->
-        val granted = (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
-            (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
-        if (granted || !hasLocationPermission(context)) {
-            onRefreshLocation()
-        }
-    }
+    val coroutineScope = rememberCoroutineScope()
+    val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
+    val permissionDeniedSettingsMessage = stringResource(R.string.location_permission_denied_settings_message)
+    val openSettingsLabel = stringResource(R.string.permission_open_settings)
+    val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
+
+    val locationPermissionController = rememberLocationPermissionController(
+        onPermissionGranted = onRefreshLocation,
+        onPermissionDenied = { isPermanentlyDenied ->
+            coroutineScope.launch {
+                if (isPermanentlyDenied) {
+                    val result = snackbarHostState.showSnackbar(
+                        message = permissionDeniedSettingsMessage,
+                        actionLabel = openSettingsLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if ((result == SnackbarResult.ActionPerformed) && !openAppDetailsSettings(context)) {
+                        snackbarHostState.showSnackbar(settingsUnavailableMessage)
+                    }
+                } else {
+                    snackbarHostState.showSnackbar(permissionDeniedMessage)
+                }
+            }
+        },
+    )
 
     val handleRefreshLocationClick: () -> Unit = {
-        if (hasLocationPermission(context)) {
-            onRefreshLocation()
-        } else {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ),
-            )
-        }
+        locationPermissionController.requestLocationWithFlow()
     }
 
     var showCalibrationSheet by rememberSaveable { mutableStateOf(value = false) }

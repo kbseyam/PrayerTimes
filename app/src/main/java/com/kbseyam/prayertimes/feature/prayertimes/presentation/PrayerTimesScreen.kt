@@ -1,10 +1,7 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation
 
-import android.Manifest
 import android.content.res.Configuration
 import android.text.format.DateFormat
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -34,8 +31,10 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +57,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -64,13 +65,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
-import com.kbseyam.prayertimes.core.location.hasLocationPermission
+import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.LocationHeaderCard
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.NextDayFajrCard
@@ -78,6 +81,7 @@ import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.NextP
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.PrayerCardItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -153,28 +157,34 @@ fun PrayerTimesScreen(
     }
 
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
+    val permissionDeniedSettingsMessage = stringResource(R.string.location_permission_denied_settings_message)
+    val openSettingsLabel = stringResource(R.string.permission_open_settings)
+    val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
 
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permissions ->
-        val granted = (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
-                (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
-        if (granted || !hasLocationPermission(context)) {
-            onRefreshLocation()
-        }
-    }
+    val locationPermissionController = rememberLocationPermissionController(
+        onPermissionGranted = onRefreshLocation,
+        onPermissionDenied = { isPermanentlyDenied ->
+            coroutineScope.launch {
+                if (isPermanentlyDenied) {
+                    val result = snackbarHostState.showSnackbar(
+                        message = permissionDeniedSettingsMessage,
+                        actionLabel = openSettingsLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if ((result == SnackbarResult.ActionPerformed) && !openAppDetailsSettings(context)) {
+                        snackbarHostState.showSnackbar(settingsUnavailableMessage)
+                    }
+                } else {
+                    snackbarHostState.showSnackbar(permissionDeniedMessage)
+                }
+            }
+        },
+    )
 
     val handleRefreshLocationClick: () -> Unit = {
-        if (hasLocationPermission(context)) {
-            onRefreshLocation()
-        } else {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                ),
-            )
-        }
+        locationPermissionController.requestLocationWithFlow()
     }
 
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }

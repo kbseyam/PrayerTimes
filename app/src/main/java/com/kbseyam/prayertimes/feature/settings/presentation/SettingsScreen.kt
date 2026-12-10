@@ -1,9 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.presentation
 
-import android.Manifest
 import android.content.res.Configuration
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -34,10 +31,13 @@ import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -61,14 +62,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
-import com.kbseyam.prayertimes.core.location.hasLocationPermission
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import kotlinx.coroutines.launch
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AlarmSettingsNavigationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AutoConfigurationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.components.CalculationMethodDropdown
@@ -111,7 +114,7 @@ fun SettingsRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
@@ -138,19 +141,33 @@ fun SettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
+    val permissionDeniedSettingsMessage = stringResource(R.string.location_permission_denied_settings_message)
+    val openSettingsLabel = stringResource(R.string.permission_open_settings)
+    val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
 
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permissions ->
-        val granted = (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
-                (permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true)
-        if (granted) {
-            onToggleLocationMode(false)
-        } else {
-            onShowLocationError(permissionDeniedMessage)
-        }
-    }
+    val locationPermissionController = rememberLocationPermissionController(
+        onPermissionGranted = { onToggleLocationMode(false) },
+        onPermissionDenied = { isPermanentlyDenied ->
+            if (isPermanentlyDenied) {
+                onClearLocationError()
+                coroutineScope.launch {
+                    val result = snackbarHostState.showSnackbar(
+                        message = permissionDeniedSettingsMessage,
+                        actionLabel = openSettingsLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if ((result == SnackbarResult.ActionPerformed) && !openAppDetailsSettings(context)) {
+                        snackbarHostState.showSnackbar(settingsUnavailableMessage)
+                    }
+                }
+            } else {
+                onShowLocationError(permissionDeniedMessage)
+            }
+        },
+    )
 
     val handleToggleLocationMode: (Boolean) -> Unit = { isCustom ->
         if (isCustom) {
@@ -160,16 +177,7 @@ fun SettingsScreen(
                 onNavigateToCitySearch()
             }
         } else {
-            if (hasLocationPermission(context)) {
-                onToggleLocationMode(false)
-            } else {
-                locationPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                    ),
-                )
-            }
+            locationPermissionController.requestLocationWithFlow()
         }
     }
 
@@ -189,6 +197,7 @@ fun SettingsScreen(
         } else {
             WindowInsets.safeDrawing
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             MediumTopAppBar(
                 title = {

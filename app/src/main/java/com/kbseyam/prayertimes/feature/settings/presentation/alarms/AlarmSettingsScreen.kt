@@ -1,15 +1,9 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms
 
-import android.Manifest
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -37,11 +31,14 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -50,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -60,8 +58,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,7 +66,10 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.launchIntentSafely
+import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberNotificationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard
@@ -78,6 +77,7 @@ import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.M
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationChannelBlockedCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.PrayerAlarmCard
+import kotlinx.coroutines.launch
 
 @Composable
 fun AlarmSettingsRoute(
@@ -104,7 +104,6 @@ fun AlarmSettingsRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlarmSettingsScreen(
     uiState: AlarmSettingsUiState,
@@ -121,40 +120,47 @@ fun AlarmSettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
-    val activity = context as? Activity
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { isGranted ->
-        if (!isGranted) {
-            val shouldShowRationale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                activity?.let {
-                    ActivityCompat.shouldShowRequestPermissionRationale(
-                        it,
-                        Manifest.permission.POST_NOTIFICATIONS,
-                    )
-                } ?: false
-            } else {
-                false
-            }
-            if (!shouldShowRationale) {
-                openAppNotificationSettings(context)
-            }
+    val deniedSettingsMessage = stringResource(R.string.notification_permission_denied_settings_message)
+    val openSettingsLabel = stringResource(R.string.permission_open_settings)
+    val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
+
+    val showSettingsUnavailableSnackbar: () -> Unit = {
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(settingsUnavailableMessage)
         }
-        onRefreshPermissions()
     }
 
+    val notificationPermissionController = rememberNotificationPermissionController(
+        onPermissionGranted = onRefreshPermissions,
+        onPermissionDenied = { isPermanentlyDenied ->
+            coroutineScope.launch {
+                if (isPermanentlyDenied) {
+                    val result = snackbarHostState.showSnackbar(
+                        message = deniedSettingsMessage,
+                        actionLabel = openSettingsLabel,
+                        duration = SnackbarDuration.Long,
+                    )
+                    if ((result == SnackbarResult.ActionPerformed) && !openAppNotificationSettings(context)) {
+                        snackbarHostState.showSnackbar(settingsUnavailableMessage)
+                    }
+                } else {
+                    snackbarHostState.showSnackbar(deniedSettingsMessage)
+                }
+            }
+            onRefreshPermissions()
+        },
+        onAlreadyGrantedOrUnavailable = {
+            if (!openAppNotificationSettings(context)) {
+                showSettingsUnavailableSnackbar()
+            }
+        },
+    )
+
     val handleRequestNotificationPermission: () -> Unit = {
-        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) &&
-            (ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) != PackageManager.PERMISSION_GRANTED)
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            openAppNotificationSettings(context)
-        }
+        notificationPermissionController.requestNotificationWithFlow()
     }
 
     val screenFocusRequester = remember { FocusRequester() }
@@ -175,6 +181,7 @@ fun AlarmSettingsScreen(
         } else {
             WindowInsets.safeDrawing
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             MediumTopAppBar(
                 title = {
@@ -276,7 +283,9 @@ fun AlarmSettingsScreen(
                         ) {
                             NotificationChannelBlockedCard(
                                 onOpenChannelSettings = {
-                                    openNotificationChannelSettings(context = context)
+                                    if (!openNotificationChannelSettings(context = context)) {
+                                        showSettingsUnavailableSnackbar()
+                                    }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -295,7 +304,9 @@ fun AlarmSettingsScreen(
                                         Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                         "package:${context.packageName}".toUri(),
                                     )
-                                    context.startActivity(intent)
+                                    if (!launchIntentSafely(context, intent) && !openAppDetailsSettings(context)) {
+                                        showSettingsUnavailableSnackbar()
+                                    }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -310,17 +321,13 @@ fun AlarmSettingsScreen(
                         ) {
                             BatteryOptimizationCard(
                                 onRequestDisableOptimization = {
-                                    try {
-                                        val intent = Intent(
-                                            Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
-                                        )
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {
-                                        val appDetailsIntent = Intent(
-                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                            "package:${context.packageName}".toUri(),
-                                        )
-                                        context.startActivity(appDetailsIntent)
+                                    val batterySettingsIntent = Intent(
+                                        Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                                    )
+                                    if (!launchIntentSafely(context, batterySettingsIntent) &&
+                                        !openAppDetailsSettings(context)
+                                    ) {
+                                        showSettingsUnavailableSnackbar()
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
@@ -376,31 +383,19 @@ fun AlarmSettingsScreen(
     }
 }
 
-private fun openAppNotificationSettings(context: Context) {
+private fun openAppNotificationSettings(context: Context): Boolean {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
         putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
     }
-    try {
-        context.startActivity(intent)
-    } catch (_: Exception) {
-        val fallbackIntent = Intent(
-            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            "package:${context.packageName}".toUri(),
-        )
-        context.startActivity(fallbackIntent)
-    }
+    return launchIntentSafely(context, intent) || openAppDetailsSettings(context)
 }
 
-private fun openNotificationChannelSettings(context: Context) {
+private fun openNotificationChannelSettings(context: Context): Boolean {
     val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
         putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         putExtra(Settings.EXTRA_CHANNEL_ID, PrayerAlarmReceiver.CHANNEL_ID)
     }
-    try {
-        context.startActivity(intent)
-    } catch (_: Exception) {
-        openAppNotificationSettings(context)
-    }
+    return launchIntentSafely(context, intent) || openAppNotificationSettings(context)
 }
 
 private val sampleAlarmSettingsUiState = AlarmSettingsUiState(

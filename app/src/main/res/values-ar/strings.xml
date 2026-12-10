@@ -43,6 +43,12 @@
     <string name="location_error_unavailable">تعذر الحصول على الموقع الحالي</string>
     <string name="location_error_failed">فشل تحديد الموقع</string>
     <string name="location_error_geocoder_failed">تعذر تحديد اسم المدينة من الإحداثيات.</string>
+    <string name="location_permission_rationale_title">إذن الموقع مطلوب</string>
+    <string name="location_permission_rationale_desc">يستخدم تطبيق مواقيت الصلاة موقعك لحساب مواقيت الصلاة المحلية بدقة وتحديد اتجاه القبلة.</string>
+    <string name="location_permission_rationale_confirm">متابعة</string>
+    <string name="location_permission_rationale_dismiss">ليس الآن</string>
+    <string name="location_permission_denied_settings_message">تم رفض إذن الموقع. فعّله من إعدادات التطبيق لاستخدام نظام تحديد الموقع (GPS).</string>
+    <string name="permission_open_settings">فتح الإعدادات</string>
 
     <!-- Unknown / Fallback Locations -->
     <string name="unknown_city">مدينة غير معروفة</string>
@@ -220,6 +226,12 @@
     <string name="notification_permission_title">إذن الإشعارات مطلوب</string>
     <string name="notification_permission_desc">لتلقي تنبيهات الأذان وتذكيرات الصلاة اليومية، يرجى السماح بالإشعارات لتطبيق مواقيت الصلاة.</string>
     <string name="notification_permission_button">السماح بالإشعارات</string>
+    <string name="notification_permission_rationale_title">إذن الإشعارات مطلوب</string>
+    <string name="notification_permission_rationale_desc">اسمح بالإشعارات ليتمكن تطبيق مواقيت الصلاة من تنبيهك عند دخول وقت كل صلاة.</string>
+    <string name="notification_permission_rationale_confirm">سماح</string>
+    <string name="notification_permission_rationale_dismiss">ليس الآن</string>
+    <string name="notification_permission_denied_settings_message">إذن الإشعارات معطّل. فعّله من إعدادات التطبيق لتلقي تنبيهات الأذان.</string>
+    <string name="settings_screen_unavailable">تعذّر فتح إعدادات النظام على هذا الجهاز.</string>
 
     <!-- Notification Channel Blocked Prompt -->
     <string name="notification_channel_blocked_title">قناة تنبيهات الأذان مكتومة</string>
