@@ -138,7 +138,9 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             .setContentIntent(pendingIntent)
             .build()
 
-        notificationManager.notify(NOTIFICATION_ID_BASE + prayerType.ordinal, notification)
+        notifySafely {
+            notificationManager.notify(NOTIFICATION_ID_BASE + prayerType.ordinal, notification)
+        }
     }
 
     private fun createNotificationChannel(context: Context, notificationManager: NotificationManager) {
@@ -192,6 +194,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     textResId = R.string.sunrise_notification_text,
                     includesNameArg = false,
                 )
+            }
+        }
+
+        internal fun notifySafely(notifyAction: () -> Unit): Boolean {
+            return try {
+                notifyAction()
+                true
+            } catch (_: SecurityException) {
+                false
             }
         }
     }

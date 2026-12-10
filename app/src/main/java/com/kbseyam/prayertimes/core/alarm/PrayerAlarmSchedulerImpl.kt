@@ -84,19 +84,23 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
 
         val triggerTimeMillis = prayerItem.instant.toEpochMilli()
 
-        if (canScheduleExactAlarms()) {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerTimeMillis,
-                pendingIntent
-            )
-        } else {
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerTimeMillis,
-                pendingIntent
-            )
-        }
+        scheduleExactWithFallback(
+            canScheduleExact = canScheduleExactAlarms(),
+            scheduleExact = {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerTimeMillis,
+                    pendingIntent
+                )
+            },
+            scheduleInexact = {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerTimeMillis,
+                    pendingIntent
+                )
+            },
+        )
     }
 
     override fun cancelPrayerAlarm(prayerType: PrayerType) {
@@ -186,6 +190,22 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
                 alarmsToSchedule = alarmsToSchedule,
                 requestCodesToCancel = requestCodesToCancel,
             )
+        }
+
+        internal fun scheduleExactWithFallback(
+            canScheduleExact: Boolean,
+            scheduleExact: () -> Unit,
+            scheduleInexact: () -> Unit,
+        ) {
+            if (canScheduleExact) {
+                try {
+                    scheduleExact()
+                } catch (_: SecurityException) {
+                    scheduleInexact()
+                }
+            } else {
+                scheduleInexact()
+            }
         }
     }
 }

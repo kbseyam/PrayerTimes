@@ -87,6 +87,8 @@ class FusedLocationTrackerImpl @Inject constructor(
                 } finally {
                     cancellationTokenSource.cancel()
                 }
+            } catch (e: SecurityException) {
+                throw e
             } catch (_: Exception) {
                 null
             }
@@ -95,6 +97,8 @@ class FusedLocationTrackerImpl @Inject constructor(
                 withTimeoutOrNull(LAST_LOCATION_TIMEOUT) {
                     fusedLocationProviderClient.lastLocation.await()
                 }
+            } catch (e: SecurityException) {
+                throw e
             } catch (_: Exception) {
                 null
             }
@@ -150,6 +154,12 @@ class FusedLocationTrackerImpl @Inject constructor(
 
             dataStoreManager.updateUserLocation(newUserLocation)
             Resource.Success(newUserLocation.toLocationData(activeLocale))
+        } catch (e: SecurityException) {
+            Resource.Error(
+                exception = e,
+                message = context.getString(R.string.location_error_permission_denied),
+                data = fallbackLocation,
+            )
         } catch (e: Exception) {
             Resource.Error(
                 exception = e,

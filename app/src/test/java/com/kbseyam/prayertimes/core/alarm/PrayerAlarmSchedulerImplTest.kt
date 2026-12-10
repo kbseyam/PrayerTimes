@@ -214,4 +214,47 @@ class PrayerAlarmSchedulerImplTest {
             )
         )
     }
+
+    @Test
+    fun `scheduleExactWithFallback runs exact when allowed and skips inexact`() {
+        var exactCalled = false
+        var inexactCalled = false
+
+        PrayerAlarmSchedulerImpl.scheduleExactWithFallback(
+            canScheduleExact = true,
+            scheduleExact = { exactCalled = true },
+            scheduleInexact = { inexactCalled = true },
+        )
+
+        assertTrue(exactCalled)
+        assertEquals(false, inexactCalled)
+    }
+
+    @Test
+    fun `scheduleExactWithFallback falls back to inexact when SecurityException is thrown`() {
+        var inexactCalled = false
+
+        PrayerAlarmSchedulerImpl.scheduleExactWithFallback(
+            canScheduleExact = true,
+            scheduleExact = { throw SecurityException("Exact alarm permission revoked") },
+            scheduleInexact = { inexactCalled = true },
+        )
+
+        assertTrue(inexactCalled)
+    }
+
+    @Test
+    fun `scheduleExactWithFallback runs inexact directly when exact alarms are not allowed`() {
+        var exactCalled = false
+        var inexactCalled = false
+
+        PrayerAlarmSchedulerImpl.scheduleExactWithFallback(
+            canScheduleExact = false,
+            scheduleExact = { exactCalled = true },
+            scheduleInexact = { inexactCalled = true },
+        )
+
+        assertEquals(false, exactCalled)
+        assertTrue(inexactCalled)
+    }
 }

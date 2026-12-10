@@ -30,4 +30,25 @@ class PrayerAlarmReceiverTest {
             assertTrue(spec.includesNameArg)
         }
     }
+
+    @Test
+    fun `notifySafely returns true when notification succeeds`() {
+        var invoked = false
+
+        val result = PrayerAlarmReceiver.notifySafely {
+            invoked = true
+        }
+
+        assertTrue(invoked)
+        assertTrue(result)
+    }
+
+    @Test
+    fun `notifySafely catches SecurityException and returns false`() {
+        val result = PrayerAlarmReceiver.notifySafely {
+            throw SecurityException("POST_NOTIFICATIONS revoked")
+        }
+
+        assertFalse(result)
+    }
 }
