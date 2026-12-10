@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.os.Build
-import android.os.LocaleList
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
@@ -58,7 +57,7 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
                 withTimeoutOrNull(GO_ASYNC_TIMEOUT) {
                     if (action == Intent.ACTION_LOCALE_CHANGED || isApplicationLocaleChanged) {
                         try {
-                            val targetLocale = resolveTargetLocale(context, intent, isApplicationLocaleChanged)
+                            val targetLocale = resolveTargetLocale(context, isApplicationLocaleChanged)
                             locationTracker.regeocodeStoredLocation(targetLocale)
                         } catch (_: Exception) {
                         }
@@ -79,18 +78,11 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun resolveTargetLocale(
+    internal fun resolveTargetLocale(
         context: Context,
-        intent: Intent,
         isApplicationLocaleChanged: Boolean,
     ): Locale? {
-        if (isApplicationLocaleChanged && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val extraLocale = intent.getParcelableExtra(Intent.EXTRA_LOCALE_LIST, LocaleList::class.java)
-                ?.takeIf { !it.isEmpty }
-                ?.get(0)
-            if (extraLocale != null) {
-                return extraLocale
-            }
+        if (isApplicationLocaleChanged && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)) {
             val appLocale = context.getSystemService(LocaleManager::class.java)
                 ?.applicationLocales
                 ?.takeIf { !it.isEmpty }
@@ -104,8 +96,8 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
         internal val GO_ASYNC_TIMEOUT: Duration = 8.seconds
 
         internal fun isSupportedAction(action: String): Boolean {
-            val isApplicationLocaleChanged = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                action == Intent.ACTION_APPLICATION_LOCALE_CHANGED
+            val isApplicationLocaleChanged = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) &&
+                (action == Intent.ACTION_APPLICATION_LOCALE_CHANGED)
             return action == Intent.ACTION_BOOT_COMPLETED ||
                 action == Intent.ACTION_TIMEZONE_CHANGED ||
                 action == Intent.ACTION_TIME_CHANGED ||

@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                 KEY_SHOULD_RESET_TO_PRAYER_TIMES,
                 false,
             )
-            activeWidgetType = intent?.getStringExtra(EXTRA_WIDGET_TYPE)
+            activeWidgetType = parseWidgetType(intent?.getStringExtra(EXTRA_WIDGET_TYPE))
         }
 
         setContent {
@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
     private fun handleWidgetIntent(intent: Intent?) {
         if (intent?.action?.startsWith(ACTION_SHOW_PRAYER_TIMES) == true) {
             shouldResetToPrayerTimes = true
-            activeWidgetType = intent.getStringExtra(EXTRA_WIDGET_TYPE)
+            activeWidgetType = parseWidgetType(intent.getStringExtra(EXTRA_WIDGET_TYPE))
         }
     }
 
@@ -241,7 +241,16 @@ class MainActivity : ComponentActivity() {
 
         private const val KEY_SHOULD_RESET_TO_PRAYER_TIMES = "should_reset_to_prayer_times"
 
-        private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+        private const val LIGHT_SCRIM = 0xe6FFFFFF.toInt()
+        private const val DARK_SCRIM = 0x801b1b1b.toInt()
+
+        internal fun parseWidgetType(rawType: String?): String? {
+            return when (rawType) {
+                WIDGET_TYPE_HORIZONTAL,
+                WIDGET_TYPE_VERTICAL,
+                -> rawType
+                else -> null
+            }
+        }
     }
 }
