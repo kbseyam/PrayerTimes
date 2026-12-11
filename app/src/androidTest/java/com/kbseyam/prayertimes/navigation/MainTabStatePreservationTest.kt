@@ -21,15 +21,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -215,9 +213,8 @@ class MainTabStatePreservationTest {
         // Switch to Settings tab and scroll down to the Appearance/Theme card at the bottom
         composeRule.onNodeWithText(context.getString(R.string.nav_settings))
             .performClick()
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-            .performScrollToIndex(9)
         composeRule.onNodeWithText(context.getString(R.string.settings_theme_label), useUnmergedTree = true)
+            .performScrollTo()
             .assertIsDisplayed()
 
         // Switch to Qibla tab, then back to Settings tab

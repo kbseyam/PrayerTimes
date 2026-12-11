@@ -3,13 +3,12 @@ package com.kbseyam.prayertimes.feature.prayertimes.presentation
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kbseyam.prayertimes.R
@@ -104,8 +103,8 @@ class PrayerTimesScreenTest {
             useUnmergedTree = true,
         ).performClick()
 
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(8)
         composeRule.onNodeWithText(context.getString(R.string.prayer_isha), useUnmergedTree = true)
+            .performScrollTo()
             .assertIsDisplayed()
 
         assertEquals(1, previousClicks)
