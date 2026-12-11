@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.qibla.presentation.components
 
+import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -27,11 +28,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +51,7 @@ import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
+import java.util.Locale
 
 @Composable
 fun QiblaLocationCard(
@@ -55,10 +61,16 @@ fun QiblaLocationCard(
     onRefreshLocation: () -> Unit,
     onCalibrationClick: () -> Unit,
     modifier: Modifier = Modifier,
+    activeLocale: Locale = LocalConfiguration.current.locales[0],
+    isDesktop: Boolean = rememberIsDesktopEnvironment(),
+    context: Context = LocalContext.current,
 ) {
-    val context = LocalContext.current
-    val cityName = locationData.getLocalizedCityName(context)
-    val countryName = locationData.getLocalizedCountryName(context)
+    val cityName = remember(locationData, activeLocale, context) {
+        locationData.getLocalizedCityName(context)
+    }
+    val countryName = remember(locationData, activeLocale, context) {
+        locationData.getLocalizedCountryName(context)
+    }
     val locationText = stringResource(
         R.string.location_city_country_format,
         cityName,
@@ -68,7 +80,7 @@ fun QiblaLocationCard(
     val isLowAccuracy = (sensorAccuracy == CompassAccuracy.LOW) || (sensorAccuracy == CompassAccuracy.UNRELIABLE)
     val isSensorAvailable = sensorAccuracy != CompassAccuracy.UNAVAILABLE
 
-    val badgeContainerColor by animateColorAsState(
+    val badgeContainerColorState = animateColorAsState(
         targetValue = when (sensorAccuracy) {
             CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.secondaryContainer
             CompassAccuracy.LOW, CompassAccuracy.UNRELIABLE -> MaterialTheme.colorScheme.errorContainer
@@ -77,15 +89,11 @@ fun QiblaLocationCard(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "AccuracyBadgeContainerColor",
     )
-    val badgeContentColor by animateColorAsState(
-        targetValue = when (sensorAccuracy) {
-            CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.onSecondaryContainer
-            CompassAccuracy.LOW, CompassAccuracy.UNRELIABLE -> MaterialTheme.colorScheme.onErrorContainer
-            CompassAccuracy.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "AccuracyBadgeContentColor",
-    )
+    val badgeContentColor = when (sensorAccuracy) {
+        CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.onSecondaryContainer
+        CompassAccuracy.LOW, CompassAccuracy.UNRELIABLE -> MaterialTheme.colorScheme.onErrorContainer
+        CompassAccuracy.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     ElevatedCard(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -128,7 +136,6 @@ fun QiblaLocationCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                val isDesktop = rememberIsDesktopEnvironment()
                 val refreshLabel = stringResource(R.string.refresh_location)
                 val refreshTooltip = stringResource(
                     if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
@@ -184,11 +191,16 @@ fun QiblaLocationCard(
                         onClick = onCalibrationClick,
                         enabled = isSensorAvailable,
                         shape = CircleShape,
-                        color = badgeContainerColor,
+                        color = Color.Transparent,
                         contentColor = badgeContentColor,
-                        modifier = Modifier.pointerHoverIcon(
-                            if (isSensorAvailable) PointerIcon.Hand else PointerIcon.Default,
-                        ),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .drawBehind {
+                                drawRect(badgeContainerColorState.value)
+                            }
+                            .pointerHoverIcon(
+                                if (isSensorAvailable) PointerIcon.Hand else PointerIcon.Default,
+                            ),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

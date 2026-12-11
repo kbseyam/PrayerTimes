@@ -6,6 +6,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.HandlerThread
 import android.view.Display
 import android.view.Surface
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
@@ -14,6 +16,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.atan2
@@ -65,8 +68,30 @@ class CompassSensorManager @Inject constructor(
         var smoothedSin = 0.0
         var smoothedCos = 1.0
 
+        val handlerThread = HandlerThread("CompassSensorThread").apply { start() }
+        val sensorHandler = Handler(handlerThread.looper)
+
+        val currentDisplayRotation = AtomicInteger(
+            displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0,
+        )
+        val displayListener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == Display.DEFAULT_DISPLAY) {
+                    currentDisplayRotation.set(
+                        displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0,
+                    )
+                }
+            }
+        }
+        displayManager?.registerDisplayListener(displayListener, sensorHandler)
+        currentDisplayRotation.set(
+            displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0,
+        )
+
         fun emitAzimuthFromRotationMatrix() {
-            val rotation = displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+            val rotation = currentDisplayRotation.get()
             val matrixToUse = when (rotation) {
                 Surface.ROTATION_90 -> {
                     SensorManager.remapCoordinateSystem(
@@ -174,18 +199,25 @@ class CompassSensorManager @Inject constructor(
         }
 
         if (rotationVectorSensor != null) {
-            manager.registerListener(listener, rotationVectorSensor, SensorManager.SENSOR_DELAY_UI)
+            manager.registerListener(
+                listener,
+                rotationVectorSensor,
+                SensorManager.SENSOR_DELAY_UI,
+                sensorHandler,
+            )
         } else {
             accelerometerSensor?.let {
-                manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI)
+                manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI, sensorHandler)
             }
             magnetometerSensor?.let {
-                manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI)
+                manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI, sensorHandler)
             }
         }
 
         awaitClose {
             manager.unregisterListener(listener)
+            displayManager?.unregisterDisplayListener(displayListener)
+            handlerThread.quitSafely()
         }
     }
 

@@ -46,6 +46,7 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +85,7 @@ import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
@@ -150,6 +153,9 @@ fun QiblaScreen(
     }
 
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) { configuration.locales[0] }
+    val isDesktop = rememberIsDesktopEnvironment()
     val coroutineScope = rememberCoroutineScope()
     val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
     val permissionDeniedSettingsMessage = stringResource(R.string.location_permission_denied_settings_message)
@@ -183,7 +189,7 @@ fun QiblaScreen(
     var showCalibrationSheet by rememberSaveable { mutableStateOf(value = false) }
     val currentOnModalVisibilityChanged by rememberUpdatedState(onModalVisibilityChanged)
 
-    LaunchedEffect(showCalibrationSheet) {
+    SideEffect(showCalibrationSheet) {
         currentOnModalVisibilityChanged(showCalibrationSheet)
     }
 
@@ -216,11 +222,11 @@ fun QiblaScreen(
     val screenFocusRequester = remember { FocusRequester() }
     var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         screenFocusRequester.requestFocus()
     }
 
-    LaunchedEffect(refreshShortcutTick) {
+    SideEffect(refreshShortcutTick) {
         if (refreshShortcutTick != lastHandledRefreshTick) {
             lastHandledRefreshTick = refreshShortcutTick
             if (!uiState.isLoadingLocation) {
@@ -326,6 +332,9 @@ fun QiblaScreen(
                             isLoadingLocation = uiState.isLoadingLocation,
                             onRefreshLocation = handleRefreshLocationClick,
                             onCalibrationClick = onCalibrationClick,
+                            activeLocale = activeLocale,
+                            isDesktop = isDesktop,
+                            context = context,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
@@ -351,6 +360,9 @@ fun QiblaScreen(
                         isLoadingLocation = uiState.isLoadingLocation,
                         onRefreshLocation = handleRefreshLocationClick,
                         onCalibrationClick = onCalibrationClick,
+                        activeLocale = activeLocale,
+                        isDesktop = isDesktop,
+                        context = context,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
