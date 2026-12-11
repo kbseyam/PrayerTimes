@@ -11,12 +11,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
@@ -40,15 +38,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessAuto
@@ -64,6 +58,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -83,6 +78,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -90,11 +87,18 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -105,9 +109,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -118,11 +122,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -132,6 +137,7 @@ import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.widget.WidgetLayoutTier
 import com.kbseyam.prayertimes.widget.WidgetNextPrayerTarget
@@ -192,10 +198,10 @@ fun WidgetConfigScreen(
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val previewScrollState = rememberScrollState()
     val optionsScrollState = rememberScrollState()
-    val compactGridState = rememberLazyGridState()
+    val compactScrollState = rememberScrollState()
     val screenFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         screenFocusRequester.requestFocus()
     }
 
@@ -473,47 +479,41 @@ fun WidgetConfigScreen(
                     }
                 }
             } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(300.dp),
-                    state = compactGridState,
+                Column(
                     modifier = Modifier
                         .widthIn(max = 840.dp)
                         .fillMaxSize()
-                        .consumeWindowInsets(innerPadding),
-                    contentPadding = innerPadding + PaddingValues(
-                        horizontal = horizontalPadding,
-                        vertical = 16.dp,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        .consumeWindowInsets(innerPadding)
+                        .verticalScroll(compactScrollState)
+                        .padding(
+                            innerPadding + PaddingValues(
+                                horizontal = horizontalPadding,
+                                vertical = 16.dp,
+                            ),
+                        ),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    item(key = "widget_preview") {
-                        WidgetLivePreviewSection(
-                            selectedMode = selectedMode,
-                            widgetSize = previewWidgetSize,
-                            schedule = schedule,
-                            fallbackCityName = fallbackCityName,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    WidgetLivePreviewSection(
+                        selectedMode = selectedMode,
+                        widgetSize = previewWidgetSize,
+                        schedule = schedule,
+                        fallbackCityName = fallbackCityName,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-                    item(key = "widget_theme_selector") {
-                        WidgetThemeSelectorCard(
-                            selectedMode = selectedMode,
-                            onSelectMode = onSelectMode,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    WidgetThemeSelectorCard(
+                        selectedMode = selectedMode,
+                        onSelectMode = onSelectMode,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-                    item(key = "widget_city_selector") {
-                        WidgetCitySelectorCard(
-                            primaryLocationName = primaryLocationName,
-                            savedCities = savedCities,
-                            selectedCityId = selectedCityId,
-                            onSelectCity = onSelectCity,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    WidgetCitySelectorCard(
+                        primaryLocationName = primaryLocationName,
+                        savedCities = savedCities,
+                        selectedCityId = selectedCityId,
+                        onSelectCity = onSelectCity,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
 
@@ -623,47 +623,47 @@ private fun WidgetLivePreviewSection(
     val previewCityName = schedule?.locationData?.getLocalizedCityName(context) ?: fallbackCityName
     val previewHijriDate = schedule?.hijriDateFormatted.orEmpty()
 
-    val widgetBackground by animateColorAsState(
+    val widgetBackgroundState = animateColorAsState(
         targetValue = colorProviders.widgetBackground.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewBackground",
     )
-    val titleIconColor by animateColorAsState(
+    val titleIconColorState = animateColorAsState(
         targetValue = colorProviders.primary.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewTitleIcon",
     )
-    val onSurfaceColor by animateColorAsState(
+    val onSurfaceColorState = animateColorAsState(
         targetValue = colorProviders.onSurface.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewOnSurface",
     )
-    val passedContainerColor by animateColorAsState(
+    val passedContainerColorState = animateColorAsState(
         targetValue = colorProviders.surfaceVariant.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewPassedContainer",
     )
-    val passedContentColor by animateColorAsState(
+    val passedContentColorState = animateColorAsState(
         targetValue = colorProviders.onSurfaceVariant.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewPassedContent",
     )
-    val upcomingContainerColor by animateColorAsState(
+    val upcomingContainerColorState = animateColorAsState(
         targetValue = colorProviders.secondaryContainer.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewUpcomingContainer",
     )
-    val upcomingContentColor by animateColorAsState(
+    val upcomingContentColorState = animateColorAsState(
         targetValue = colorProviders.onSecondaryContainer.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewUpcomingContent",
     )
-    val nextContainerColor by animateColorAsState(
+    val nextContainerColorState = animateColorAsState(
         targetValue = colorProviders.primaryContainer.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewNextContainer",
     )
-    val nextContentColor by animateColorAsState(
+    val nextContentColorState = animateColorAsState(
         targetValue = colorProviders.onPrimaryContainer.getColor(context),
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetPreviewNextContent",
@@ -707,7 +707,7 @@ private fun WidgetLivePreviewSection(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
@@ -715,132 +715,315 @@ private fun WidgetLivePreviewSection(
                     .padding(16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val previewScale = calculatePreviewScale(
-                    widgetSize = widgetSize,
-                    maxAvailableWidth = maxWidth,
-                )
-                val fittedSize = DpSize(
-                    width = (widgetSize.width.value * previewScale).dp,
-                    height = (widgetSize.height.value * previewScale).dp,
-                )
-                val baseDensity = LocalDensity.current
-                val scaledPreviewDensity = remember(baseDensity, previewScale) {
-                    Density(
-                        density = baseDensity.density * previewScale.coerceAtLeast(0.01f),
-                        fontScale = baseDensity.fontScale,
-                    )
-                }
                 val selectedModeName = stringResource(selectedMode.displayNameResId)
                 val previewA11yDescription = stringResource(
                     R.string.widget_config_preview_a11y,
                     selectedModeName,
                 )
+                val previewShape = MaterialTheme.shapes.extraLarge
 
-                Surface(
+                Box(
                     modifier = Modifier
-                        .size(fittedSize)
+                        .layout { measurable, constraints ->
+                            val maxAvailableWidth = if (constraints.hasBoundedWidth) {
+                                constraints.maxWidth.toDp()
+                            } else {
+                                widgetSize.width
+                            }
+                            val previewScale = calculatePreviewScale(
+                                widgetSize = widgetSize,
+                                maxAvailableWidth = maxAvailableWidth,
+                            )
+                            val unscaledWidthPx = widgetSize.width.roundToPx().coerceAtLeast(0)
+                            val unscaledHeightPx = widgetSize.height.roundToPx().coerceAtLeast(0)
+                            val placeable = measurable.measure(
+                                Constraints.fixed(unscaledWidthPx, unscaledHeightPx),
+                            )
+                            val scaledWidthPx = (unscaledWidthPx * previewScale).roundToInt().coerceAtLeast(0)
+                            val scaledHeightPx = (unscaledHeightPx * previewScale).roundToInt().coerceAtLeast(0)
+                            layout(scaledWidthPx, scaledHeightPx) {
+                                if (previewScale > 0f) {
+                                    val xOffset = ((scaledWidthPx - unscaledWidthPx) / 2f).roundToInt()
+                                    val yOffset = ((scaledHeightPx - unscaledHeightPx) / 2f).roundToInt()
+                                    placeable.placeWithLayer(x = xOffset, y = yOffset) {
+                                        scaleX = previewScale
+                                        scaleY = previewScale
+                                    }
+                                }
+                            }
+                        }
+                        .clip(previewShape)
+                        .drawBehind {
+                            drawRect(widgetBackgroundState.value)
+                        }
                         .clearAndSetSemantics {
                             contentDescription = previewA11yDescription
                         },
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = widgetBackground,
-                    contentColor = onSurfaceColor,
                 ) {
-                    CompositionLocalProvider(LocalDensity provides scaledPreviewDensity) {
-                        when (tier) {
-                            WidgetLayoutTier.TOO_SMALL -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(8.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.widget_size_too_small),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = passedContentColor,
+                    when (tier) {
+                        WidgetLayoutTier.TOO_SMALL -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BasicText(
+                                    text = stringResource(R.string.widget_size_too_small),
+                                    style = MaterialTheme.typography.labelSmall.copy(
                                         textAlign = TextAlign.Center,
-                                    )
+                                    ),
+                                    color = { passedContentColorState.value },
+                                )
+                            }
+                        }
+                        WidgetLayoutTier.HORIZONTAL_STRIP -> {
+                            val showHeader = widgetSize.height >= 74.dp
+                            val showNextInHeader = showHeader && (widgetSize.width >= 300.dp)
+                            val cardSpacing = if (widgetSize.width < 270.dp) 2.dp else 4.dp
+                            val horizontalPadding = when {
+                                widgetSize.width < 270.dp -> 6.dp
+                                widgetSize.width >= 360.dp -> 10.dp
+                                else -> 8.dp
+                            }
+                            val verticalPadding = if (widgetSize.height < 74.dp) 6.dp else 8.dp
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        horizontal = horizontalPadding,
+                                        vertical = verticalPadding,
+                                    ),
+                            ) {
+                                if (showHeader) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 4.dp, end = 2.dp, bottom = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            painter = rememberVectorPainter(Icons.Default.LocationOn),
+                                            tint = { titleIconColorState.value },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(12.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        BasicText(
+                                            text = previewCityName,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = { onSurfaceColorState.value },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (showNextInHeader) {
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            val nextName = stringResource(nextTarget.nameResId)
+                                            val nextTime = nextTarget.localTime.format(verticalTimeFormatter)
+                                            val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(MaterialTheme.shapes.small)
+                                                    .drawBehind {
+                                                        drawRect(nextContainerColorState.value)
+                                                    },
+                                            ) {
+                                                BasicText(
+                                                    text = stringResource(badgeResId, nextName, nextTime),
+                                                    style = MaterialTheme.typography.labelSmall.withTabularFigures(),
+                                                    color = { nextContentColorState.value },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.padding(
+                                                        horizontal = 8.dp,
+                                                        vertical = 2.dp,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            painter = rememberVectorPainter(Icons.Default.Refresh),
+                                            tint = { passedContentColorState.value },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(cardSpacing),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    previewPrayers.forEachIndexed { index, prayer ->
+                                        val position = when (index) {
+                                            0 -> PreviewItemPosition.START
+                                            previewPrayers.lastIndex -> PreviewItemPosition.END
+                                            else -> PreviewItemPosition.MIDDLE
+                                        }
+                                        val containerColorState = when (prayer.visualState) {
+                                            WidgetPrayerVisualState.NEXT -> nextContainerColorState
+                                            WidgetPrayerVisualState.UPCOMING -> upcomingContainerColorState
+                                            WidgetPrayerVisualState.PASSED -> passedContainerColorState
+                                        }
+                                        val contentColorState = when (prayer.visualState) {
+                                            WidgetPrayerVisualState.NEXT -> nextContentColorState
+                                            WidgetPrayerVisualState.UPCOMING -> upcomingContentColorState
+                                            WidgetPrayerVisualState.PASSED -> passedContentColorState
+                                        }
+                                        val nameStyle = if (prayer.visualState == WidgetPrayerVisualState.PASSED) {
+                                            MaterialTheme.typography.bodySmall
+                                        } else {
+                                            MaterialTheme.typography.labelMedium
+                                        }
+                                        PreviewHorizontalPrayerCard(
+                                            name = stringResource(prayer.nameResId),
+                                            time = prayer.time.format(horizontalTimeFormatter),
+                                            position = position,
+                                            isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
+                                            containerColorState = containerColorState,
+                                            contentColorState = contentColorState,
+                                            nameStyle = nameStyle,
+                                            verticalPadding = 4.dp,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight(),
+                                        )
+                                    }
                                 }
                             }
-                            WidgetLayoutTier.HORIZONTAL_STRIP -> {
-                                val showHeader = widgetSize.height >= 74.dp
-                                val showNextInHeader = showHeader && (widgetSize.width >= 300.dp)
-                                val cardSpacing = if (widgetSize.width < 270.dp) 2.dp else 4.dp
-                                val horizontalPadding = when {
-                                    widgetSize.width < 270.dp -> 6.dp
-                                    widgetSize.width >= 360.dp -> 10.dp
-                                    else -> 8.dp
-                                }
-                                val verticalPadding = if (widgetSize.height < 74.dp) 6.dp else 8.dp
+                        }
+                        WidgetLayoutTier.WIDE_HERO_SPLIT -> {
+                            val verticalPadding = when {
+                                showTitleBar -> 12.dp
+                                widgetSize.height < 150.dp -> 6.dp
+                                else -> 10.dp
+                            }
+                            val availableHeight = if (showTitleBar) {
+                                widgetSize.height - 56.dp - verticalPadding
+                            } else {
+                                widgetSize.height - (verticalPadding * 2)
+                            }
+                            val isCompactHeight = availableHeight < 165.dp
+                            val itemSpacing = if (isCompactHeight) 2.dp else 4.dp
+                            val rowHorizontalPadding = if (isCompactHeight) 8.dp else 12.dp
+                            val rowVerticalPadding = if (isCompactHeight) 2.dp else 4.dp
+                            val heroWidth = (widgetSize.width * 0.41f).coerceIn(108.dp, 184.dp)
 
-                                Column(
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        start = 12.dp,
+                                        end = 12.dp,
+                                        top = if (showTitleBar) 8.dp else verticalPadding,
+                                        bottom = verticalPadding,
+                                    ),
+                            ) {
+                                if (showTitleBar) {
+                                    PreviewWidgetTitleBar(
+                                        cityName = previewCityName,
+                                        titleIconColorState = titleIconColorState,
+                                        onSurfaceColorState = onSurfaceColorState,
+                                        refreshIconColorState = passedContentColorState,
+                                    )
+                                }
+                                Row(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(
-                                            horizontal = horizontalPadding,
-                                            vertical = verticalPadding,
-                                        ),
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    if (showHeader) {
-                                        Row(
+                                    Box(
+                                        modifier = Modifier
+                                            .width(heroWidth)
+                                            .fillMaxHeight()
+                                            .clip(MaterialTheme.shapes.large)
+                                            .drawBehind {
+                                                drawRect(nextContainerColorState.value)
+                                            },
+                                    ) {
+                                        Column(
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = 4.dp, end = 2.dp, bottom = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
+                                                .fillMaxSize()
+                                                .padding(12.dp),
+                                            verticalArrangement = Arrangement.Center,
+                                            horizontalAlignment = Alignment.Start,
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.LocationOn,
-                                                contentDescription = null,
-                                                tint = titleIconColor,
-                                                modifier = Modifier.size(12.dp),
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = previewCityName,
+                                            val labelResId = if (nextTarget.isTomorrow) {
+                                                R.string.widget_next_prayer_tomorrow
+                                            } else {
+                                                R.string.next_prayer
+                                            }
+                                            BasicText(
+                                                text = stringResource(labelResId),
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = onSurfaceColor,
+                                                color = { nextContentColorState.value },
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f),
                                             )
-                                            if (showNextInHeader) {
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                val nextName = stringResource(nextTarget.nameResId)
-                                                val nextTime = nextTarget.localTime.format(verticalTimeFormatter)
-                                                val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
-                                                Surface(
-                                                    shape = MaterialTheme.shapes.small,
-                                                    color = nextContainerColor,
-                                                    contentColor = nextContentColor,
-                                                ) {
-                                                    Text(
-                                                        text = stringResource(badgeResId, nextName, nextTime),
-                                                        style = MaterialTheme.typography.labelSmall.withTabularFigures(),
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            BasicText(
+                                                text = stringResource(nextTarget.nameResId),
+                                                style = if (availableHeight >= 180.dp) {
+                                                    MaterialTheme.typography.titleLarge
+                                                } else {
+                                                    MaterialTheme.typography.titleMedium
+                                                },
+                                                color = { nextContentColorState.value },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                                BasicText(
+                                                    text = nextTarget.localTime.format(verticalTimeFormatter),
+                                                    style = (if (availableHeight >= 180.dp) {
+                                                        MaterialTheme.typography.titleMedium
+                                                    } else {
+                                                        MaterialTheme.typography.labelLarge
+                                                    }).withTabularFigures(),
+                                                    color = { nextContentColorState.value },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+
+                                            val showHijri = previewHijriDate.isNotBlank() && (availableHeight >= 165.dp)
+                                            if (!showTitleBar || showHijri) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                                if (!showTitleBar) {
+                                                    BasicText(
+                                                        text = previewCityName,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = { nextContentColorState.value },
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.padding(
-                                                            horizontal = 8.dp,
-                                                            vertical = 2.dp,
-                                                        ),
+                                                    )
+                                                }
+                                                if (showHijri) {
+                                                    BasicText(
+                                                        text = previewHijriDate,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = { nextContentColorState.value },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
                                             }
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Icon(
-                                                imageVector = Icons.Default.Refresh,
-                                                contentDescription = null,
-                                                tint = passedContentColor,
-                                                modifier = Modifier.size(16.dp),
-                                            )
                                         }
                                     }
-                                    Row(
+
+                                    Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(cardSpacing),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                            .fillMaxHeight(),
+                                        verticalArrangement = Arrangement.spacedBy(itemSpacing),
                                     ) {
                                         previewPrayers.forEachIndexed { index, prayer ->
                                             val position = when (index) {
@@ -848,374 +1031,208 @@ private fun WidgetLivePreviewSection(
                                                 previewPrayers.lastIndex -> PreviewItemPosition.END
                                                 else -> PreviewItemPosition.MIDDLE
                                             }
-                                            val containerColor = when (prayer.visualState) {
-                                                WidgetPrayerVisualState.NEXT -> nextContainerColor
-                                                WidgetPrayerVisualState.UPCOMING -> upcomingContainerColor
-                                                WidgetPrayerVisualState.PASSED -> passedContainerColor
+                                            val containerColorState = when (prayer.visualState) {
+                                                WidgetPrayerVisualState.NEXT -> nextContainerColorState
+                                                WidgetPrayerVisualState.UPCOMING -> upcomingContainerColorState
+                                                WidgetPrayerVisualState.PASSED -> passedContainerColorState
                                             }
-                                            val contentColor = when (prayer.visualState) {
-                                                WidgetPrayerVisualState.NEXT -> nextContentColor
-                                                WidgetPrayerVisualState.UPCOMING -> upcomingContentColor
-                                                WidgetPrayerVisualState.PASSED -> passedContentColor
+                                            val contentColorState = when (prayer.visualState) {
+                                                WidgetPrayerVisualState.NEXT -> nextContentColorState
+                                                WidgetPrayerVisualState.UPCOMING -> upcomingContentColorState
+                                                WidgetPrayerVisualState.PASSED -> passedContentColorState
                                             }
-                                            val nameStyle = if (prayer.visualState == WidgetPrayerVisualState.PASSED) {
-                                                MaterialTheme.typography.bodySmall
-                                            } else {
-                                                MaterialTheme.typography.labelMedium
+                                            val rowTextStyle = when {
+                                                isCompactHeight && (prayer.visualState == WidgetPrayerVisualState.PASSED) -> {
+                                                    MaterialTheme.typography.bodySmall
+                                                }
+                                                isCompactHeight -> MaterialTheme.typography.labelMedium
+                                                prayer.visualState == WidgetPrayerVisualState.PASSED -> {
+                                                    MaterialTheme.typography.bodyMedium
+                                                }
+                                                else -> MaterialTheme.typography.labelLarge
                                             }
-                                            PreviewHorizontalPrayerCard(
+                                            PreviewVerticalPrayerRow(
                                                 name = stringResource(prayer.nameResId),
-                                                time = prayer.time.format(horizontalTimeFormatter),
+                                                time = prayer.time.format(verticalTimeFormatter),
                                                 position = position,
                                                 isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
-                                                containerColor = containerColor,
-                                                contentColor = contentColor,
-                                                nameStyle = nameStyle,
-                                                verticalPadding = 4.dp,
+                                                containerColorState = containerColorState,
+                                                contentColorState = contentColorState,
+                                                textStyle = rowTextStyle,
+                                                horizontalPadding = rowHorizontalPadding,
+                                                verticalPadding = rowVerticalPadding,
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .fillMaxHeight(),
+                                                    .fillMaxWidth(),
                                             )
                                         }
                                     }
                                 }
                             }
-                            WidgetLayoutTier.WIDE_HERO_SPLIT -> {
-                                val verticalPadding = when {
-                                    showTitleBar -> 12.dp
-                                    widgetSize.height < 150.dp -> 6.dp
-                                    else -> 10.dp
-                                }
-                                val availableHeight = if (showTitleBar) {
-                                    widgetSize.height - 56.dp - verticalPadding
+                        }
+                        WidgetLayoutTier.COMPACT_VERTICAL,
+                        WidgetLayoutTier.STANDARD_VERTICAL,
+                        -> {
+                            val summaryTarget = nextTarget.takeIf {
+                                (tier == WidgetLayoutTier.STANDARD_VERTICAL) && (widgetSize.height >= 245.dp)
+                            }
+                            val bannerHeight = if (summaryTarget != null) 28.dp else 0.dp
+                            val outerVerticalPadding = when {
+                                showTitleBar -> 12.dp
+                                widgetSize.height < 150.dp -> 6.dp
+                                else -> 10.dp
+                            }
+                            val availableVerticalHeight = (
+                                if (showTitleBar) {
+                                    widgetSize.height - 56.dp - outerVerticalPadding
                                 } else {
-                                    widgetSize.height - (verticalPadding * 2)
+                                    widgetSize.height - (outerVerticalPadding * 2)
                                 }
-                                val isCompactHeight = availableHeight < 165.dp
-                                val itemSpacing = if (isCompactHeight) 2.dp else 4.dp
-                                val rowHorizontalPadding = if (isCompactHeight) 8.dp else 12.dp
-                                val rowVerticalPadding = if (isCompactHeight) 2.dp else 4.dp
-                                val heroWidth = (widgetSize.width * 0.41f).coerceIn(108.dp, 184.dp)
+                                ) - bannerHeight
+                            val isNarrowCompact = (tier == WidgetLayoutTier.COMPACT_VERTICAL) && (widgetSize.width < 150.dp)
+                            val isCompactHeight = availableVerticalHeight < 165.dp
+                            val outerHorizontalPadding = when {
+                                isNarrowCompact -> 6.dp
+                                tier == WidgetLayoutTier.COMPACT_VERTICAL -> 8.dp
+                                else -> 12.dp
+                            }
+                            val itemSpacing = if (isCompactHeight || isNarrowCompact) 2.dp else 4.dp
+                            val rowHorizontalPadding = when {
+                                isNarrowCompact -> 6.dp
+                                isCompactHeight -> 8.dp
+                                else -> 12.dp
+                            }
+                            val rowVerticalPadding = if (isCompactHeight || isNarrowCompact) 2.dp else 4.dp
+                            val rowFormatter = if (isNarrowCompact) horizontalTimeFormatter else verticalTimeFormatter
 
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(
-                                            start = 12.dp,
-                                            end = 12.dp,
-                                            top = if (showTitleBar) 8.dp else verticalPadding,
-                                            bottom = verticalPadding,
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(
+                                        start = outerHorizontalPadding,
+                                        end = outerHorizontalPadding,
+                                        top = if (showTitleBar) 8.dp else outerVerticalPadding,
+                                        bottom = outerVerticalPadding,
+                                    ),
+                            ) {
+                                if (showTitleBar) {
+                                    PreviewWidgetTitleBar(
+                                        cityName = previewCityName,
+                                        titleIconColorState = titleIconColorState,
+                                        onSurfaceColorState = onSurfaceColorState,
+                                        refreshIconColorState = passedContentColorState,
+                                    )
+                                }
+                                if (summaryTarget != null) {
+                                    val nextName = stringResource(summaryTarget.nameResId)
+                                    val nextTime = summaryTarget.localTime.format(verticalTimeFormatter)
+                                    val bannerResId = resolveNextPrayerBannerTextResId(summaryTarget.isTomorrow)
+                                    BasicText(
+                                        text = stringResource(
+                                            bannerResId,
+                                            nextName,
+                                            nextTime,
                                         ),
-                                ) {
-                                    if (showTitleBar) {
-                                        PreviewWidgetTitleBar(
-                                            cityName = previewCityName,
-                                            titleIconColor = titleIconColor,
-                                            onSurfaceColor = onSurfaceColor,
-                                            refreshIconColor = passedContentColor,
-                                        )
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = { titleIconColorState.value },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
+                                    )
+                                }
+                                if (availableVerticalHeight < 150.dp) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .clip(MaterialTheme.shapes.large),
+                                        verticalArrangement = Arrangement.spacedBy(itemSpacing),
+                                    ) {
+                                        previewPrayers.forEachIndexed { index, prayer ->
+                                            val position = when (index) {
+                                                0 -> PreviewItemPosition.START
+                                                previewPrayers.lastIndex -> PreviewItemPosition.END
+                                                else -> PreviewItemPosition.MIDDLE
+                                            }
+                                            val containerColorState = when (prayer.visualState) {
+                                                WidgetPrayerVisualState.NEXT -> nextContainerColorState
+                                                WidgetPrayerVisualState.UPCOMING -> upcomingContainerColorState
+                                                WidgetPrayerVisualState.PASSED -> passedContainerColorState
+                                            }
+                                            val contentColorState = when (prayer.visualState) {
+                                                WidgetPrayerVisualState.NEXT -> nextContentColorState
+                                                WidgetPrayerVisualState.UPCOMING -> upcomingContentColorState
+                                                WidgetPrayerVisualState.PASSED -> passedContentColorState
+                                            }
+                                            val rowTextStyle = when {
+                                                isNarrowCompact -> MaterialTheme.typography.labelSmall
+                                                prayer.visualState == WidgetPrayerVisualState.PASSED -> {
+                                                    MaterialTheme.typography.bodySmall
+                                                }
+                                                else -> MaterialTheme.typography.labelMedium
+                                            }
+                                            PreviewVerticalPrayerRow(
+                                                name = stringResource(prayer.nameResId),
+                                                time = prayer.time.format(rowFormatter),
+                                                position = position,
+                                                isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
+                                                containerColorState = containerColorState,
+                                                contentColorState = contentColorState,
+                                                textStyle = rowTextStyle,
+                                                horizontalPadding = rowHorizontalPadding,
+                                                verticalPadding = rowVerticalPadding.coerceAtLeast(4.dp),
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
                                     }
-                                    Row(
+                                } else {
+                                    Column(
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        verticalArrangement = Arrangement.spacedBy(itemSpacing),
                                     ) {
-                                        Surface(
-                                            modifier = Modifier
-                                                .width(heroWidth)
-                                                .fillMaxHeight(),
-                                            shape = MaterialTheme.shapes.large,
-                                            color = nextContainerColor,
-                                            contentColor = nextContentColor,
-                                        ) {
-                                            Column(
+                                        previewPrayers.forEachIndexed { index, prayer ->
+                                            val position = when (index) {
+                                                0 -> PreviewItemPosition.START
+                                                previewPrayers.lastIndex -> PreviewItemPosition.END
+                                                else -> PreviewItemPosition.MIDDLE
+                                            }
+                                            val containerColorState = when (prayer.visualState) {
+                                                WidgetPrayerVisualState.NEXT -> nextContainerColorState
+                                                WidgetPrayerVisualState.UPCOMING -> upcomingContainerColorState
+                                                WidgetPrayerVisualState.PASSED -> passedContainerColorState
+                                            }
+                                            val contentColorState = when (prayer.visualState) {
+                                                WidgetPrayerVisualState.NEXT -> nextContentColorState
+                                                WidgetPrayerVisualState.UPCOMING -> upcomingContentColorState
+                                                WidgetPrayerVisualState.PASSED -> passedContentColorState
+                                            }
+                                            val rowTextStyle = when {
+                                                isNarrowCompact -> MaterialTheme.typography.labelSmall
+                                                isCompactHeight && (prayer.visualState == WidgetPrayerVisualState.PASSED) -> {
+                                                    MaterialTheme.typography.bodySmall
+                                                }
+                                                isCompactHeight -> MaterialTheme.typography.labelMedium
+                                                prayer.visualState == WidgetPrayerVisualState.PASSED -> {
+                                                    MaterialTheme.typography.bodyMedium
+                                                }
+                                                else -> MaterialTheme.typography.labelLarge
+                                            }
+                                            PreviewVerticalPrayerRow(
+                                                name = stringResource(prayer.nameResId),
+                                                time = prayer.time.format(rowFormatter),
+                                                position = position,
+                                                isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
+                                                containerColorState = containerColorState,
+                                                contentColorState = contentColorState,
+                                                textStyle = rowTextStyle,
+                                                horizontalPadding = rowHorizontalPadding,
+                                                verticalPadding = rowVerticalPadding,
                                                 modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(12.dp),
-                                                verticalArrangement = Arrangement.Center,
-                                                horizontalAlignment = Alignment.Start,
-                                            ) {
-                                                val labelResId = if (nextTarget.isTomorrow) {
-                                                    R.string.widget_next_prayer_tomorrow
-                                                } else {
-                                                    R.string.next_prayer
-                                                }
-                                                Text(
-                                                    text = stringResource(labelResId),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = nextContentColor,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Text(
-                                                    text = stringResource(nextTarget.nameResId),
-                                                    style = if (availableHeight >= 180.dp) {
-                                                        MaterialTheme.typography.titleLarge
-                                                    } else {
-                                                        MaterialTheme.typography.titleMedium
-                                                    },
-                                                    color = nextContentColor,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                                    Text(
-                                                        text = nextTarget.localTime.format(verticalTimeFormatter),
-                                                        style = (if (availableHeight >= 180.dp) {
-                                                            MaterialTheme.typography.titleMedium
-                                                        } else {
-                                                            MaterialTheme.typography.labelLarge
-                                                        }).withTabularFigures(),
-                                                        color = nextContentColor,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                }
-
-                                                val showHijri = previewHijriDate.isNotBlank() && (availableHeight >= 165.dp)
-                                                if (!showTitleBar || showHijri) {
-                                                    Spacer(modifier = Modifier.weight(1f))
-                                                    if (!showTitleBar) {
-                                                        Text(
-                                                            text = previewCityName,
-                                                            style = MaterialTheme.typography.labelSmall,
-                                                            color = nextContentColor,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                    if (showHijri) {
-                                                        Text(
-                                                            text = previewHijriDate,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = nextContentColor,
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxHeight(),
-                                            verticalArrangement = Arrangement.spacedBy(itemSpacing),
-                                        ) {
-                                            previewPrayers.forEachIndexed { index, prayer ->
-                                                val position = when (index) {
-                                                    0 -> PreviewItemPosition.START
-                                                    previewPrayers.lastIndex -> PreviewItemPosition.END
-                                                    else -> PreviewItemPosition.MIDDLE
-                                                }
-                                                val containerColor = when (prayer.visualState) {
-                                                    WidgetPrayerVisualState.NEXT -> nextContainerColor
-                                                    WidgetPrayerVisualState.UPCOMING -> upcomingContainerColor
-                                                    WidgetPrayerVisualState.PASSED -> passedContainerColor
-                                                }
-                                                val contentColor = when (prayer.visualState) {
-                                                    WidgetPrayerVisualState.NEXT -> nextContentColor
-                                                    WidgetPrayerVisualState.UPCOMING -> upcomingContentColor
-                                                    WidgetPrayerVisualState.PASSED -> passedContentColor
-                                                }
-                                                val rowTextStyle = when {
-                                                    isCompactHeight && (prayer.visualState == WidgetPrayerVisualState.PASSED) -> {
-                                                        MaterialTheme.typography.bodySmall
-                                                    }
-                                                    isCompactHeight -> MaterialTheme.typography.labelMedium
-                                                    prayer.visualState == WidgetPrayerVisualState.PASSED -> {
-                                                        MaterialTheme.typography.bodyMedium
-                                                    }
-                                                    else -> MaterialTheme.typography.labelLarge
-                                                }
-                                                PreviewVerticalPrayerRow(
-                                                    name = stringResource(prayer.nameResId),
-                                                    time = prayer.time.format(verticalTimeFormatter),
-                                                    position = position,
-                                                    isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
-                                                    containerColor = containerColor,
-                                                    contentColor = contentColor,
-                                                    textStyle = rowTextStyle,
-                                                    horizontalPadding = rowHorizontalPadding,
-                                                    verticalPadding = rowVerticalPadding,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxWidth(),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            WidgetLayoutTier.COMPACT_VERTICAL,
-                            WidgetLayoutTier.STANDARD_VERTICAL,
-                            -> {
-                                val summaryTarget = nextTarget.takeIf {
-                                    (tier == WidgetLayoutTier.STANDARD_VERTICAL) && (widgetSize.height >= 245.dp)
-                                }
-                                val bannerHeight = if (summaryTarget != null) 28.dp else 0.dp
-                                val outerVerticalPadding = when {
-                                    showTitleBar -> 12.dp
-                                    widgetSize.height < 150.dp -> 6.dp
-                                    else -> 10.dp
-                                }
-                                val availableVerticalHeight = (
-                                    if (showTitleBar) {
-                                        widgetSize.height - 56.dp - outerVerticalPadding
-                                    } else {
-                                        widgetSize.height - (outerVerticalPadding * 2)
-                                    }
-                                    ) - bannerHeight
-                                val isNarrowCompact = (tier == WidgetLayoutTier.COMPACT_VERTICAL) && (widgetSize.width < 150.dp)
-                                val isCompactHeight = availableVerticalHeight < 165.dp
-                                val outerHorizontalPadding = when {
-                                    isNarrowCompact -> 6.dp
-                                    tier == WidgetLayoutTier.COMPACT_VERTICAL -> 8.dp
-                                    else -> 12.dp
-                                }
-                                val itemSpacing = if (isCompactHeight || isNarrowCompact) 2.dp else 4.dp
-                                val rowHorizontalPadding = when {
-                                    isNarrowCompact -> 6.dp
-                                    isCompactHeight -> 8.dp
-                                    else -> 12.dp
-                                }
-                                val rowVerticalPadding = if (isCompactHeight || isNarrowCompact) 2.dp else 4.dp
-                                val rowFormatter = if (isNarrowCompact) horizontalTimeFormatter else verticalTimeFormatter
-
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(
-                                            start = outerHorizontalPadding,
-                                            end = outerHorizontalPadding,
-                                            top = if (showTitleBar) 8.dp else outerVerticalPadding,
-                                            bottom = outerVerticalPadding,
-                                        ),
-                                ) {
-                                    if (showTitleBar) {
-                                        PreviewWidgetTitleBar(
-                                            cityName = previewCityName,
-                                            titleIconColor = titleIconColor,
-                                            onSurfaceColor = onSurfaceColor,
-                                            refreshIconColor = passedContentColor,
-                                        )
-                                    }
-                                    if (summaryTarget != null) {
-                                        val nextName = stringResource(summaryTarget.nameResId)
-                                        val nextTime = summaryTarget.localTime.format(verticalTimeFormatter)
-                                        val bannerResId = resolveNextPrayerBannerTextResId(summaryTarget.isTomorrow)
-                                        Text(
-                                            text = stringResource(
-                                                bannerResId,
-                                                nextName,
-                                                nextTime,
-                                            ),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = titleIconColor,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
-                                        )
-                                    }
-                                    if (availableVerticalHeight < 150.dp) {
-                                        LazyColumn(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth()
-                                                .clip(MaterialTheme.shapes.large),
-                                            verticalArrangement = Arrangement.spacedBy(itemSpacing),
-                                        ) {
-                                            itemsIndexed(previewPrayers) { index, prayer ->
-                                                val position = when (index) {
-                                                    0 -> PreviewItemPosition.START
-                                                    previewPrayers.lastIndex -> PreviewItemPosition.END
-                                                    else -> PreviewItemPosition.MIDDLE
-                                                }
-                                                val containerColor = when (prayer.visualState) {
-                                                    WidgetPrayerVisualState.NEXT -> nextContainerColor
-                                                    WidgetPrayerVisualState.UPCOMING -> upcomingContainerColor
-                                                    WidgetPrayerVisualState.PASSED -> passedContainerColor
-                                                }
-                                                val contentColor = when (prayer.visualState) {
-                                                    WidgetPrayerVisualState.NEXT -> nextContentColor
-                                                    WidgetPrayerVisualState.UPCOMING -> upcomingContentColor
-                                                    WidgetPrayerVisualState.PASSED -> passedContentColor
-                                                }
-                                                val rowTextStyle = when {
-                                                    isNarrowCompact -> MaterialTheme.typography.labelSmall
-                                                    prayer.visualState == WidgetPrayerVisualState.PASSED -> {
-                                                        MaterialTheme.typography.bodySmall
-                                                    }
-                                                    else -> MaterialTheme.typography.labelMedium
-                                                }
-                                                PreviewVerticalPrayerRow(
-                                                    name = stringResource(prayer.nameResId),
-                                                    time = prayer.time.format(rowFormatter),
-                                                    position = position,
-                                                    isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
-                                                    containerColor = containerColor,
-                                                    contentColor = contentColor,
-                                                    textStyle = rowTextStyle,
-                                                    horizontalPadding = rowHorizontalPadding,
-                                                    verticalPadding = rowVerticalPadding.coerceAtLeast(4.dp),
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth(),
-                                            verticalArrangement = Arrangement.spacedBy(itemSpacing),
-                                        ) {
-                                            previewPrayers.forEachIndexed { index, prayer ->
-                                                val position = when (index) {
-                                                    0 -> PreviewItemPosition.START
-                                                    previewPrayers.lastIndex -> PreviewItemPosition.END
-                                                    else -> PreviewItemPosition.MIDDLE
-                                                }
-                                                val containerColor = when (prayer.visualState) {
-                                                    WidgetPrayerVisualState.NEXT -> nextContainerColor
-                                                    WidgetPrayerVisualState.UPCOMING -> upcomingContainerColor
-                                                    WidgetPrayerVisualState.PASSED -> passedContainerColor
-                                                }
-                                                val contentColor = when (prayer.visualState) {
-                                                    WidgetPrayerVisualState.NEXT -> nextContentColor
-                                                    WidgetPrayerVisualState.UPCOMING -> upcomingContentColor
-                                                    WidgetPrayerVisualState.PASSED -> passedContentColor
-                                                }
-                                                val rowTextStyle = when {
-                                                    isNarrowCompact -> MaterialTheme.typography.labelSmall
-                                                    isCompactHeight && (prayer.visualState == WidgetPrayerVisualState.PASSED) -> {
-                                                        MaterialTheme.typography.bodySmall
-                                                    }
-                                                    isCompactHeight -> MaterialTheme.typography.labelMedium
-                                                    prayer.visualState == WidgetPrayerVisualState.PASSED -> {
-                                                        MaterialTheme.typography.bodyMedium
-                                                    }
-                                                    else -> MaterialTheme.typography.labelLarge
-                                                }
-                                                PreviewVerticalPrayerRow(
-                                                    name = stringResource(prayer.nameResId),
-                                                    time = prayer.time.format(rowFormatter),
-                                                    position = position,
-                                                    isNext = prayer.visualState == WidgetPrayerVisualState.NEXT,
-                                                    containerColor = containerColor,
-                                                    contentColor = contentColor,
-                                                    textStyle = rowTextStyle,
-                                                    horizontalPadding = rowHorizontalPadding,
-                                                    verticalPadding = rowVerticalPadding,
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .fillMaxWidth(),
-                                                )
-                                            }
+                                                    .weight(1f)
+                                                    .fillMaxWidth(),
+                                            )
                                         }
                                     }
                                 }
@@ -1231,9 +1248,9 @@ private fun WidgetLivePreviewSection(
 @Composable
 private fun PreviewWidgetTitleBar(
     cityName: String,
-    titleIconColor: Color,
-    onSurfaceColor: Color,
-    refreshIconColor: Color,
+    titleIconColorState: State<Color>,
+    onSurfaceColorState: State<Color>,
+    refreshIconColorState: State<Color>,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -1244,23 +1261,23 @@ private fun PreviewWidgetTitleBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.LocationOn,
+            painter = rememberVectorPainter(Icons.Default.LocationOn),
+            tint = { titleIconColorState.value },
             contentDescription = null,
-            tint = titleIconColor,
             modifier = Modifier.size(16.dp),
         )
-        Text(
+        BasicText(
             text = cityName,
             style = MaterialTheme.typography.titleSmall,
-            color = onSurfaceColor,
+            color = { onSurfaceColorState.value },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = Icons.Default.Refresh,
+            painter = rememberVectorPainter(Icons.Default.Refresh),
+            tint = { refreshIconColorState.value },
             contentDescription = null,
-            tint = refreshIconColor,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -1278,60 +1295,66 @@ private fun PreviewHorizontalPrayerCard(
     time: String,
     position: PreviewItemPosition,
     isNext: Boolean,
-    containerColor: Color,
-    contentColor: Color,
+    containerColorState: State<Color>,
+    contentColorState: State<Color>,
     nameStyle: androidx.compose.ui.text.TextStyle,
     verticalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val cardShape = if (isNext) {
-        MaterialTheme.shapes.large
-    } else {
-        when (position) {
-            PreviewItemPosition.START -> MaterialTheme.shapes.medium.copy(
-                topEnd = MaterialTheme.shapes.extraSmall.topEnd,
-                bottomEnd = MaterialTheme.shapes.extraSmall.bottomEnd,
-            )
-            PreviewItemPosition.MIDDLE -> MaterialTheme.shapes.extraSmall
-            PreviewItemPosition.END -> MaterialTheme.shapes.medium.copy(
-                topStart = MaterialTheme.shapes.extraSmall.topStart,
-                bottomStart = MaterialTheme.shapes.extraSmall.bottomStart,
-            )
-        }
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = cardShape,
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 2.dp, vertical = verticalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = name,
-                style = nameStyle,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = time,
-                    style = MaterialTheme.typography.labelSmall.withTabularFigures(),
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
+    val largeShape = MaterialTheme.shapes.large
+    val mediumShape = MaterialTheme.shapes.medium
+    val extraSmallShape = MaterialTheme.shapes.extraSmall
+    val cardShape = remember(isNext, position, largeShape, mediumShape, extraSmallShape) {
+        if (isNext) {
+            largeShape
+        } else {
+            when (position) {
+                PreviewItemPosition.START -> mediumShape.copy(
+                    topEnd = extraSmallShape.topEnd,
+                    bottomEnd = extraSmallShape.bottomEnd,
+                )
+                PreviewItemPosition.MIDDLE -> extraSmallShape
+                PreviewItemPosition.END -> mediumShape.copy(
+                    topStart = extraSmallShape.topStart,
+                    bottomStart = extraSmallShape.bottomStart,
                 )
             }
+        }
+    }
+    val centeredNameStyle = remember(nameStyle) {
+        nameStyle.copy(textAlign = TextAlign.Center)
+    }
+    val baseTimeStyle = MaterialTheme.typography.labelSmall
+    val centeredTimeStyle = remember(baseTimeStyle) {
+        baseTimeStyle.withTabularFigures().copy(textAlign = TextAlign.Center)
+    }
+
+    Column(
+        modifier = modifier
+            .clip(cardShape)
+            .drawBehind {
+                drawRect(containerColorState.value)
+            }
+            .padding(horizontal = 2.dp, vertical = verticalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BasicText(
+            text = name,
+            style = centeredNameStyle,
+            color = { contentColorState.value },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            BasicText(
+                text = time,
+                style = centeredTimeStyle,
+                color = { contentColorState.value },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -1342,58 +1365,60 @@ private fun PreviewVerticalPrayerRow(
     time: String,
     position: PreviewItemPosition,
     isNext: Boolean,
-    containerColor: Color,
-    contentColor: Color,
+    containerColorState: State<Color>,
+    contentColorState: State<Color>,
     textStyle: androidx.compose.ui.text.TextStyle,
     horizontalPadding: Dp,
     verticalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val rowShape = if (isNext) {
-        MaterialTheme.shapes.large
-    } else {
-        when (position) {
-            PreviewItemPosition.START -> MaterialTheme.shapes.medium.copy(
-                bottomStart = MaterialTheme.shapes.extraSmall.bottomStart,
-                bottomEnd = MaterialTheme.shapes.extraSmall.bottomEnd,
-            )
-            PreviewItemPosition.MIDDLE -> MaterialTheme.shapes.extraSmall
-            PreviewItemPosition.END -> MaterialTheme.shapes.medium.copy(
-                topStart = MaterialTheme.shapes.extraSmall.topStart,
-                topEnd = MaterialTheme.shapes.extraSmall.topEnd,
-            )
-        }
-    }
-
-    Surface(
-        modifier = modifier,
-        shape = rowShape,
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = name,
-                style = textStyle,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = time,
-                    style = textStyle.withTabularFigures(),
-                    color = contentColor,
-                    maxLines = 1,
+    val largeShape = MaterialTheme.shapes.large
+    val mediumShape = MaterialTheme.shapes.medium
+    val extraSmallShape = MaterialTheme.shapes.extraSmall
+    val rowShape = remember(isNext, position, largeShape, mediumShape, extraSmallShape) {
+        if (isNext) {
+            largeShape
+        } else {
+            when (position) {
+                PreviewItemPosition.START -> mediumShape.copy(
+                    bottomStart = extraSmallShape.bottomStart,
+                    bottomEnd = extraSmallShape.bottomEnd,
+                )
+                PreviewItemPosition.MIDDLE -> extraSmallShape
+                PreviewItemPosition.END -> mediumShape.copy(
+                    topStart = extraSmallShape.topStart,
+                    topEnd = extraSmallShape.topEnd,
                 )
             }
+        }
+    }
+    val tabularTimeStyle = remember(textStyle) { textStyle.withTabularFigures() }
+
+    Row(
+        modifier = modifier
+            .clip(rowShape)
+            .drawBehind {
+                drawRect(containerColorState.value)
+            }
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            text = name,
+            style = textStyle,
+            color = { contentColorState.value },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            BasicText(
+                text = time,
+                style = tabularTimeStyle,
+                color = { contentColorState.value },
+                maxLines = 1,
+            )
         }
     }
 }
@@ -1405,6 +1430,8 @@ private fun WidgetThemeSelectorCard(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
+    val lightPreviewScheme = rememberPrayerTimesColorScheme(darkTheme = false)
+    val darkPreviewScheme = rememberPrayerTimesColorScheme(darkTheme = true)
 
     Card(
         modifier = modifier,
@@ -1442,6 +1469,8 @@ private fun WidgetThemeSelectorCard(
                     WidgetThemeOptionCard(
                         mode = mode,
                         isSelected = mode == selectedMode,
+                        lightPreviewScheme = lightPreviewScheme,
+                        darkPreviewScheme = darkPreviewScheme,
                         onSelect = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelectMode(mode)
@@ -1465,13 +1494,15 @@ private fun WidgetThemeSelectorCard(
 private fun WidgetThemeOptionCard(
     mode: WidgetThemeMode,
     isSelected: Boolean,
+    lightPreviewScheme: ColorScheme,
+    darkPreviewScheme: ColorScheme,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fullName = stringResource(mode.displayNameResId)
     val shortName = stringResource(mode.shortNameResId)
 
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -1481,17 +1512,13 @@ private fun WidgetThemeOptionCard(
         label = "WidgetThemeOptionContainer",
     )
 
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "WidgetThemeOptionContent",
-    )
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
-    val borderColor by animateColorAsState(
+    val borderColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -1501,10 +1528,31 @@ private fun WidgetThemeOptionCard(
         label = "WidgetThemeOptionBorder",
     )
 
-    Surface(
+    val optionShape = MaterialTheme.shapes.medium
+
+    Box(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(optionShape)
+            .drawWithCache {
+                val strokePx = 2.dp.toPx()
+                val halfStroke = strokePx / 2f
+                val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
+                val borderTopLeft = Offset(halfStroke, halfStroke)
+                val borderSize = Size(size.width - strokePx, size.height - strokePx)
+                val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
+                val borderStroke = Stroke(width = strokePx)
+                onDrawBehind {
+                    drawRect(containerColorState.value)
+                    drawRoundRect(
+                        color = borderColorState.value,
+                        topLeft = borderTopLeft,
+                        size = borderSize,
+                        cornerRadius = borderCornerRadius,
+                        style = borderStroke,
+                    )
+                }
+            }
             .pointerHoverIcon(PointerIcon.Hand)
             .selectable(
                 selected = isSelected,
@@ -1514,10 +1562,6 @@ private fun WidgetThemeOptionCard(
             .semantics {
                 contentDescription = fullName
             },
-        shape = MaterialTheme.shapes.medium,
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(width = 2.dp, color = borderColor),
     ) {
         Column(
             modifier = Modifier
@@ -1528,6 +1572,8 @@ private fun WidgetThemeOptionCard(
             WidgetOptionMiniPreview(
                 mode = mode,
                 isSelected = isSelected,
+                lightPreviewScheme = lightPreviewScheme,
+                darkPreviewScheme = darkPreviewScheme,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -1552,6 +1598,8 @@ private fun WidgetThemeOptionCard(
 private fun WidgetOptionMiniPreview(
     mode: WidgetThemeMode,
     isSelected: Boolean,
+    lightPreviewScheme: ColorScheme,
+    darkPreviewScheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
     val icon: ImageVector = when (mode) {
@@ -1563,21 +1611,21 @@ private fun WidgetOptionMiniPreview(
     Box(modifier = modifier.clip(MaterialTheme.shapes.small)) {
         when (mode) {
             WidgetThemeMode.LIGHT -> {
-                MiniSwatchBody(darkTheme = false, modifier = Modifier.fillMaxSize())
+                MiniSwatchBody(colorScheme = lightPreviewScheme, modifier = Modifier.fillMaxSize())
             }
             WidgetThemeMode.DARK -> {
-                MiniSwatchBody(darkTheme = true, modifier = Modifier.fillMaxSize())
+                MiniSwatchBody(colorScheme = darkPreviewScheme, modifier = Modifier.fillMaxSize())
             }
             WidgetThemeMode.SYSTEM -> {
                 Row(modifier = Modifier.fillMaxSize()) {
                     MiniSwatchBody(
-                        darkTheme = false,
+                        colorScheme = lightPreviewScheme,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
                     )
                     MiniSwatchBody(
-                        darkTheme = true,
+                        colorScheme = darkPreviewScheme,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
@@ -1634,38 +1682,36 @@ private fun WidgetOptionMiniPreview(
 
 @Composable
 private fun MiniSwatchBody(
-    darkTheme: Boolean,
+    colorScheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
-    PrayerTimesTheme(darkTheme = darkTheme) {
-        Column(
-            modifier = modifier
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-        }
+    Column(
+        modifier = modifier
+            .background(colorScheme.surface)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(colorScheme.primaryContainer),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(colorScheme.surfaceVariant),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(colorScheme.surfaceVariant),
+        )
     }
 }
 
@@ -1778,7 +1824,7 @@ private fun WidgetCityOptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -1787,25 +1833,17 @@ private fun WidgetCityOptionRow(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "WidgetCityOptionContainer",
     )
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "WidgetCityOptionContent",
-    )
-    val subtitleColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "WidgetCityOptionSubtitle",
-    )
-    val borderColor by animateColorAsState(
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val subtitleColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val borderColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -1815,20 +1853,38 @@ private fun WidgetCityOptionRow(
         label = "WidgetCityOptionBorder",
     )
 
-    Surface(
+    val rowShape = MaterialTheme.shapes.medium
+    val borderWidthDp = if (isSelected) 2.dp else 1.dp
+
+    Box(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(rowShape)
+            .drawWithCache {
+                val strokePx = borderWidthDp.toPx()
+                val halfStroke = strokePx / 2f
+                val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
+                val borderTopLeft = Offset(halfStroke, halfStroke)
+                val borderSize = Size(size.width - strokePx, size.height - strokePx)
+                val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
+                val borderStroke = Stroke(width = strokePx)
+                onDrawBehind {
+                    drawRect(containerColorState.value)
+                    drawRoundRect(
+                        color = borderColorState.value,
+                        topLeft = borderTopLeft,
+                        size = borderSize,
+                        cornerRadius = borderCornerRadius,
+                        style = borderStroke,
+                    )
+                }
+            }
             .pointerHoverIcon(PointerIcon.Hand)
             .selectable(
                 selected = isSelected,
                 onClick = onClick,
                 role = Role.RadioButton,
             ),
-        shape = MaterialTheme.shapes.medium,
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(width = if (isSelected) 2.dp else 1.dp, color = borderColor),
     ) {
         Row(
             modifier = Modifier

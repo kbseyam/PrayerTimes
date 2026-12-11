@@ -16,8 +16,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,7 +96,7 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 DarkThemeConfig.SYSTEM -> isSystemInDarkTheme()
             }
 
-            DisposableEffect(isDarkTheme) {
+            SideEffect(isDarkTheme) {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(
                         Color.TRANSPARENT,
@@ -108,10 +108,9 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                     ) { isDarkTheme },
                 )
                 window.isNavigationBarContrastEnforced = false
-                onDispose {}
             }
 
-            LaunchedEffect(appWidgetId) {
+            SideEffect(appWidgetId, viewModel) {
                 viewModel.loadInitialConfig(appWidgetId)
             }
 
