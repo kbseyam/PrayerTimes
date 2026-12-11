@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -35,8 +36,8 @@ fun MadhabSelectionCard(
     selectedMadhab: AsrJuristic,
     onSelectMadhab: (AsrJuristic) -> Unit,
     modifier: Modifier = Modifier,
+    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
-    val haptic = LocalHapticFeedback.current
 
     Card(
         modifier = modifier.semantics(mergeDescendants = true) {},

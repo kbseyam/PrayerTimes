@@ -15,20 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -48,11 +51,11 @@ fun MasterNotificationCard(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
-    val haptic = LocalHapticFeedback.current
     val effectiveChecked = isEnabled && enabled
 
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (effectiveChecked) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -62,7 +65,7 @@ fun MasterNotificationCard(
         label = "MasterContainerColorAnimation",
     )
 
-    val contentColor by animateColorAsState(
+    val contentColorState = animateColorAsState(
         targetValue = when {
             !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
@@ -72,7 +75,7 @@ fun MasterNotificationCard(
         label = "MasterContentColorAnimation",
     )
 
-    val descriptionColor by animateColorAsState(
+    val descriptionColorState = animateColorAsState(
         targetValue = when {
             !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
             isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
@@ -82,7 +85,7 @@ fun MasterNotificationCard(
         label = "MasterDescriptionColorAnimation",
     )
 
-    val iconContainerColor by animateColorAsState(
+    val iconContainerColorState = animateColorAsState(
         targetValue = when {
             !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
             isEnabled -> MaterialTheme.colorScheme.primary
@@ -92,7 +95,7 @@ fun MasterNotificationCard(
         label = "MasterIconContainerColorAnimation",
     )
 
-    val iconContentColor by animateColorAsState(
+    val iconContentColorState = animateColorAsState(
         targetValue = when {
             !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             isEnabled -> MaterialTheme.colorScheme.onPrimary
@@ -115,46 +118,51 @@ fun MasterNotificationCard(
             },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
+            containerColor = Color.Transparent,
         ),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = CircleShape,
-                color = iconContainerColor,
-                contentColor = iconContentColor,
-                modifier = Modifier.size(44.dp),
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .drawBehind {
+                        drawRect(iconContainerColorState.value)
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                Icon(
+                    painter = rememberVectorPainter(Icons.Default.Notifications),
+                    tint = { iconContentColorState.value },
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                BasicText(
                     text = stringResource(R.string.alarm_settings_master_title),
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor,
+                    color = { contentColorState.value },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                BasicText(
                     text = stringResource(R.string.alarm_settings_master_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = descriptionColor,
+                    color = { descriptionColorState.value },
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

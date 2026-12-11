@@ -17,6 +17,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -32,9 +33,9 @@ fun HijriOffsetCard(
     currentOffset: Int,
     onUpdateOffset: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
     val offsets = listOf(-2, -1, 0, 1, 2)
-    val haptic = LocalHapticFeedback.current
 
     Card(
         modifier = modifier.semantics(mergeDescendants = true) {},

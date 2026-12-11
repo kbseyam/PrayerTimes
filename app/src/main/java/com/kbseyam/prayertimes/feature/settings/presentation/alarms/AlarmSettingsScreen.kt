@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.provider.Settings
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,16 +20,15 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
@@ -44,8 +45,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -54,6 +56,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +68,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.launchIntentSafely
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
@@ -120,6 +124,7 @@ fun AlarmSettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -164,7 +169,7 @@ fun AlarmSettingsScreen(
     }
 
     val screenFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(showBackButton) {
+    SideEffect(showBackButton) {
         if (showBackButton) {
             screenFocusRequester.requestFocus()
         }
@@ -225,158 +230,150 @@ fun AlarmSettingsScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            val gridState = rememberLazyGridState()
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(300.dp),
-                state = gridState,
+            val scrollState = rememberScrollState()
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 840.dp)
                     .consumeWindowInsets(innerPadding)
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
+                    .verticalScroll(scrollState)
+                    .padding(
+                        innerPadding + PaddingValues(
+                            start = horizontalPadding,
+                            top = 16.dp,
+                            end = horizontalPadding,
+                            bottom = 80.dp,
                         ),
                     ),
-                contentPadding = innerPadding + PaddingValues(
-                    start = horizontalPadding,
-                    top = 16.dp,
-                    end = horizontalPadding,
-                    bottom = 80.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (!uiState.hasNotificationPermission) {
-                    item(
-                        key = "notification_permission_card",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "permission_card",
-                    ) {
+                AnimatedVisibility(
+                    visible = !uiState.hasNotificationPermission,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Column {
                         NotificationPermissionCard(
                             onRequestPermission = handleRequestNotificationPermission,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
 
-                item(
-                    key = "master_notification_switch",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "master_card",
+                MasterNotificationCard(
+                    isEnabled = uiState.isMasterNotificationEnabled,
+                    onToggle = onToggleMasterNotification,
+                    enabled = uiState.hasNotificationPermission,
+                    haptic = haptic,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                AnimatedVisibility(
+                    visible = uiState.hasNotificationPermission && uiState.isNotificationChannelBlocked,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
                 ) {
-                    MasterNotificationCard(
-                        isEnabled = uiState.isMasterNotificationEnabled,
-                        onToggle = onToggleMasterNotification,
-                        enabled = uiState.hasNotificationPermission,
-                        modifier = Modifier.fillMaxWidth(),
+                    Column {
+                        NotificationChannelBlockedCard(
+                            onOpenChannelSettings = {
+                                if (!openNotificationChannelSettings(context = context)) {
+                                    showSettingsUnavailableSnackbar()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = uiState.hasNotificationPermission && !uiState.canScheduleExactAlarms,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Column {
+                        ExactAlarmPermissionCard(
+                            onRequestPermission = {
+                                val intent = Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    "package:${context.packageName}".toUri(),
+                                )
+                                if (!launchIntentSafely(context, intent) && !openAppDetailsSettings(context)) {
+                                    showSettingsUnavailableSnackbar()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = uiState.hasNotificationPermission && !uiState.isIgnoringBatteryOptimizations,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Column {
+                        BatteryOptimizationCard(
+                            onRequestDisableOptimization = {
+                                val batterySettingsIntent = Intent(
+                                    Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
+                                )
+                                if (!launchIntentSafely(context, batterySettingsIntent) &&
+                                    !openAppDetailsSettings(context)
+                                ) {
+                                    showSettingsUnavailableSnackbar()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.alarm_settings_prayers_section),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Spacer(modifier = Modifier.height(16.dp))
 
-                if (uiState.hasNotificationPermission) {
-                    if (uiState.isNotificationChannelBlocked) {
-                        item(
-                            key = "notification_channel_blocked_card",
-                            span = { GridItemSpan(maxLineSpan) },
-                            contentType = "permission_card",
-                        ) {
-                            NotificationChannelBlockedCard(
-                                onOpenChannelSettings = {
-                                    if (!openNotificationChannelSettings(context = context)) {
-                                        showSettingsUnavailableSnackbar()
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-
-                    if (!uiState.canScheduleExactAlarms) {
-                        item(
-                            key = "exact_alarm_permission_card",
-                            span = { GridItemSpan(maxLineSpan) },
-                            contentType = "permission_card",
-                        ) {
-                            ExactAlarmPermissionCard(
-                                onRequestPermission = {
-                                    val intent = Intent(
-                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                        "package:${context.packageName}".toUri(),
-                                    )
-                                    if (!launchIntentSafely(context, intent) && !openAppDetailsSettings(context)) {
-                                        showSettingsUnavailableSnackbar()
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-
-                    if (!uiState.isIgnoringBatteryOptimizations) {
-                        item(
-                            key = "battery_optimization_card",
-                            span = { GridItemSpan(maxLineSpan) },
-                            contentType = "permission_card",
-                        ) {
-                            BatteryOptimizationCard(
-                                onRequestDisableOptimization = {
-                                    val batterySettingsIntent = Intent(
-                                        Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
-                                    )
-                                    if (!launchIntentSafely(context, batterySettingsIntent) &&
-                                        !openAppDetailsSettings(context)
-                                    ) {
-                                        showSettingsUnavailableSnackbar()
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-
-                item(
-                    key = "section_prayers_header",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "header",
+                AdaptiveGrid(
+                    minCellWidth = 300.dp,
+                    rowGap = 16.dp,
+                    columnGap = 12.dp,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.alarm_settings_prayers_section),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    PrayerType.entries.forEach { prayerType ->
+                        key(prayerType) {
+                            val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
+                            PrayerAlarmCard(
+                                prayerType = prayerType,
+                                isPrayerEnabled = isPrayerEnabled,
+                                isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
+                                onToggle = { enabled ->
+                                    onTogglePrayerNotification(prayerType, enabled)
+                                },
+                                haptic = haptic,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
-                }
-
-                items(
-                    items = PrayerType.entries,
-                    key = { it.name },
-                    contentType = { "prayer_alarm_card" },
-                ) { prayerType ->
-                    val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
-                    PrayerAlarmCard(
-                        prayerType = prayerType,
-                        isPrayerEnabled = isPrayerEnabled,
-                        isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
-                        onToggle = { enabled ->
-                            onTogglePrayerNotification(prayerType, enabled)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
         }

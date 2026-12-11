@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,16 +33,22 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -60,15 +65,18 @@ import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 
 @Composable
 fun ThemeSelectionCard(
     selectedTheme: DarkThemeConfig,
     onSelectTheme: (DarkThemeConfig) -> Unit,
     modifier: Modifier = Modifier,
+    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
     val themes = DarkThemeConfig.entries
-    val haptic = LocalHapticFeedback.current
+    val lightPreviewScheme = rememberPrayerTimesColorScheme(darkTheme = false)
+    val darkPreviewScheme = rememberPrayerTimesColorScheme(darkTheme = true)
 
     Card(
         modifier = modifier,
@@ -106,6 +114,8 @@ fun ThemeSelectionCard(
                     ThemeOptionCard(
                         theme = theme,
                         isSelected = theme == selectedTheme,
+                        lightPreviewScheme = lightPreviewScheme,
+                        darkPreviewScheme = darkPreviewScheme,
                         onSelect = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelectTheme(theme)
@@ -122,13 +132,15 @@ fun ThemeSelectionCard(
 private fun ThemeOptionCard(
     theme: DarkThemeConfig,
     isSelected: Boolean,
+    lightPreviewScheme: ColorScheme,
+    darkPreviewScheme: ColorScheme,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fullName = stringResource(theme.displayNameResId)
     val shortName = stringResource(theme.shortNameResId)
 
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -138,17 +150,13 @@ private fun ThemeOptionCard(
         label = "ThemeOptionContainerColor",
     )
 
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "ThemeOptionContentColor",
-    )
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
-    val borderColor by animateColorAsState(
+    val borderColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -158,10 +166,31 @@ private fun ThemeOptionCard(
         label = "ThemeOptionBorderColor",
     )
 
-    Surface(
+    val optionShape = MaterialTheme.shapes.medium
+
+    Box(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(optionShape)
+            .drawWithCache {
+                val strokePx = 2.dp.toPx()
+                val halfStroke = strokePx / 2f
+                val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
+                val borderTopLeft = Offset(halfStroke, halfStroke)
+                val borderSize = Size(size.width - strokePx, size.height - strokePx)
+                val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
+                val borderStroke = Stroke(width = strokePx)
+                onDrawBehind {
+                    drawRect(containerColorState.value)
+                    drawRoundRect(
+                        color = borderColorState.value,
+                        topLeft = borderTopLeft,
+                        size = borderSize,
+                        cornerRadius = borderCornerRadius,
+                        style = borderStroke,
+                    )
+                }
+            }
             .pointerHoverIcon(PointerIcon.Hand)
             .selectable(
                 selected = isSelected,
@@ -171,10 +200,6 @@ private fun ThemeOptionCard(
             .semantics {
                 contentDescription = fullName
             },
-        shape = MaterialTheme.shapes.medium,
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(width = 2.dp, color = borderColor),
     ) {
         Column(
             modifier = Modifier
@@ -185,6 +210,8 @@ private fun ThemeOptionCard(
             ThemeMiniPreview(
                 theme = theme,
                 isSelected = isSelected,
+                lightPreviewScheme = lightPreviewScheme,
+                darkPreviewScheme = darkPreviewScheme,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -209,6 +236,8 @@ private fun ThemeOptionCard(
 private fun ThemeMiniPreview(
     theme: DarkThemeConfig,
     isSelected: Boolean,
+    lightPreviewScheme: ColorScheme,
+    darkPreviewScheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
     val themeIcon = when (theme) {
@@ -224,26 +253,26 @@ private fun ThemeMiniPreview(
         when (theme) {
             DarkThemeConfig.LIGHT -> {
                 MiniScreenMockup(
-                    darkTheme = false,
+                    colorScheme = lightPreviewScheme,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
             DarkThemeConfig.DARK -> {
                 MiniScreenMockup(
-                    darkTheme = true,
+                    colorScheme = darkPreviewScheme,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
             DarkThemeConfig.SYSTEM -> {
                 Row(modifier = Modifier.fillMaxSize()) {
                     MiniScreenMockup(
-                        darkTheme = false,
+                        colorScheme = lightPreviewScheme,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
                     )
                     MiniScreenMockup(
-                        darkTheme = true,
+                        colorScheme = darkPreviewScheme,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
@@ -289,55 +318,53 @@ private fun ThemeMiniPreview(
 
 @Composable
 private fun MiniScreenMockup(
-    darkTheme: Boolean,
+    colorScheme: ColorScheme,
     modifier: Modifier = Modifier,
 ) {
-    PrayerTimesTheme(darkTheme = darkTheme) {
-        Column(
-            modifier = modifier
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    Column(
+        modifier = modifier
+            .background(colorScheme.surface)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(12.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(colorScheme.primaryContainer),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.primary),
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(2.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
-                )
-            }
+            Spacer(modifier = Modifier.width(4.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .weight(1f)
+                    .height(2.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.onSurfaceVariant),
             )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(colorScheme.surfaceContainerHigh),
+        )
     }
 }
 

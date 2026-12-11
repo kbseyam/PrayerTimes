@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -36,8 +37,8 @@ import com.kbseyam.prayertimes.R
 fun AlarmSettingsNavigationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
-    val haptic = LocalHapticFeedback.current
 
     ElevatedCard(
         onClick = {

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,11 +35,13 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -56,6 +59,7 @@ import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import java.util.Locale
 
 @Composable
 fun LocationModeCard(
@@ -68,13 +72,10 @@ fun LocationModeCard(
     modifier: Modifier = Modifier,
     locationErrorMessage: String? = null,
     onDismissLocationError: () -> Unit = {},
+    haptic: HapticFeedback = LocalHapticFeedback.current,
+    context: Context = LocalContext.current,
+    activeLocale: Locale = LocalConfiguration.current.locales[0],
 ) {
-    val haptic = LocalHapticFeedback.current
-    val context = LocalContext.current
-    val configuration = LocalConfiguration.current
-    val activeLocale = remember(configuration) {
-        configuration.locales[0]
-    }
 
     Card(
         modifier = modifier,
@@ -99,11 +100,17 @@ fun LocationModeCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(8.dp))
+            val currentCityName = remember(locationData, activeLocale, context) {
+                locationData.getLocalizedCityName(context)
+            }
+            val currentCountryName = remember(locationData, activeLocale, context) {
+                locationData.getLocalizedCountryName(context)
+            }
             Text(
                 text = stringResource(
                     R.string.settings_current_location,
-                    locationData.getLocalizedCityName(context),
-                    locationData.getLocalizedCountryName(context),
+                    currentCityName,
+                    currentCountryName,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
@@ -185,8 +192,12 @@ fun LocationModeCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             val manualCityText = if (savedManualCity != null) {
-                val cityName = savedManualCity.getLocalizedCityName(activeLocale)
-                val countryName = savedManualCity.getLocalizedCountryName(activeLocale)
+                val cityName = remember(savedManualCity, activeLocale) {
+                    savedManualCity.getLocalizedCityName(activeLocale)
+                }
+                val countryName = remember(savedManualCity, activeLocale) {
+                    savedManualCity.getLocalizedCountryName(activeLocale)
+                }
                 if (countryName.isNotBlank()) {
                     stringResource(R.string.location_city_country_format, cityName, countryName)
                 } else {
@@ -196,7 +207,7 @@ fun LocationModeCard(
                 stringResource(R.string.settings_select_city)
             }
 
-            val selectorContainerColor by animateColorAsState(
+            val selectorContainerColorState = animateColorAsState(
                 targetValue = if (isCustomLocation) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
@@ -205,22 +216,21 @@ fun LocationModeCard(
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                 label = "LocationModeSelectorContainerColor",
             )
-            val selectorContentColor by animateColorAsState(
-                targetValue = if (isCustomLocation) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                },
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "LocationModeSelectorContentColor",
-            )
+            val selectorContentColor = if (isCustomLocation) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+            }
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp)
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(MaterialTheme.shapes.medium)
+                    .drawBehind {
+                        drawRect(selectorContainerColorState.value)
+                    }
                     .pointerHoverIcon(if (isCustomLocation) PointerIcon.Hand else PointerIcon.Default)
                     .clickable(
                         enabled = isCustomLocation,
@@ -230,9 +240,6 @@ fun LocationModeCard(
                         onSelectManualCityClick()
                     }
                     .semantics(mergeDescendants = true) {},
-                shape = MaterialTheme.shapes.medium,
-                color = selectorContainerColor,
-                contentColor = selectorContentColor,
             ) {
                 Row(
                     modifier = Modifier
@@ -250,6 +257,7 @@ fun LocationModeCard(
                     Text(
                         text = manualCityText,
                         style = MaterialTheme.typography.bodyLarge,
+                        color = selectorContentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),

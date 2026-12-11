@@ -2,7 +2,6 @@ package com.kbseyam.prayertimes.feature.settings.presentation
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -10,21 +9,22 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Contrast
@@ -45,7 +45,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +54,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,6 +69,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
@@ -141,6 +144,9 @@ fun SettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) { configuration.locales[0] }
+    val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
@@ -182,7 +188,7 @@ fun SettingsScreen(
     }
 
     val screenFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         screenFocusRequester.requestFocus()
     }
 
@@ -226,189 +232,160 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            val gridState = rememberLazyGridState()
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(340.dp),
-                state = gridState,
+            val scrollState = rememberScrollState()
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 840.dp)
                     .consumeWindowInsets(innerPadding)
-                    .animateContentSize(
+                    .verticalScroll(scrollState)
+                    .padding(
+                        innerPadding + PaddingValues(
+                            start = horizontalPadding,
+                            top = 16.dp,
+                            end = horizontalPadding,
+                            bottom = 80.dp,
+                        ),
+                    ),
+            ) {
+                AnimatedVisibility(
+                    visible = !uiState.isPresetMatched,
+                    enter = fadeIn(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ) + expandVertically(
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow,
                         ),
                     ),
-                contentPadding = innerPadding + PaddingValues(
-                    start = horizontalPadding,
-                    top = 16.dp,
-                    end = horizontalPadding,
-                    bottom = 80.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item(
-                    key = "auto_configure_card",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "preset",
+                    exit = fadeOut(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ) + shrinkVertically(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ),
                 ) {
-                    AnimatedVisibility(
-                        visible = !uiState.isPresetMatched,
-                        enter = fadeIn(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        ) + expandVertically(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        ),
-                        exit = fadeOut(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        ) + shrinkVertically(
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            ),
-                        ),
-                    ) {
+                    val countryName = remember(uiState.locationData, activeLocale, context) {
+                        uiState.locationData.getLocalizedCountryName(context)
+                    }
+                    Column {
                         AutoConfigurationCard(
-                            countryName = uiState.locationData.getLocalizedCountryName(context),
+                            countryName = countryName,
                             recommendedPreset = uiState.recommendedPreset,
                             isPresetMatched = uiState.isPresetMatched,
                             onAutoConfigure = onAutoConfigureForCountry,
+                            haptic = haptic,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
 
-                item(
-                    key = "section_alarms",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "header",
+                SectionHeader(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.settings_alarms_title),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                AlarmSettingsNavigationCard(
+                    onClick = onNavigateToAlarmSettings,
+                    haptic = haptic,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                SectionHeader(
+                    icon = Icons.Default.Tune,
+                    title = stringResource(R.string.settings_section_calculation),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                AdaptiveGrid(
+                    minCellWidth = 340.dp,
+                    rowGap = 16.dp,
+                    columnGap = 16.dp,
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    SectionHeader(
-                        icon = Icons.Default.Notifications,
-                        title = stringResource(R.string.settings_alarms_title),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                item(key = "alarms_navigation_card", contentType = "alarms") {
-                    AlarmSettingsNavigationCard(
-                        onClick = onNavigateToAlarmSettings,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                item(
-                    key = "section_calculation",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "header",
-                ) {
-                    SectionHeader(
-                        icon = Icons.Default.Tune,
-                        title = stringResource(R.string.settings_section_calculation),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                item(key = "calculation_method_card", contentType = "calculation") {
                     CalculationMethodDropdown(
                         selectedMethod = uiState.selectedMethod,
                         onSelectMethod = onSelectCalculationMethod,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                }
-
-                item(key = "madhab_card", contentType = "calculation") {
                     MadhabSelectionCard(
                         selectedMadhab = uiState.selectedMadhab,
                         onSelectMadhab = onSelectMadhab,
+                        haptic = haptic,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                }
-
-                item(key = "high_latitude_card", contentType = "calculation") {
                     HighLatitudeRuleDropdown(
                         selectedRule = uiState.selectedHighLatitudeRule,
                         onSelectRule = onSelectHighLatitudeRule,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                Spacer(modifier = Modifier.height(16.dp))
 
-                item(
-                    key = "section_hijri",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "header",
-                ) {
-                    SectionHeader(
-                        icon = Icons.Default.CalendarMonth,
-                        title = stringResource(R.string.settings_section_hijri),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                SectionHeader(
+                    icon = Icons.Default.CalendarMonth,
+                    title = stringResource(R.string.settings_section_hijri),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-                item(key = "hijri_offset_card", contentType = "hijri") {
-                    HijriOffsetCard(
-                        currentOffset = uiState.hijriOffsetDays,
-                        onUpdateOffset = onUpdateHijriOffset,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                HijriOffsetCard(
+                    currentOffset = uiState.hijriOffsetDays,
+                    onUpdateOffset = onUpdateHijriOffset,
+                    haptic = haptic,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-                item(
-                    key = "section_location",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "header",
-                ) {
-                    SectionHeader(
-                        icon = Icons.Default.LocationOn,
-                        title = stringResource(R.string.settings_section_location),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                SectionHeader(
+                    icon = Icons.Default.LocationOn,
+                    title = stringResource(R.string.settings_section_location),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-                item(key = "location_mode_card", contentType = "location") {
-                    LocationModeCard(
-                        locationData = uiState.locationData,
-                        savedManualCity = uiState.savedManualCity,
-                        isCustomLocation = uiState.isCustomLocation,
-                        isFetchingGps = uiState.isFetchingGpsLocation,
-                        onToggleLocationMode = handleToggleLocationMode,
-                        onSelectManualCityClick = onNavigateToCitySearch,
-                        locationErrorMessage = uiState.locationErrorMessage,
-                        onDismissLocationError = onClearLocationError,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                LocationModeCard(
+                    locationData = uiState.locationData,
+                    savedManualCity = uiState.savedManualCity,
+                    isCustomLocation = uiState.isCustomLocation,
+                    isFetchingGps = uiState.isFetchingGpsLocation,
+                    onToggleLocationMode = handleToggleLocationMode,
+                    onSelectManualCityClick = onNavigateToCitySearch,
+                    locationErrorMessage = uiState.locationErrorMessage,
+                    onDismissLocationError = onClearLocationError,
+                    haptic = haptic,
+                    context = context,
+                    activeLocale = activeLocale,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-                item(
-                    key = "section_appearance",
-                    span = { GridItemSpan(maxLineSpan) },
-                    contentType = "header",
-                ) {
-                    SectionHeader(
-                        icon = Icons.Default.Contrast,
-                        title = stringResource(R.string.settings_section_appearance),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                SectionHeader(
+                    icon = Icons.Default.Contrast,
+                    title = stringResource(R.string.settings_section_appearance),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-                item(key = "theme_card", contentType = "appearance") {
-                    ThemeSelectionCard(
-                        selectedTheme = uiState.darkThemeConfig,
-                        onSelectTheme = onSelectDarkTheme,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                ThemeSelectionCard(
+                    selectedTheme = uiState.darkThemeConfig,
+                    onSelectTheme = onSelectDarkTheme,
+                    haptic = haptic,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

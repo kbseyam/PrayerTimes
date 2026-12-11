@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -59,8 +60,8 @@ fun AutoConfigurationCard(
     isPresetMatched: Boolean,
     onAutoConfigure: () -> Unit,
     modifier: Modifier = Modifier,
+    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
-    val haptic = LocalHapticFeedback.current
     val resolvedCountryName = countryName.ifBlank { stringResource(R.string.unknown_country) }
     val methodName = stringResource(recommendedPreset.method.displayNameResId)
     val madhabName = stringResource(recommendedPreset.madhab.displayNameResId)
