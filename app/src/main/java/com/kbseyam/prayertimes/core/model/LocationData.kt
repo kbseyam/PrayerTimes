@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.kbseyam.prayertimes.R
 import java.time.ZoneId
-import java.util.Locale
 import kotlin.math.abs
 
 @Immutable
@@ -43,9 +42,7 @@ data class LocationData(
     fun getLocalizedCountryName(context: Context): String {
         val locale = context.resources.configuration.locales[0]
         if (countryCode.isNotBlank()) {
-            val localized = runCatching {
-                Locale.Builder().setRegion(countryCode).build().getDisplayCountry(locale)
-            }.getOrDefault("")
+            val localized = getCachedDisplayCountry(countryCode, locale)
             if (localized.isNotBlank()) return localized
         }
         return countryName.ifBlank { context.getString(R.string.unknown_country) }

@@ -1,7 +1,9 @@
 package com.kbseyam.prayertimes.core.ui.prayer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.util.Locale
 
 class PrayerDisplayUtilsTest {
@@ -18,5 +20,15 @@ class PrayerDisplayUtilsTest {
         val arabicIndicLocale = Locale.forLanguageTag("ar-EG-u-nu-arab")
         assertEquals("٠٧", formatTwoDigits(7L, arabicIndicLocale))
         assertEquals("٢٤", formatTwoDigits(24L, arabicIndicLocale))
+    }
+
+    @Test
+    fun `formatCompactDate returns consistent compact date across repeated calls`() {
+        val date = LocalDate.of(2026, 12, 6)
+        val first = formatCompactDate(date, Locale.US)
+        val second = formatCompactDate(date, Locale.US)
+        assertEquals(first, second)
+        assertTrue(first.contains("Dec"))
+        assertTrue(first.contains("6"))
     }
 }

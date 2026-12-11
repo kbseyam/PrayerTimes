@@ -1,6 +1,8 @@
 package com.kbseyam.prayertimes.core.ui.theme
 
+import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -10,8 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 
 val AppLightColorScheme = lightColorScheme()
@@ -47,19 +51,33 @@ val MaterialTheme.extendedColors: ExtendedColors
     get() = LocalExtendedColors.current
 
 @Composable
+fun rememberPrayerTimesColorScheme(
+    darkTheme: Boolean,
+    dynamicColor: Boolean = true,
+): ColorScheme {
+    val context = LocalContext.current
+    val uiModeNightMask = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    return remember(context, darkTheme, dynamicColor, uiModeNightMask) {
+        when {
+            dynamicColor -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            darkTheme -> AppDarkColorScheme
+            else -> AppLightColorScheme
+        }
+    }
+}
+
+@Composable
 fun PrayerTimesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> AppDarkColorScheme
-        else -> AppLightColorScheme
-    }
+    val colorScheme = rememberPrayerTimesColorScheme(
+        darkTheme = darkTheme,
+        dynamicColor = dynamicColor,
+    )
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
     CompositionLocalProvider(LocalExtendedColors provides extendedColors) {

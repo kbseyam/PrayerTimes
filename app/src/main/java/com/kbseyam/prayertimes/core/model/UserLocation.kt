@@ -27,10 +27,7 @@ data class UserLocation(
     }
 
     fun getLocalizedCountryName(locale: Locale = Locale.getDefault()): String {
-        if (countryCode.isBlank()) return ""
-        return runCatching {
-            Locale.Builder().setRegion(countryCode).build().getDisplayCountry(locale)
-        }.getOrDefault("")
+        return getCachedDisplayCountry(countryCode, locale)
     }
 
     fun getLocalizedCountryName(context: Context, locale: Locale = context.resources.configuration.locales[0]): String {
@@ -86,10 +83,7 @@ data class SavedManualCity(
     }
 
     fun getLocalizedCountryName(locale: Locale = Locale.getDefault()): String {
-        if (countryCode.isBlank()) return ""
-        return runCatching {
-            Locale.Builder().setRegion(countryCode).build().getDisplayCountry(locale)
-        }.getOrDefault("")
+        return getCachedDisplayCountry(countryCode, locale)
     }
 
     fun toUserLocation(isAutoGps: Boolean = false): UserLocation {

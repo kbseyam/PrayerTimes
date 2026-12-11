@@ -118,6 +118,7 @@ fun TextStyle.withTabularFigures(): TextStyle {
     val features = fontFeatureSettings
     return when {
         features.isNullOrBlank() -> copy(fontFeatureSettings = "tnum")
+        features == "tnum" -> this
         features.split(',').any { it.trim() == "tnum" } -> this
         else -> copy(fontFeatureSettings = "$features, tnum")
     }

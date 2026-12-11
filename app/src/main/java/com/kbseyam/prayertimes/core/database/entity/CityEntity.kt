@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.kbseyam.prayertimes.core.model.getCachedDisplayCountry
 import java.util.Locale
 
 @Immutable
@@ -42,8 +43,6 @@ data class CityEntity(
 
     fun getLocalizedCountryName(locale: Locale = Locale.getDefault()): String {
         if (country.isBlank()) return ""
-        return runCatching {
-            Locale.Builder().setRegion(country).build().getDisplayCountry(locale)
-        }.getOrDefault(country).ifBlank { country }
+        return getCachedDisplayCountry(country, locale).ifBlank { country }
     }
 }
