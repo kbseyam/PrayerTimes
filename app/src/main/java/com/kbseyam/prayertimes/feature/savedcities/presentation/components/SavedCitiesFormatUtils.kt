@@ -4,9 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.prayer.formatCompactDate
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DecimalStyle
 import java.util.Locale
 import kotlin.math.abs
 
@@ -55,8 +54,6 @@ fun rememberFormattedCompactDate(
     locale: Locale,
 ): String {
     return remember(date, locale) {
-        DateTimeFormatter.ofPattern("EEE, MMM d", locale)
-            .withDecimalStyle(DecimalStyle.of(locale))
-            .format(date)
+        formatCompactDate(date, locale)
     }
 }

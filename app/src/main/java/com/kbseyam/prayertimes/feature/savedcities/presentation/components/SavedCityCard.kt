@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,10 +46,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -63,7 +72,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.AsrJuristic
@@ -79,19 +87,19 @@ import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
+import com.kbseyam.prayertimes.core.ui.prayer.getCachedDecimalStyle
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 @Composable
 fun SavedCityCard(
@@ -101,34 +109,30 @@ fun SavedCityCard(
     isEditMode: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
-    currentInstant: StateFlow<Instant>,
+    nowProvider: () -> Instant,
     onCardClick: () -> Unit,
     onSetAsPrimary: () -> Unit,
     onRemove: () -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     modifier: Modifier = Modifier,
+    activeLocale: Locale = LocalConfiguration.current.locales[0],
+    haptic: HapticFeedback = LocalHapticFeedback.current,
     isSelectedInPane: Boolean = false,
     showFullGrid: Boolean = true,
     isToday: Boolean = true,
 ) {
-    val configuration = LocalConfiguration.current
-    val activeLocale = remember(configuration) { configuration.locales[0] }
-    val haptic = LocalHapticFeedback.current
-
     val city = citySchedule.city
     val schedule = citySchedule.schedule
 
-    val localizedCityName = remember(city.id, activeLocale) {
-        city.getLocalizedName(activeLocale)
-    }
+    val localizedCityName = city.getLocalizedName(activeLocale)
     val localizedCountryName = remember(city.country, activeLocale) {
         city.getLocalizedCountryName(activeLocale)
     }
     val offsetLabel = rememberFormattedOffsetDelta(citySchedule.timezoneOffsetDeltaSeconds)
     val compactDate = rememberFormattedCompactDate(schedule.date, activeLocale)
 
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (isSelectedInPane) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
@@ -156,17 +160,20 @@ fun SavedCityCard(
             onCardClick()
         },
         modifier = modifier
-            .pointerHoverIcon(if (isEditMode) PointerIcon.Default else PointerIcon.Hand)
-            .semantics(mergeDescendants = false) {},
+            .pointerHoverIcon(if (isEditMode) PointerIcon.Default else PointerIcon.Hand),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
-            containerColor = containerColor,
+            containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(MaterialTheme.shapes.large)
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                }
                 .padding(16.dp),
         ) {
             Row(
@@ -273,7 +280,8 @@ fun SavedCityCard(
                     CityLiveClockText(
                         timeZoneId = city.timezone,
                         use24HourFormat = use24HourFormat,
-                        currentInstant = currentInstant,
+                        nowProvider = nowProvider,
+                        locale = activeLocale,
                     )
                     if (!isEditMode && showFullGrid) {
                         Icon(
@@ -362,7 +370,8 @@ fun SavedCityCard(
                             nextPrayer = nextPrayer,
                             scheduleDate = schedule.date,
                             use24HourFormat = use24HourFormat,
-                            currentInstant = currentInstant,
+                            nowProvider = nowProvider,
+                            activeLocale = activeLocale,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -375,6 +384,7 @@ fun SavedCityCard(
                     prayers = schedule.prayers,
                     scheduleDate = schedule.date,
                     use24HourFormat = use24HourFormat,
+                    locale = activeLocale,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -389,7 +399,10 @@ fun SavedCityCard(
                         modifier = Modifier.padding(vertical = 12.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    HijriDatePartsRow(schedule = schedule)
+                    HijriDatePartsRow(
+                        schedule = schedule,
+                        locale = activeLocale,
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = stringResource(
@@ -469,12 +482,14 @@ fun SavedCityCard(
 private fun CityLiveClockText(
     timeZoneId: String,
     use24HourFormat: Boolean,
-    currentInstant: StateFlow<Instant>,
+    nowProvider: () -> Instant,
+    locale: Locale,
     modifier: Modifier = Modifier,
 ) {
-    val now by currentInstant.collectAsStateWithLifecycle()
-    val localTime = remember(now, timeZoneId) {
-        resolveCityLocalTime(now, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
+    val localTime by remember(nowProvider, timeZoneId) {
+        computedStateOf {
+            resolveCityLocalTime(nowProvider(), timeZoneId).truncatedTo(ChronoUnit.MINUTES)
+        }
     }
     AnimatedTimeRow(
         localTime = localTime,
@@ -482,6 +497,7 @@ private fun CityLiveClockText(
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
         countDown = false,
+        locale = locale,
         modifier = modifier,
     )
 }
@@ -491,7 +507,8 @@ private fun CityNextPrayerStrip(
     nextPrayer: PrayerItem,
     scheduleDate: LocalDate,
     use24HourFormat: Boolean,
-    currentInstant: StateFlow<Instant>,
+    nowProvider: () -> Instant,
+    activeLocale: Locale,
     modifier: Modifier = Modifier,
 ) {
     val prayerName = stringResource(getPrayerDisplayNameResId(nextPrayer.type, scheduleDate))
@@ -540,6 +557,7 @@ private fun CityNextPrayerStrip(
                         use24HourFormat = use24HourFormat,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        locale = activeLocale,
                     )
                 }
             }
@@ -564,7 +582,8 @@ private fun CityNextPrayerStrip(
                     Spacer(modifier = Modifier.width(4.dp))
                     CityCompactCountdown(
                         targetInstant = nextPrayer.instant,
-                        currentInstant = currentInstant,
+                        nowProvider = nowProvider,
+                        locale = activeLocale,
                     )
                 }
             }
@@ -575,25 +594,22 @@ private fun CityNextPrayerStrip(
 @Composable
 private fun CityCompactCountdown(
     targetInstant: Instant,
-    currentInstant: StateFlow<Instant>,
+    nowProvider: () -> Instant,
+    locale: Locale,
     modifier: Modifier = Modifier,
 ) {
-    val now by currentInstant.collectAsStateWithLifecycle()
-    val duration = remember(now, targetInstant) {
-        val raw = Duration.between(now, targetInstant)
-        if (raw.isNegative) Duration.ZERO else raw
-    }
+    val now = nowProvider()
+    val raw = Duration.between(now, targetInstant)
+    val duration = if (raw.isNegative) Duration.ZERO else raw
     val totalSec = duration.seconds
     val hours = totalSec / 3600
     val minutes = (totalSec % 3600) / 60
     val seconds = totalSec % 60
 
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { configuration.locales[0] }
-
-    val hoursStr = formatTwoDigits(hours, locale)
-    val minutesStr = formatTwoDigits(minutes, locale)
-    val secondsStr = formatTwoDigits(seconds, locale)
+    val zeroDigit = getCachedDecimalStyle(locale).zeroDigit
+    val hoursStr = formatTwoDigits(hours, zeroDigit)
+    val minutesStr = formatTwoDigits(minutes, zeroDigit)
+    val secondsStr = formatTwoDigits(seconds, zeroDigit)
     val digitStyle = MaterialTheme.typography.labelLarge.withTabularFigures()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -638,6 +654,7 @@ private fun PrayerMiniGrid(
     prayers: List<PrayerItem>,
     scheduleDate: LocalDate,
     use24HourFormat: Boolean,
+    locale: Locale,
     modifier: Modifier = Modifier,
 ) {
     if (prayers.isEmpty()) return
@@ -670,6 +687,7 @@ private fun PrayerMiniGrid(
                 prayerItem = item,
                 scheduleDate = scheduleDate,
                 use24HourFormat = use24HourFormat,
+                locale = locale,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -681,6 +699,7 @@ private fun PrayerMiniTile(
     prayerItem: PrayerItem,
     scheduleDate: LocalDate,
     use24HourFormat: Boolean,
+    locale: Locale,
     modifier: Modifier = Modifier,
 ) {
     val targetContainerColor = when {
@@ -688,7 +707,7 @@ private fun PrayerMiniTile(
         prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = targetContainerColor,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "PrayerMiniTileContainer",
@@ -699,7 +718,7 @@ private fun PrayerMiniTile(
         prayerItem.isCurrent -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val contentColor by animateColorAsState(
+    val contentColorState = animateColorAsState(
         targetValue = targetContentColor,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "PrayerMiniTileContent",
@@ -711,40 +730,58 @@ private fun PrayerMiniTile(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    val border = if (prayerItem.isNext) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        null
-    }
+    val nextBorderColor = MaterialTheme.colorScheme.primary
+    val tileShape = MaterialTheme.shapes.medium
+    val isNext = prayerItem.isNext
 
-    Surface(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.medium,
-        color = containerColor,
-        contentColor = contentColor,
-        border = border,
+    Column(
+        modifier = modifier
+            .clip(tileShape)
+            .drawWithCache {
+                if (isNext) {
+                    val strokePx = 1.dp.toPx()
+                    val halfStroke = strokePx / 2f
+                    val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
+                    val borderTopLeft = Offset(halfStroke, halfStroke)
+                    val borderSize = Size(size.width - strokePx, size.height - strokePx)
+                    val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
+                    val borderStroke = Stroke(width = strokePx)
+                    onDrawBehind {
+                        drawRect(containerColorState.value)
+                        drawRoundRect(
+                            color = nextBorderColor,
+                            topLeft = borderTopLeft,
+                            size = borderSize,
+                            cornerRadius = borderCornerRadius,
+                            style = borderStroke,
+                        )
+                    }
+                } else {
+                    onDrawBehind {
+                        drawRect(containerColorState.value)
+                    }
+                }
+            }
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(getPrayerDisplayNameResId(prayerItem.type, scheduleDate)),
-                style = MaterialTheme.typography.labelMedium,
-                color = labelColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            AnimatedTimeRow(
-                localTime = prayerItem.localTime,
-                use24HourFormat = use24HourFormat,
-                style = MaterialTheme.typography.titleSmall,
-                color = contentColor,
-            )
-        }
+        Text(
+            text = stringResource(getPrayerDisplayNameResId(prayerItem.type, scheduleDate)),
+            style = MaterialTheme.typography.labelMedium,
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        AnimatedTimeRow(
+            localTime = prayerItem.localTime,
+            use24HourFormat = use24HourFormat,
+            style = MaterialTheme.typography.titleSmall,
+            countDown = false,
+            colorProducer = { contentColorState.value },
+            locale = locale,
+        )
     }
 }
 
@@ -806,7 +843,7 @@ private fun SavedCityCardLightPreview() {
                 isEditMode = false,
                 canMoveUp = false,
                 canMoveDown = true,
-                currentInstant = MutableStateFlow(Instant.now()),
+                nowProvider = Instant::now,
                 onCardClick = {},
                 onSetAsPrimary = {},
                 onRemove = {},
@@ -829,7 +866,7 @@ private fun SavedCityCardDarkExpandedPreview() {
                 isEditMode = false,
                 canMoveUp = true,
                 canMoveDown = true,
-                currentInstant = MutableStateFlow(Instant.now()),
+                nowProvider = Instant::now,
                 onCardClick = {},
                 onSetAsPrimary = {},
                 onRemove = {},
@@ -852,7 +889,7 @@ private fun SavedCityCardEditModePreview() {
                 isEditMode = true,
                 canMoveUp = true,
                 canMoveDown = false,
-                currentInstant = MutableStateFlow(Instant.now()),
+                nowProvider = Instant::now,
                 onCardClick = {},
                 onSetAsPrimary = {},
                 onRemove = {},
@@ -875,7 +912,7 @@ private fun SavedCityCardFontScalePreview() {
                 isEditMode = false,
                 canMoveUp = false,
                 canMoveDown = false,
-                currentInstant = MutableStateFlow(Instant.now()),
+                nowProvider = Instant::now,
                 onCardClick = {},
                 onSetAsPrimary = {},
                 onRemove = {},

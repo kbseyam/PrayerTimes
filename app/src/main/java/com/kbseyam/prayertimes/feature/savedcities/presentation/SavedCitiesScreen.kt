@@ -59,7 +59,8 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -78,7 +79,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -220,14 +223,14 @@ fun SavedCitiesScreen(
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val gridState = rememberLazyGridState()
-    val isFabExpanded by remember {
-        derivedStateOf {
+    val isFabExpanded by remember(gridState) {
+        computedStateOf {
             gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 40
         }
     }
 
     val screenFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         screenFocusRequester.requestFocus()
     }
 
@@ -474,6 +477,12 @@ private fun SavedCitiesListContent(
     onMoveCityDown: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val nowState = currentInstant.collectAsStateWithLifecycle()
+    val nowProvider = remember(nowState) { { nowState.value } }
+    val configuration = LocalConfiguration.current
+    val activeLocale = remember(configuration) { configuration.locales[0] }
+    val haptic = LocalHapticFeedback.current
+
     LazyVerticalGrid(
         columns = GridCells.Adaptive(340.dp),
         state = gridState,
@@ -521,12 +530,14 @@ private fun SavedCitiesListContent(
                 isEditMode = uiState.isEditMode,
                 canMoveUp = index > 0,
                 canMoveDown = index < uiState.cities.lastIndex,
-                currentInstant = currentInstant,
+                nowProvider = nowProvider,
                 onCardClick = { onCardClick(citySchedule.city.id) },
                 onSetAsPrimary = { onSetAsPrimaryCity(citySchedule.city) },
                 onRemove = { onRemoveCity(citySchedule.city) },
                 onMoveUp = { onMoveCityUp(citySchedule.city.id) },
                 onMoveDown = { onMoveCityDown(citySchedule.city.id) },
+                activeLocale = activeLocale,
+                haptic = haptic,
                 isSelectedInPane = isMultiPane && (activeDetailCityId == citySchedule.city.id),
                 showFullGrid = !isMultiPane,
                 isToday = uiState.dayOffset == 0L,
