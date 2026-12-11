@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,12 +33,14 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import java.time.Instant
 import java.time.LocalTime
+import java.util.Locale
 
 @Composable
 fun NextDayFajrCard(
     fajrItem: PrayerItem,
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
+    locale: Locale = LocalConfiguration.current.locales[0],
 ) {
     val subtleContainerColor = lerp(
         start = MaterialTheme.colorScheme.background,
@@ -100,6 +103,7 @@ fun NextDayFajrCard(
                 use24HourFormat = use24HourFormat,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                locale = locale,
             )
         }
     }

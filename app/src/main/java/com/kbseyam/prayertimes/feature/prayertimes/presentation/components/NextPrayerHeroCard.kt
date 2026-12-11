@@ -18,10 +18,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,11 +37,17 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
+import com.kbseyam.prayertimes.core.ui.prayer.getCachedDecimalStyle
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
+import java.util.Locale
+
+private class ScheduleCacheHolder(
+    var value: DailyPrayerSchedule,
+)
 
 @Composable
 fun NextPrayerHeroCard(
@@ -50,12 +55,15 @@ fun NextPrayerHeroCard(
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
     countdownRemaining: StateFlow<Duration> = MutableStateFlow(schedule.timeRemainingToNext ?: Duration.ZERO),
+    locale: Locale = LocalConfiguration.current.locales[0],
 ) {
-    var cachedSchedule by remember { mutableStateOf(schedule) }
-    if (schedule.nextPrayer != null) {
-        cachedSchedule = schedule
+    val cachedScheduleHolder = remember { ScheduleCacheHolder(schedule) }
+    SideEffect(schedule) {
+        if (schedule.nextPrayer != null) {
+            cachedScheduleHolder.value = schedule
+        }
     }
-    val currentSchedule = if (schedule.nextPrayer != null) schedule else cachedSchedule
+    val currentSchedule = if (schedule.nextPrayer != null) schedule else cachedScheduleHolder.value
     val nextPrayerItem = currentSchedule.nextPrayer ?: return
 
     val prayerNameResId = getPrayerDisplayNameResId(nextPrayerItem.type, currentSchedule.date)
@@ -100,6 +108,7 @@ fun NextPrayerHeroCard(
                 use24HourFormat = use24HourFormat,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+                locale = locale,
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -120,7 +129,10 @@ fun NextPrayerHeroCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    CountdownDigitsDisplay(countdownRemaining = countdownRemaining)
+                    CountdownDigitsDisplay(
+                        countdownRemaining = countdownRemaining,
+                        locale = locale,
+                    )
                 }
             }
         }
@@ -130,6 +142,7 @@ fun NextPrayerHeroCard(
 @Composable
 private fun CountdownDigitsDisplay(
     countdownRemaining: StateFlow<Duration>,
+    locale: Locale,
     modifier: Modifier = Modifier,
 ) {
     val duration by countdownRemaining.collectAsStateWithLifecycle()
@@ -138,22 +151,22 @@ private fun CountdownDigitsDisplay(
     val minutes = (totalSec % 3600) / 60
     val seconds = totalSec % 60
 
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { configuration.locales[0] }
+    val zeroDigit = getCachedDecimalStyle(locale).zeroDigit
 
-    val hoursStr = formatTwoDigits(hours, locale)
-    val minutesStr = formatTwoDigits(minutes, locale)
-    val secondsStr = formatTwoDigits(seconds, locale)
+    val hoursStr = formatTwoDigits(hours, zeroDigit)
+    val minutesStr = formatTwoDigits(minutes, zeroDigit)
+    val secondsStr = formatTwoDigits(seconds, zeroDigit)
+
+    val separatorStyle = MaterialTheme.typography.displaySmall.withTabularFigures()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier,
         ) {
-            val separatorStyle = MaterialTheme.typography.displaySmall.withTabularFigures()
-
             NumberDigitRow(
                 numberString = hoursStr,
+                style = separatorStyle,
                 countDown = true,
             )
 
@@ -165,6 +178,7 @@ private fun CountdownDigitsDisplay(
 
             NumberDigitRow(
                 numberString = minutesStr,
+                style = separatorStyle,
                 countDown = true,
             )
 
@@ -176,6 +190,7 @@ private fun CountdownDigitsDisplay(
 
             NumberDigitRow(
                 numberString = secondsStr,
+                style = separatorStyle,
                 countDown = true,
             )
         }

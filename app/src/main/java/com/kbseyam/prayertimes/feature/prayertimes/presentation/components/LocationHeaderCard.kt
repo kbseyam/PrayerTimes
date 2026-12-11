@@ -1,7 +1,9 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
+import android.content.Context
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -34,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +61,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 @Composable
 fun LocationHeaderCard(
@@ -70,6 +75,9 @@ fun LocationHeaderCard(
     use24HourFormat: Boolean = false,
     currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
     isCurrentDay: Boolean = (schedule.date == resolveCityLocalDate(Instant.now(), schedule.locationData.timeZoneId)),
+    isDesktop: Boolean = rememberIsDesktopEnvironment(),
+    context: Context = LocalContext.current,
+    locale: Locale = LocalConfiguration.current.locales[0],
 ) {
     ElevatedCard(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -101,9 +109,12 @@ fun LocationHeaderCard(
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        val context = LocalContext.current
-                        val cityName = schedule.locationData.getLocalizedCityName(context)
-                        val countryName = schedule.locationData.getLocalizedCountryName(context)
+                        val cityName = remember(schedule.locationData, locale, context) {
+                            schedule.locationData.getLocalizedCityName(context)
+                        }
+                        val countryName = remember(schedule.locationData, locale, context) {
+                            schedule.locationData.getLocalizedCountryName(context)
+                        }
                         val locationString = stringResource(
                             R.string.location_city_country_format,
                             cityName,
@@ -123,15 +134,15 @@ fun LocationHeaderCard(
                         timeZoneId = schedule.locationData.timeZoneId,
                         use24HourFormat = use24HourFormat,
                         currentInstant = currentInstant,
+                        locale = locale,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    GregorianDatePartsRow(date = schedule.date)
+                    GregorianDatePartsRow(date = schedule.date, locale = locale)
                     Spacer(modifier = Modifier.height(2.dp))
-                    HijriDatePartsRow(schedule = schedule)
+                    HijriDatePartsRow(schedule = schedule, locale = locale)
                 }
 
-                val isDesktop = rememberIsDesktopEnvironment()
                 val refreshLabel = stringResource(R.string.refresh_location)
                 val refreshTooltip = stringResource(
                     if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
@@ -188,8 +199,20 @@ fun LocationHeaderCard(
                 AnimatedContent(
                     targetState = isCurrentDay,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(200)) + scaleIn(initialScale = 0.85f))
-                            .togetherWith(fadeOut(animationSpec = tween(150)) + scaleOut(targetScale = 0.85f))
+                        (
+                            fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
+                                scaleIn(
+                                    initialScale = 0.85f,
+                                    animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                )
+                            )
+                            .togetherWith(
+                                fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
+                                    scaleOut(
+                                        targetScale = 0.85f,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                    ),
+                            )
                     },
                     label = "TodayButtonAnimation",
                 ) { isToday ->
@@ -243,11 +266,14 @@ private fun CityLocalTimeRow(
     timeZoneId: String,
     use24HourFormat: Boolean,
     currentInstant: StateFlow<Instant>,
+    locale: Locale,
     modifier: Modifier = Modifier,
 ) {
-    val now by currentInstant.collectAsStateWithLifecycle()
-    val cityLocalTime = remember(now, timeZoneId) {
-        resolveCityLocalTime(now, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
+    val nowState = currentInstant.collectAsStateWithLifecycle()
+    val cityLocalTime by remember(nowState, timeZoneId) {
+        computedStateOf {
+            resolveCityLocalTime(nowState.value, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
+        }
     }
 
     val timeContentColor = lerp(
@@ -278,6 +304,7 @@ private fun CityLocalTimeRow(
             style = MaterialTheme.typography.titleSmall,
             color = timeContentColor,
             countDown = false,
+            locale = locale,
         )
     }
 }

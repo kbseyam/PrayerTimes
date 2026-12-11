@@ -10,7 +10,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,11 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -39,9 +35,10 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +53,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -70,9 +68,11 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.components.LocationHeaderCard
@@ -87,6 +87,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 
 @Composable
 fun PrayerTimesRoute(
@@ -96,13 +97,13 @@ fun PrayerTimesRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val configuration = LocalConfiguration.current
 
     val currentLocale = remember(configuration) {
         configuration.locales[0]
     }
 
-    LaunchedEffect(currentLocale) {
+    SideEffect(currentLocale, viewModel) {
         viewModel.onLanguageChanged(currentLocale)
     }
 
@@ -130,6 +131,7 @@ fun PrayerTimesRoute(
         countdownRemaining = viewModel.countdownRemaining,
         currentInstant = viewModel.currentInstant,
         refreshShortcutTick = refreshShortcutTick,
+        activeLocale = currentLocale,
         modifier = modifier,
     )
 }
@@ -146,6 +148,7 @@ fun PrayerTimesScreen(
     countdownRemaining: StateFlow<Duration> = MutableStateFlow(Duration.ZERO),
     currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
     refreshShortcutTick: Int = 0,
+    activeLocale: Locale = LocalConfiguration.current.locales[0],
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -190,15 +193,16 @@ fun PrayerTimesScreen(
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isDesktop = rememberIsDesktopEnvironment()
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
     val screenFocusRequester = remember { FocusRequester() }
     var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         screenFocusRequester.requestFocus()
     }
 
-    LaunchedEffect(refreshShortcutTick) {
+    SideEffect(refreshShortcutTick) {
         if (refreshShortcutTick != lastHandledRefreshTick) {
             lastHandledRefreshTick = refreshShortcutTick
             if (!uiState.isLoadingLocation) {
@@ -235,105 +239,96 @@ fun PrayerTimesScreen(
         ) {
             val schedule = uiState.schedule
             if (schedule != null) {
-                val gridState = rememberLazyGridState()
-                var cachedNextDayFajr by remember { mutableStateOf(schedule.nextDayFajr) }
-                schedule.nextDayFajr?.let { cachedNextDayFajr = it }
+                val scrollState = rememberScrollState()
+                val cachedNextDayFajrHolder = remember { NextDayFajrCacheHolder(schedule.nextDayFajr) }
+                SideEffect(schedule.nextDayFajr) {
+                    schedule.nextDayFajr?.let { cachedNextDayFajrHolder.value = it }
+                }
 
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(300.dp),
-                    state = gridState,
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 840.dp)
-                        .consumeWindowInsets(innerPadding),
-                    contentPadding = innerPadding + PaddingValues(
-                        start = horizontalPadding,
-                        end = horizontalPadding,
-                        top = 16.dp,
-                        bottom = 16.dp,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .consumeWindowInsets(innerPadding)
+                        .verticalScroll(scrollState)
+                        .padding(
+                            innerPadding + PaddingValues(
+                                start = horizontalPadding,
+                                end = horizontalPadding,
+                                top = 16.dp,
+                                bottom = 16.dp,
+                            ),
+                        ),
                 ) {
-                    item(
-                        key = "header_location",
-                        span = { GridItemSpan(maxLineSpan) },
+                    LocationHeaderCard(
+                        schedule = schedule,
+                        isLoadingLocation = uiState.isLoadingLocation,
+                        use24HourFormat = use24HourFormat,
+                        currentInstant = currentInstant,
+                        isCurrentDay = (schedule.date == uiState.cityToday),
+                        isDesktop = isDesktop,
+                        context = context,
+                        locale = activeLocale,
+                        onRefreshLocation = handleRefreshLocationClick,
+                        onPreviousDay = onPreviousDay,
+                        onNextDay = onNextDay,
+                        onToday = onToday,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    AnimatedVisibility(
+                        visible = schedule.nextPrayer != null,
+                        enter = slideInVertically { -it / 3 } + fadeIn(),
+                        exit = slideOutVertically { -it / 3 } + fadeOut() + shrinkVertically(),
                     ) {
-                        LocationHeaderCard(
-                            schedule = schedule,
-                            isLoadingLocation = uiState.isLoadingLocation,
-                            use24HourFormat = use24HourFormat,
-                            currentInstant = currentInstant,
-                            isCurrentDay = (schedule.date == uiState.cityToday),
-                            onRefreshLocation = handleRefreshLocationClick,
-                            onPreviousDay = onPreviousDay,
-                            onNextDay = onNextDay,
-                            onToday = onToday,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        Column {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            NextPrayerHeroCard(
+                                schedule = schedule,
+                                use24HourFormat = use24HourFormat,
+                                countdownRemaining = countdownRemaining,
+                                locale = activeLocale,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
 
-                    item(
-                        key = "hero_next_prayer",
-                        span = { GridItemSpan(maxLineSpan) },
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    AdaptiveGrid(
+                        minCellWidth = 300.dp,
+                        rowGap = 8.dp,
+                        columnGap = 12.dp,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        AnimatedVisibility(
-                            visible = schedule.nextPrayer != null,
-                            enter = slideInVertically { -it / 3 } + fadeIn(),
-                            exit = slideOutVertically { -it / 3 } + fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                NextPrayerHeroCard(
-                                    schedule = schedule,
+                        schedule.prayers.forEach { item ->
+                            key(item.type) {
+                                PrayerCardItem(
+                                    prayerItem = item,
+                                    date = schedule.date,
                                     use24HourFormat = use24HourFormat,
-                                    countdownRemaining = countdownRemaining,
+                                    locale = activeLocale,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }
                     }
 
-                    item(
-                        key = "prayer_list_header_spacer",
-                        span = { GridItemSpan(maxLineSpan) },
+                    AnimatedVisibility(
+                        visible = schedule.nextDayFajr != null,
+                        enter = slideInVertically { it / 3 } + fadeIn() + expandVertically(),
+                        exit = slideOutVertically { it / 3 } + fadeOut() + shrinkVertically(),
                     ) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    items(
-                        items = schedule.prayers,
-                        key = { it.type.name },
-                        contentType = { "prayer_card" },
-                    ) { item ->
-                        PrayerCardItem(
-                            prayerItem = item,
-                            date = schedule.date,
-                            use24HourFormat = use24HourFormat,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-
-                    item(
-                        key = "next_day_fajr",
-                        span = { GridItemSpan(maxLineSpan) },
-                        contentType = "next_day_fajr_card",
-                    ) {
-                        AnimatedVisibility(
-                            visible = schedule.nextDayFajr != null,
-                            enter = slideInVertically { it / 3 } + fadeIn() + expandVertically(),
-                            exit = slideOutVertically { it / 3 } + fadeOut() + shrinkVertically(),
-                        ) {
-                            val nextDayFajr = schedule.nextDayFajr ?: cachedNextDayFajr
-                            if (nextDayFajr != null) {
-                                NextDayFajrCard(
-                                    fajrItem = nextDayFajr,
-                                    use24HourFormat = use24HourFormat,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-                                )
-                            }
+                        val nextDayFajr = schedule.nextDayFajr ?: cachedNextDayFajrHolder.value
+                        if (nextDayFajr != null) {
+                            NextDayFajrCard(
+                                fajrItem = nextDayFajr,
+                                use24HourFormat = use24HourFormat,
+                                locale = activeLocale,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                            )
                         }
                     }
                 }
@@ -357,6 +352,10 @@ fun PrayerTimesScreen(
         }
     }
 }
+
+private class NextDayFajrCacheHolder(
+    var value: PrayerItem?,
+)
 
 private val previewCityDate = LocalDate.now(ZoneId.of("Asia/Riyadh"))
 

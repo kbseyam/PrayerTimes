@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,16 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +38,7 @@ import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import java.time.LocalDate
+import java.util.Locale
 
 @Composable
 fun PrayerCardItem(
@@ -46,13 +46,14 @@ fun PrayerCardItem(
     date: LocalDate,
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
+    locale: Locale = LocalConfiguration.current.locales[0],
 ) {
     val targetContainerColor = when {
         prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
         prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = targetContainerColor,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
@@ -66,7 +67,7 @@ fun PrayerCardItem(
         prayerItem.isCurrent -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val contentColor by animateColorAsState(
+    val contentColorState = animateColorAsState(
         targetValue = targetContentColor,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
@@ -80,7 +81,7 @@ fun PrayerCardItem(
         prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
-    val iconContainerColor by animateColorAsState(
+    val iconContainerColorState = animateColorAsState(
         targetValue = targetIconContainerColor,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "PrayerIconContainerColor",
@@ -91,7 +92,7 @@ fun PrayerCardItem(
         prayerItem.isCurrent -> MaterialTheme.colorScheme.onTertiaryContainer
         else -> MaterialTheme.colorScheme.primary
     }
-    val iconTintColor by animateColorAsState(
+    val iconTintColorState = animateColorAsState(
         targetValue = targetIconTintColor,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "PrayerIconTintColor",
@@ -99,13 +100,13 @@ fun PrayerCardItem(
 
     val nameResId = getPrayerDisplayNameResId(prayerItem.type, date)
 
-    Card(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
+    Box(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
+            .drawBehind {
+                drawRect(containerColorState.value)
+            }
+            .semantics(mergeDescendants = true) {},
     ) {
         Row(
             modifier = Modifier
@@ -113,19 +114,21 @@ fun PrayerCardItem(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = CircleShape,
-                color = iconContainerColor,
-                modifier = Modifier.size(40.dp),
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .drawBehind {
+                        drawRect(iconContainerColorState.value)
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = getPrayerIcon(prayerItem.type),
-                        contentDescription = null,
-                        tint = iconTintColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                Icon(
+                    painter = rememberVectorPainter(getPrayerIcon(prayerItem.type)),
+                    tint = { iconTintColorState.value },
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
             }
 
             Spacer(modifier = Modifier.width(12.dp))
@@ -134,7 +137,7 @@ fun PrayerCardItem(
                 AnimatedRollingText(
                     text = stringResource(nameResId),
                     style = MaterialTheme.typography.titleMedium,
-                    color = contentColor,
+                    colorProducer = { contentColorState.value },
                     overflow = TextOverflow.Ellipsis,
                     label = "PrayerNameAnimation",
                 )
@@ -147,8 +150,18 @@ fun PrayerCardItem(
                 AnimatedContent(
                     targetState = statusType,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(180)) + expandVertically())
-                            .togetherWith(fadeOut(animationSpec = tween(120)) + shrinkVertically())
+                        (
+                            fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
+                                expandVertically(
+                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                )
+                            )
+                            .togetherWith(
+                                fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
+                                    shrinkVertically(
+                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                    ),
+                            )
                     },
                     label = "PrayerStatusBadgeAnimation",
                 ) { status ->
@@ -194,7 +207,8 @@ fun PrayerCardItem(
                 localTime = prayerItem.localTime,
                 use24HourFormat = use24HourFormat,
                 style = MaterialTheme.typography.titleLarge,
-                color = contentColor,
+                colorProducer = { contentColorState.value },
+                locale = locale,
             )
         }
     }
