@@ -1,0 +1,35 @@
+# Baseline Profile rules for Prayer Times
+# Startup & Core App Initialization
+HSPLcom/kbseyam/prayertimes/PrayerTimesApplication;->**(**)**
+Lcom/kbseyam/prayertimes/PrayerTimesApplication;
+HSPLcom/kbseyam/prayertimes/MainActivity;->**(**)**
+Lcom/kbseyam/prayertimes/MainActivity;
+HSPLcom/kbseyam/prayertimes/MainActivity$**->**(**)**
+
+# Navigation & Main Screen Startup
+HSPLcom/kbseyam/prayertimes/navigation/**->**(**)**
+Lcom/kbseyam/prayertimes/navigation/PrayerTimesNavHostKt;
+Lcom/kbseyam/prayertimes/navigation/MainViewModel;
+Lcom/kbseyam/prayertimes/navigation/Navigator;
+Lcom/kbseyam/prayertimes/navigation/NavigationState;
+Lcom/kbseyam/prayertimes/navigation/TopLevelDestination;
+
+# Core Domain, DataStore & Prayer Calculations
+HSPLcom/kbseyam/prayertimes/core/datastore/**->**(**)**
+HSPLcom/kbseyam/prayertimes/core/prayer/**->**(**)**
+HSPLcom/kbseyam/prayertimes/core/model/**->**(**)**
+HSPLcom/batoulapps/adhan2/**->**(**)**
+
+# Core Compose UI & Animated Counters (1-second hot paths)
+HSPLcom/kbseyam/prayertimes/core/ui/theme/**->**(**)**
+HSPLcom/kbseyam/prayertimes/core/ui/components/**->**(**)**
+HSPLcom/kbseyam/prayertimes/core/ui/prayer/**->**(**)**
+
+# Primary Tab: Prayer Times
+HSPLcom/kbseyam/prayertimes/feature/prayertimes/**->**(**)**
+
+# Secondary Tabs (Hot & Post-Startup)
+HPLcom/kbseyam/prayertimes/feature/savedcities/**->**(**)**
+HPLcom/kbseyam/prayertimes/feature/qibla/**->**(**)**
+HPLcom/kbseyam/prayertimes/feature/settings/**->**(**)**
+HPLcom/kbseyam/prayertimes/feature/citysearch/**->**(**)**
