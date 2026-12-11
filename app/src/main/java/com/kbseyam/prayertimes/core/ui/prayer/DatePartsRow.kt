@@ -18,11 +18,9 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.rememberIsCountingDown
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.DecimalStyle
-import java.time.format.FormatStyle
 import java.time.format.TextStyle as JavaTextStyle
 import java.time.temporal.ChronoField
+import java.util.Locale
 
 @Composable
 fun GregorianDatePartsRow(
@@ -30,11 +28,10 @@ fun GregorianDatePartsRow(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    locale: Locale = LocalConfiguration.current.locales[0],
 ) {
     val countDown = rememberIsCountingDown(date)
-
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { configuration.locales[0] }
+    val dateBundle = remember(locale) { getDateFormatterBundle(locale) }
     val dayOfWeek = remember(date, locale) {
         date.dayOfWeek.getDisplayName(JavaTextStyle.FULL, locale)
     }
@@ -43,18 +40,7 @@ fun GregorianDatePartsRow(
     }
     val dayOfMonth = date.dayOfMonth
     val year = date.year
-
-    val isMonthFirst = remember(locale) {
-        val sampleDate = LocalDate.of(2026, 11, 25)
-        val formatted = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
-            .withLocale(locale)
-            .withDecimalStyle(DecimalStyle.of(locale))
-            .format(sampleDate)
-        val monthIdx = formatted.indexOf("November").takeIf { it >= 0 }
-            ?: formatted.indexOf(sampleDate.month.getDisplayName(JavaTextStyle.FULL, locale))
-        val dayIdx = formatted.indexOf("25")
-        (monthIdx < 0) || (dayIdx < 0) || (monthIdx < dayIdx)
-    }
+    val isMonthFirst = dateBundle.isMonthFirst
 
     Row(
         modifier = modifier,
@@ -74,7 +60,7 @@ fun GregorianDatePartsRow(
             color = color,
         )
 
-        val dayStr = formatLocalizedNumber(dayOfMonth, locale)
+        val dayStr = remember(dayOfMonth, locale) { formatLocalizedNumber(dayOfMonth, locale) }
 
         if (isMonthFirst) {
             AnimatedRollingText(
@@ -126,7 +112,7 @@ fun GregorianDatePartsRow(
             color = color,
         )
 
-        val yearStr = formatLocalizedNumber(year, locale)
+        val yearStr = remember(year, locale) { formatLocalizedNumber(year, locale) }
         NumberDigitRow(
             numberString = yearStr,
             style = style,
@@ -142,6 +128,7 @@ fun HijriDatePartsRow(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodySmall,
     color: Color = MaterialTheme.colorScheme.primary,
+    locale: Locale = LocalConfiguration.current.locales[0],
 ) {
     val hijrahDate = schedule.hijrahDate
     if (hijrahDate == null) {
@@ -158,15 +145,10 @@ fun HijriDatePartsRow(
     }
 
     val countDown = rememberIsCountingDown(hijrahDate.toEpochDay())
-
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { configuration.locales[0] }
+    val dateBundle = remember(locale) { getDateFormatterBundle(locale) }
     val hijriDay = hijrahDate[ChronoField.DAY_OF_MONTH]
-    val hijriMonth = remember(hijrahDate, locale) {
-        hijrahDate.format(
-            DateTimeFormatter.ofPattern("MMMM", locale)
-                .withDecimalStyle(DecimalStyle.of(locale)),
-        )
+    val hijriMonth = remember(hijrahDate, dateBundle) {
+        hijrahDate.format(dateBundle.hijriMonth)
     }
     val hijriYear = hijrahDate[ChronoField.YEAR]
 
@@ -174,7 +156,7 @@ fun HijriDatePartsRow(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val dayStr = formatLocalizedNumber(hijriDay, locale)
+        val dayStr = remember(hijriDay, locale) { formatLocalizedNumber(hijriDay, locale) }
         NumberDigitRow(
             numberString = dayStr,
             style = style,
@@ -202,7 +184,7 @@ fun HijriDatePartsRow(
             color = color,
         )
 
-        val yearStr = formatLocalizedNumber(hijriYear, locale)
+        val yearStr = remember(hijriYear, locale) { formatLocalizedNumber(hijriYear, locale) }
         NumberDigitRow(
             numberString = yearStr,
             style = style,

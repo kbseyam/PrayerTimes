@@ -1,21 +1,21 @@
 package com.kbseyam.prayertimes.core.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 private class CombinedPaddingValues(
     private val first: PaddingValues,
@@ -72,22 +72,30 @@ fun StatusBarProtection(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.background,
 ) {
+    val statusBars = WindowInsets.statusBars
     Spacer(
         modifier = modifier
             .fillMaxWidth()
-            .height(
-                with(LocalDensity.current) {
-                    (WindowInsets.statusBars.getTop(this) * 1.2f).toDp()
-                },
-            )
-            .background(
-                brush = Brush.verticalGradient(
+            .layout { measurable, constraints ->
+                val heightPx = (statusBars.getTop(this) * 1.2f).roundToInt().coerceAtLeast(0)
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = heightPx, maxHeight = heightPx),
+                )
+                layout(placeable.width, placeable.height) {
+                    placeable.placeRelative(0, 0)
+                }
+            }
+            .drawWithCache {
+                val brush = Brush.verticalGradient(
                     colors = listOf(
                         color.copy(alpha = 1f),
                         color.copy(alpha = 0.8f),
                         color.copy(alpha = 0f),
                     ),
-                ),
-            ),
+                )
+                onDrawBehind {
+                    drawRect(brush = brush)
+                }
+            },
     )
 }

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,12 +58,15 @@ fun verticalRollTransitionSpec(
 fun <T : Comparable<T>> rememberIsCountingDown(value: T): Boolean? {
     val tracker = remember { DirectionTracker(value) }
     val isCountingDown = if (value != tracker.lastValue) {
-        (value < tracker.lastValue).also { tracker.countDown = it }
+        value < tracker.lastValue
     } else {
         tracker.countDown
     }
-    SideEffect {
-        tracker.lastValue = value
+    SideEffect(value) {
+        if (value != tracker.lastValue) {
+            tracker.countDown = isCountingDown
+            tracker.lastValue = value
+        }
     }
     return isCountingDown
 }
@@ -83,6 +88,7 @@ fun AnimatedRollingText(
     overflow: TextOverflow = TextOverflow.Clip,
     softWrap: Boolean = false,
     label: String = "AnimatedRollingText",
+    colorProducer: ColorProducer? = null,
 ) {
     val direction = if (countDown == true) -1 else 1
 
@@ -94,15 +100,27 @@ fun AnimatedRollingText(
         label = label,
         modifier = modifier.clipToBounds(),
     ) { targetText ->
-        Text(
-            text = targetText,
-            style = style,
-            color = color,
-            textAlign = textAlign,
-            maxLines = maxLines,
-            overflow = overflow,
-            softWrap = softWrap,
-        )
+        if (colorProducer != null) {
+            val resolvedStyle = if (textAlign != null) style.copy(textAlign = textAlign) else style
+            BasicText(
+                text = targetText,
+                style = resolvedStyle,
+                color = colorProducer,
+                maxLines = maxLines,
+                overflow = overflow,
+                softWrap = softWrap,
+            )
+        } else {
+            Text(
+                text = targetText,
+                style = style,
+                color = color,
+                textAlign = textAlign,
+                maxLines = maxLines,
+                overflow = overflow,
+                softWrap = softWrap,
+            )
+        }
     }
 }
 

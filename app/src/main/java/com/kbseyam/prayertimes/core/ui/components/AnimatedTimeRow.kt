@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -26,12 +28,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.prayer.getTimeFormatterBundle
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DecimalStyle
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 @Composable
 fun AnimatedTimeRow(
@@ -41,80 +43,70 @@ fun AnimatedTimeRow(
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
     countDown: Boolean? = null,
+    locale: Locale = LocalConfiguration.current.locales[0],
+    colorProducer: ColorProducer? = null,
 ) {
-    val displayTime = remember(localTime) { localTime.truncatedTo(ChronoUnit.MINUTES) }
-    val autoCountDown = rememberIsCountingDown(displayTime)
-    val effectiveCountDown = countDown ?: autoCountDown
+    val displayTime = localTime.truncatedTo(ChronoUnit.MINUTES)
+    val effectiveCountDown = countDown ?: rememberIsCountingDown(displayTime)
 
-    val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { configuration.locales[0] }
     val tabularStyle = style.withTabularFigures()
-
-    val hoursPattern = if (use24HourFormat) "HH" else "hh"
-    val hoursStr = remember(displayTime, hoursPattern, locale) {
-        DateTimeFormatter.ofPattern(hoursPattern, locale)
-            .withDecimalStyle(DecimalStyle.of(locale))
-            .format(displayTime)
-    }
-    val minutesStr = remember(displayTime, locale) {
-        DateTimeFormatter.ofPattern("mm", locale)
-            .withDecimalStyle(DecimalStyle.of(locale))
-            .format(displayTime)
-    }
-    val periodStr = remember(displayTime, use24HourFormat, locale) {
-        if (use24HourFormat) {
-            ""
-        } else {
-            DateTimeFormatter.ofPattern("a", locale)
-                .withDecimalStyle(DecimalStyle.of(locale))
-                .format(displayTime)
-        }
-    }
-    val accessibleTime = remember(displayTime, use24HourFormat, locale) {
-        val fullPattern = if (use24HourFormat) "HH:mm" else "hh:mm a"
-        DateTimeFormatter.ofPattern(fullPattern, locale)
-            .withDecimalStyle(DecimalStyle.of(locale))
-            .format(displayTime)
+    val formatterBundle = remember(locale) { getTimeFormatterBundle(locale) }
+    val timeParts = remember(displayTime, use24HourFormat, formatterBundle) {
+        formatterBundle.formatParts(displayTime, use24HourFormat)
     }
 
     Row(
         modifier = modifier.clearAndSetSemantics {
-            contentDescription = accessibleTime
+            contentDescription = timeParts.accessible
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 NumberDigitRow(
-                    numberString = hoursStr,
+                    numberString = timeParts.hours,
                     style = tabularStyle,
                     color = color,
                     countDown = effectiveCountDown,
+                    colorProducer = colorProducer,
                 )
-                Text(
-                    text = stringResource(R.string.time_separator),
-                    style = tabularStyle,
-                    color = color,
-                    maxLines = 1,
-                    softWrap = false,
-                )
+                val separatorText = stringResource(R.string.time_separator)
+                if (colorProducer != null) {
+                    BasicText(
+                        text = separatorText,
+                        style = tabularStyle,
+                        color = colorProducer,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                } else {
+                    Text(
+                        text = separatorText,
+                        style = tabularStyle,
+                        color = color,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
                 NumberDigitRow(
-                    numberString = minutesStr,
+                    numberString = timeParts.minutes,
                     style = tabularStyle,
                     color = color,
                     countDown = effectiveCountDown,
+                    colorProducer = colorProducer,
                 )
             }
         }
-        if (periodStr.isNotEmpty()) {
+        if (timeParts.period.isNotEmpty()) {
             Spacer(modifier = Modifier.width(4.dp))
             AnimatedRollingText(
-                text = periodStr,
+                text = timeParts.period,
                 style = tabularStyle,
                 color = color,
                 countDown = effectiveCountDown,
                 overflow = TextOverflow.Ellipsis,
                 label = "TimePeriodAnimation",
+                colorProducer = colorProducer,
             )
         }
     }

@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +33,7 @@ fun NumberDigitRow(
     style: TextStyle = MaterialTheme.typography.displaySmall,
     color: Color = Color.Unspecified,
     countDown: Boolean? = null,
+    colorProducer: ColorProducer? = null,
 ) {
     val tabularStyle = style.withTabularFigures()
 
@@ -48,6 +51,7 @@ fun NumberDigitRow(
                         style = tabularStyle,
                         color = color,
                         countDown = countDown,
+                        colorProducer = colorProducer,
                     )
                 }
             }
@@ -62,6 +66,7 @@ fun AnimatedDigit(
     style: TextStyle = MaterialTheme.typography.displaySmall,
     color: Color = Color.Unspecified,
     countDown: Boolean? = null,
+    colorProducer: ColorProducer? = null,
 ) {
     val tabularStyle = style.withTabularFigures()
 
@@ -80,13 +85,23 @@ fun AnimatedDigit(
         label = "DigitAnimation",
         modifier = modifier.clipToBounds(),
     ) { c ->
-        Text(
-            text = c.toString(),
-            style = tabularStyle,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-        )
+        if (colorProducer != null) {
+            BasicText(
+                text = c.toString(),
+                style = tabularStyle,
+                color = colorProducer,
+                maxLines = 1,
+                softWrap = false,
+            )
+        } else {
+            Text(
+                text = c.toString(),
+                style = tabularStyle,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
