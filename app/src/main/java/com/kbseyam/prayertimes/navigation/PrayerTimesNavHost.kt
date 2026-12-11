@@ -32,6 +32,7 @@ import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -73,6 +75,8 @@ import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCityDetailR
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityDetailPlaceholder
 import com.kbseyam.prayertimes.feature.settings.presentation.SettingsRoute
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsRoute
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 private const val TAB_ORDINAL_METADATA_KEY = "tab_ordinal"
 private const val SAVED_CITIES_SCENE_KEY = "saved_cities_list_detail"
@@ -80,6 +84,12 @@ private const val SETTINGS_SCENE_KEY = "settings_supporting_pane"
 
 private val TOP_LEVEL_ROUTES: Set<NavKey> = TopLevelDestination.entries
     .mapTo(linkedSetOf()) { it.route }
+
+@Immutable
+private data class SavedCitiesNavFlags(
+    val isEditMode: Boolean,
+    val isLoading: Boolean,
+)
 
 @Immutable
 data class ActiveShortcutContext(
@@ -102,7 +112,13 @@ fun PrayerTimesNavHost(
     val context = LocalContext.current
     val presetPromptState by mainViewModel.presetPromptState.collectAsStateWithLifecycle()
     val savedCitiesViewModel: SavedCitiesViewModel = hiltViewModel()
-    val savedCitiesUiState by savedCitiesViewModel.uiState.collectAsStateWithLifecycle()
+    val savedCitiesFlags by remember(savedCitiesViewModel) {
+        savedCitiesViewModel.uiState
+            .map { SavedCitiesNavFlags(isEditMode = it.isEditMode, isLoading = it.isLoading) }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(
+        initialValue = SavedCitiesNavFlags(isEditMode = false, isLoading = true),
+    )
     var refreshShortcutTick by rememberSaveable { mutableIntStateOf(0) }
     var hasCitySearchQuery by rememberSaveable { mutableStateOf(false) }
     var isQiblaModalOpen by rememberSaveable { mutableStateOf(false) }
@@ -121,8 +137,13 @@ fun PrayerTimesNavHost(
     }
 
     presetPromptState?.let { prompt ->
+        val configuration = LocalConfiguration.current
+        val activeLocale = remember(configuration) { configuration.locales[0] }
+        val countryName = remember(prompt.locationData, activeLocale, context) {
+            prompt.locationData.getLocalizedCountryName(context)
+        }
         CountryPresetDialog(
-            countryName = prompt.locationData.getLocalizedCountryName(context),
+            countryName = countryName,
             recommendedPreset = prompt.recommendedPreset,
             onApply = mainViewModel::onApplyRecommendedPreset,
             onDismiss = mainViewModel::onDismissPresetPrompt,
@@ -264,16 +285,16 @@ fun PrayerTimesNavHost(
     val canFocusSearch = navigationState.currentRoute is CitySearchDestination
     val isModalOpen = (presetPromptState != null) || isQiblaModalOpen
     val canDismissMode = isModalOpen ||
-        (isOnSavedCitiesScreen && savedCitiesUiState.isEditMode) ||
+        (isOnSavedCitiesScreen && savedCitiesFlags.isEditMode) ||
         (canFocusSearch && hasCitySearchQuery)
     val shortcutContext = ActiveShortcutContext(
         showTopLevelNavigation = shouldShowNavBar && !isModalOpen,
         canRefreshLocation = canRefreshLocation && !isModalOpen,
-        canAddCity = isOnSavedCitiesScreen && !savedCitiesUiState.isLoading && !isModalOpen,
+        canAddCity = isOnSavedCitiesScreen && !savedCitiesFlags.isLoading && !isModalOpen,
         canFocusSearch = canFocusSearch && !isModalOpen,
         canDismissMode = canDismissMode,
     )
-    LaunchedEffect(shortcutContext) {
+    SideEffect(shortcutContext, onShortcutContextChanged) {
         onShortcutContextChanged(shortcutContext)
     }
 
@@ -365,7 +386,7 @@ fun PrayerTimesNavHost(
                                     true
                                 }
                                 isOnSavedCitiesScreen && event.key == Key.N &&
-                                    !savedCitiesUiState.isLoading -> {
+                                    !savedCitiesFlags.isLoading -> {
                                     navigator.navigate(
                                         CitySearchDestination(purpose = CitySearchPurpose.ADD_SAVED_CITY),
                                     )
@@ -379,7 +400,7 @@ fun PrayerTimesNavHost(
                             true
                         }
                         isOnSavedCitiesScreen && event.key == Key.Escape &&
-                            savedCitiesUiState.isEditMode -> {
+                            savedCitiesFlags.isEditMode -> {
                             savedCitiesViewModel.onToggleEditMode()
                             true
                         }

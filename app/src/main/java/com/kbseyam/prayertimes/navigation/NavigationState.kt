@@ -43,7 +43,7 @@ fun rememberNavigationState(
         }
     }
 
-    val backStacks: Map<NavKey, NavBackStack<NavKey>> = remember(orderedTopLevelRoutes) {
+    val backStacks: Map<NavKey, NavBackStack<NavKey>> = remember(orderedTopLevelRoutes, stackList) {
         orderedTopLevelRoutes.zip(stackList).toMap()
     }
 
@@ -91,17 +91,30 @@ fun NavigationState.toEntries(
         listOf(saveableDecorator, viewModelDecorator)
     }
 
-    val decoratedEntries = backStacks.mapValues { [topLevelKey, stack] ->
-        key(topLevelKey) {
+    val currentTopLevel = topLevelRoute
+    var startEntries: List<NavEntry<NavKey>> = emptyList()
+    var currentEntries: List<NavEntry<NavKey>> = emptyList()
+
+    backStacks.forEach { [topLevelKey, stack] ->
+        val entries = key(topLevelKey) {
             rememberDecoratedNavEntries(
                 backStack = stack,
                 entryDecorators = decorators,
                 entryProvider = entryProvider,
             )
         }
+        if (topLevelKey == startRoute) {
+            startEntries = entries
+        } else if (topLevelKey == currentTopLevel) {
+            currentEntries = entries
+        }
     }
 
-    return remember(stacksInUse, decoratedEntries.values.toList()) {
-        stacksInUse.flatMap { decoratedEntries[it] ?: emptyList() }
+    return remember(startEntries, currentEntries) {
+        if (currentEntries.isEmpty()) {
+            startEntries
+        } else {
+            startEntries + currentEntries
+        }
     }
 }
