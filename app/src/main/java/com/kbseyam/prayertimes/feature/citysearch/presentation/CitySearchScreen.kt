@@ -54,6 +54,8 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -80,6 +82,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -91,6 +94,8 @@ import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 @Composable
@@ -101,7 +106,6 @@ fun CitySearchRoute(
     modifier: Modifier = Modifier,
     onHasSearchQueryChanged: (Boolean) -> Unit = {},
 ) {
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnCitySelected by rememberUpdatedState(onCitySelected)
 
@@ -114,7 +118,7 @@ fun CitySearchRoute(
     }
 
     CitySearchScreen(
-        searchQuery = searchQuery,
+        searchQueryFlow = viewModel.searchQuery,
         uiState = uiState,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onClearSearch = viewModel::onClearSearch,
@@ -138,6 +142,36 @@ fun CitySearchScreen(
     onHasSearchQueryChanged: (Boolean) -> Unit = {},
     purpose: CitySearchPurpose = uiState.purpose,
 ) {
+    val searchQueryFlow = remember { MutableStateFlow(searchQuery) }
+    SideEffect(searchQuery) {
+        searchQueryFlow.value = searchQuery
+    }
+
+    CitySearchScreen(
+        searchQueryFlow = searchQueryFlow,
+        uiState = uiState,
+        onSearchQueryChange = onSearchQueryChange,
+        onClearSearch = onClearSearch,
+        onCityClick = onCityClick,
+        onNavigateBack = onNavigateBack,
+        modifier = modifier,
+        onHasSearchQueryChanged = onHasSearchQueryChanged,
+        purpose = purpose,
+    )
+}
+
+@Composable
+fun CitySearchScreen(
+    searchQueryFlow: StateFlow<String>,
+    uiState: CitySearchUiState,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onCityClick: (CityEntity) -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onHasSearchQueryChanged: (Boolean) -> Unit = {},
+    purpose: CitySearchPurpose = uiState.purpose,
+) {
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
@@ -152,11 +186,6 @@ fun CitySearchScreen(
     val haptic = LocalHapticFeedback.current
     val isDesktop = rememberIsDesktopEnvironment()
     val currentOnHasSearchQueryChanged by rememberUpdatedState(onHasSearchQueryChanged)
-    val hasSearchQuery = searchQuery.isNotEmpty()
-
-    LaunchedEffect(hasSearchQuery) {
-        currentOnHasSearchQueryChanged(hasSearchQuery)
-    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -164,7 +193,7 @@ fun CitySearchScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    SideEffect(Unit) {
         focusRequester.requestFocus()
     }
 
@@ -178,7 +207,7 @@ fun CitySearchScreen(
                             focusRequester.requestFocus()
                             true
                         }
-                        event.key == Key.Escape && searchQuery.isNotEmpty() -> {
+                        event.key == Key.Escape && searchQueryFlow.value.isNotEmpty() -> {
                             onClearSearch()
                             true
                         }
@@ -190,111 +219,18 @@ fun CitySearchScreen(
             },
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 840.dp)
-                            .padding(
-                                start = 4.dp,
-                                end = horizontalPadding,
-                                top = 8.dp,
-                                bottom = 12.dp,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val backLabel = stringResource(R.string.city_search_back)
-                        TooltipIconButton(
-                            tooltipText = backLabel,
-                            onClick = onNavigateBack,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = backLabel,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        OutlinedTextField(
-                            value = searchQuery,
-                            onValueChange = onSearchQueryChange,
-                            modifier = Modifier
-                                .weight(1f)
-                                .focusRequester(focusRequester),
-                            label = {
-                                Text(
-                                    text = stringResource(
-                                        if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
-                                            R.string.city_search_add_label
-                                        } else {
-                                            R.string.city_search_label
-                                        },
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            placeholder = {
-                                Text(
-                                    text = stringResource(R.string.city_search_hint),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = null,
-                                )
-                            },
-                            trailingIcon = {
-                                AnimatedVisibility(
-                                    visible = searchQuery.isNotEmpty(),
-                                    enter = fadeIn(),
-                                    exit = fadeOut(),
-                                ) {
-                                    val clearLabel = stringResource(R.string.city_search_clear)
-                                    val clearTooltip = stringResource(
-                                        if (isDesktop) R.string.city_search_clear_tooltip else R.string.city_search_clear,
-                                    )
-                                    TooltipIconButton(
-                                        tooltipText = clearTooltip,
-                                        onClick = onClearSearch,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = clearLabel,
-                                        )
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.extraLarge,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = { keyboardController?.hide() },
-                            ),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                        )
-                    }
-                }
-            }
+            CitySearchTopBar(
+                searchQueryFlow = searchQueryFlow,
+                onSearchQueryChange = onSearchQueryChange,
+                onClearSearch = onClearSearch,
+                onNavigateBack = onNavigateBack,
+                onHasSearchQueryChanged = currentOnHasSearchQueryChanged,
+                purpose = purpose,
+                focusRequester = focusRequester,
+                isDesktop = isDesktop,
+                horizontalPadding = horizontalPadding,
+                onSearchAction = { keyboardController?.hide() },
+            )
         },
     ) { innerPadding ->
         Box(
@@ -317,33 +253,12 @@ fun CitySearchScreen(
                 }
 
                 uiState.localCities.isEmpty() && uiState.cities.isEmpty() -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .consumeWindowInsets(innerPadding)
-                            .verticalScroll(rememberScrollState())
-                            .padding(innerPadding)
-                            .padding(horizontal = horizontalPadding, vertical = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SearchOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.city_search_empty,
-                                uiState.debouncedQuery.ifBlank { searchQuery },
-                            ),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    CitySearchEmptyState(
+                        debouncedQuery = uiState.debouncedQuery,
+                        searchQueryFlow = searchQueryFlow,
+                        horizontalPadding = horizontalPadding,
+                        innerPadding = innerPadding,
+                    )
                 }
 
                 else -> {
@@ -463,6 +378,172 @@ fun CitySearchScreen(
 }
 
 @Composable
+private fun CitySearchEmptyState(
+    debouncedQuery: String,
+    searchQueryFlow: StateFlow<String>,
+    horizontalPadding: Dp,
+    innerPadding: PaddingValues,
+) {
+    val liveQuery by searchQueryFlow.collectAsStateWithLifecycle()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .consumeWindowInsets(innerPadding)
+            .verticalScroll(rememberScrollState())
+            .padding(innerPadding)
+            .padding(horizontal = horizontalPadding, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.SearchOff,
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(
+                R.string.city_search_empty,
+                debouncedQuery.ifBlank { liveQuery },
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun CitySearchTopBar(
+    searchQueryFlow: StateFlow<String>,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onHasSearchQueryChanged: (Boolean) -> Unit,
+    purpose: CitySearchPurpose,
+    focusRequester: FocusRequester,
+    isDesktop: Boolean,
+    horizontalPadding: Dp,
+    onSearchAction: () -> Unit,
+) {
+    val searchQueryState = searchQueryFlow.collectAsStateWithLifecycle()
+    val hasSearchQuery by remember {
+        computedStateOf { searchQueryState.value.isNotEmpty() }
+    }
+
+    SideEffect(hasSearchQuery) {
+        onHasSearchQueryChanged(hasSearchQuery)
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 840.dp)
+                    .padding(
+                        start = 4.dp,
+                        end = horizontalPadding,
+                        top = 8.dp,
+                        bottom = 12.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val backLabel = stringResource(R.string.city_search_back)
+                TooltipIconButton(
+                    tooltipText = backLabel,
+                    onClick = onNavigateBack,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = backLabel,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                OutlinedTextField(
+                    value = searchQueryState.value,
+                    onValueChange = onSearchQueryChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester),
+                    label = {
+                        Text(
+                            text = stringResource(
+                                if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                    R.string.city_search_add_label
+                                } else {
+                                    R.string.city_search_label
+                                },
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.city_search_hint),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingIcon = {
+                        AnimatedVisibility(
+                            visible = hasSearchQuery,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            val clearLabel = stringResource(R.string.city_search_clear)
+                            val clearTooltip = stringResource(
+                                if (isDesktop) R.string.city_search_clear_tooltip else R.string.city_search_clear,
+                            )
+                            TooltipIconButton(
+                                tooltipText = clearTooltip,
+                                onClick = onClearSearch,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = clearLabel,
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { onSearchAction() },
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CityResultItem(
     city: CityEntity,
     activeLocale: Locale,
@@ -470,9 +551,7 @@ private fun CityResultItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val localizedCityName = remember(city.id, activeLocale) {
-        city.getLocalizedName(activeLocale)
-    }
+    val localizedCityName = city.getLocalizedName(activeLocale)
     val localizedCountryName = remember(city.country, activeLocale) {
         city.getLocalizedCountryName(activeLocale)
     }
