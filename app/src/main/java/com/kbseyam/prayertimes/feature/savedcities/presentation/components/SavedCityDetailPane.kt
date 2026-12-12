@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,10 +50,14 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,11 +80,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
+import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
@@ -173,6 +180,13 @@ fun SavedCityDetailPane(
     val nowProvider = remember(nowState) { { nowState.value } }
     val schedule = citySchedule.schedule
     val city = citySchedule.city
+    val isToday = schedule.date == citySchedule.cityLocalDate
+    var expandedPrayerType by rememberSaveable(city.id) { mutableStateOf<PrayerType?>(null) }
+    LaunchedEffect(isToday) {
+        if (!isToday) {
+            expandedPrayerType = null
+        }
+    }
     val offsetLabel = rememberFormattedOffsetDelta(citySchedule.timezoneOffsetDeltaSeconds)
     val scrollState = rememberScrollState()
     val cityDisplayName = remember(city, activeLocale) { city.getLocalizedName(activeLocale) }
@@ -376,6 +390,16 @@ fun SavedCityDetailPane(
                         date = schedule.date,
                         use24HourFormat = use24HourFormat,
                         locale = activeLocale,
+                        isExpanded = isToday && (expandedPrayerType == prayerItem.type),
+                        isExpandable = isToday,
+                        onToggleExpand = {
+                            expandedPrayerType = if (expandedPrayerType == prayerItem.type) {
+                                null
+                            } else {
+                                prayerItem.type
+                            }
+                        },
+                        nowProvider = nowProvider,
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer {
@@ -554,6 +578,10 @@ private fun DetailPrayerRow(
     date: LocalDate,
     use24HourFormat: Boolean,
     locale: Locale,
+    isExpanded: Boolean,
+    isExpandable: Boolean,
+    onToggleExpand: () -> Unit,
+    nowProvider: () -> Instant,
     modifier: Modifier = Modifier,
 ) {
     val containerColorState = animateColorAsState(
@@ -585,68 +613,109 @@ private fun DetailPrayerRow(
         else -> MaterialTheme.colorScheme.primary
     }
 
+    val haptic = LocalHapticFeedback.current
+    val clickActionLabel = stringResource(
+        if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+    )
+    val interactionModifier = if (isExpandable) {
+        Modifier
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(
+                onClickLabel = clickActionLabel,
+            ) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleExpand()
+            }
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
             .drawBehind {
                 drawRect(containerColorState.value)
             }
+            .then(interactionModifier)
             .semantics(mergeDescendants = true) {},
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .drawBehind {
-                        drawRect(iconContainerColorState.value)
-                    },
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = getPrayerIcon(prayerItem.type),
-                    contentDescription = null,
-                    tint = iconTintColor,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(getPrayerDisplayNameResId(prayerItem.type, date)),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (prayerItem.isNext) {
-                    Text(
-                        text = stringResource(
-                            if (prayerItem.type.isActualPrayer) R.string.next_prayer else R.string.next_time,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else if (prayerItem.isCurrent) {
-                    Text(
-                        text = stringResource(R.string.current_prayer),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .drawBehind {
+                            drawRect(iconContainerColorState.value)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = getPrayerIcon(prayerItem.type),
+                        contentDescription = null,
+                        tint = iconTintColor,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(getPrayerDisplayNameResId(prayerItem.type, date)),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = contentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (prayerItem.isNext) {
+                        Text(
+                            text = stringResource(
+                                if (prayerItem.type.isActualPrayer) R.string.next_prayer else R.string.next_time,
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else if (prayerItem.isCurrent) {
+                        Text(
+                            text = stringResource(R.string.current_prayer),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                AnimatedTimeRow(
+                    localTime = prayerItem.localTime,
+                    use24HourFormat = use24HourFormat,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = contentColor,
+                    locale = locale,
+                )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            AnimatedTimeRow(
-                localTime = prayerItem.localTime,
-                use24HourFormat = use24HourFormat,
-                style = MaterialTheme.typography.titleLarge,
-                color = contentColor,
+
+            AnimatedPrayerRelativeTimeStrip(
+                visible = isExpanded,
+                targetInstant = prayerItem.instant,
+                nowProvider = nowProvider,
                 locale = locale,
+                textColor = if (prayerItem.isNext) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                iconTint = when {
+                    prayerItem.isNext -> MaterialTheme.colorScheme.primary
+                    prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.primary
+                },
+                dividerColor = if (prayerItem.isNext) {
+                    MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.14f)
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                },
             )
         }
     }
