@@ -198,6 +198,16 @@ fun formatLocalizedNumber(
     number: Int,
     locale: Locale = Locale.getDefault(),
     useGrouping: Boolean = false,
+): String = formatLocalizedNumber(
+    number = number.toLong(),
+    locale = locale,
+    useGrouping = useGrouping,
+)
+
+fun formatLocalizedNumber(
+    number: Long,
+    locale: Locale = Locale.getDefault(),
+    useGrouping: Boolean = false,
 ): String {
     val map = numberFormatThreadLocal.get() ?: HashMap<String, NumberFormat>(4).also {
         numberFormatThreadLocal.set(it)

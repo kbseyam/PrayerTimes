@@ -103,6 +103,17 @@
     <string name="city_local_time_icon_desc">التوقيت المحلي للمدينة</string>
     <string name="auto_configure_icon_desc">تحسين الإعداد التلقائي</string>
     <string name="selected_icon_desc">محدد</string>
+    <string name="prayer_relative_now">الآن</string>
+    <string name="prayer_relative_in_hours_minutes">بعد %1$s س %2$s د</string>
+    <string name="prayer_relative_in_hours">بعد %1$s س</string>
+    <string name="prayer_relative_in_minutes">بعد %1$s د</string>
+    <string name="prayer_relative_in_seconds">بعد %1$s ث</string>
+    <string name="prayer_relative_ago_hours_minutes">منذ %1$s س %2$s د</string>
+    <string name="prayer_relative_ago_hours">منذ %1$s س</string>
+    <string name="prayer_relative_ago_minutes">منذ %1$s د</string>
+    <string name="prayer_relative_ago_seconds">منذ %1$s ث</string>
+    <string name="prayer_card_expand_action">عرض الوقت المتبقي أو المنقضي</string>
+    <string name="prayer_card_collapse_action">إخفاء الوقت المتبقي أو المنقضي</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
