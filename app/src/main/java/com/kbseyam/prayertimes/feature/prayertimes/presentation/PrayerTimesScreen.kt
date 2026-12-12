@@ -39,6 +39,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -238,6 +239,15 @@ fun PrayerTimesScreen(
             contentAlignment = Alignment.TopCenter,
         ) {
             val schedule = uiState.schedule
+            val isToday = (schedule != null) && (schedule.date == uiState.cityToday)
+            var expandedAccordionKey by rememberSaveable { mutableStateOf<PrayerAccordionKey?>(null) }
+
+            LaunchedEffect(isToday) {
+                if (!isToday) {
+                    expandedAccordionKey = null
+                }
+            }
+
             if (schedule != null) {
                 val scrollState = rememberScrollState()
                 val cachedNextDayFajrHolder = remember { NextDayFajrCacheHolder(schedule.nextDayFajr) }
@@ -265,7 +275,7 @@ fun PrayerTimesScreen(
                         isLoadingLocation = uiState.isLoadingLocation,
                         use24HourFormat = use24HourFormat,
                         currentInstant = currentInstant,
-                        isCurrentDay = (schedule.date == uiState.cityToday),
+                        isCurrentDay = isToday,
                         isDesktop = isDesktop,
                         context = context,
                         locale = activeLocale,
@@ -303,11 +313,22 @@ fun PrayerTimesScreen(
                     ) {
                         schedule.prayers.forEach { item ->
                             key(item.type) {
+                                val itemKey = item.type.toAccordionKey()
                                 PrayerCardItem(
                                     prayerItem = item,
                                     date = schedule.date,
                                     use24HourFormat = use24HourFormat,
                                     locale = activeLocale,
+                                    isExpanded = isToday && (expandedAccordionKey == itemKey),
+                                    isExpandable = isToday,
+                                    onToggleExpand = {
+                                        expandedAccordionKey = if (expandedAccordionKey == itemKey) {
+                                            null
+                                        } else {
+                                            itemKey
+                                        }
+                                    },
+                                    currentInstant = currentInstant,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -325,6 +346,16 @@ fun PrayerTimesScreen(
                                 fajrItem = nextDayFajr,
                                 use24HourFormat = use24HourFormat,
                                 locale = activeLocale,
+                                isExpanded = isToday && (expandedAccordionKey == PrayerAccordionKey.NEXT_DAY_FAJR),
+                                isExpandable = isToday,
+                                onToggleExpand = {
+                                    expandedAccordionKey = if (expandedAccordionKey == PrayerAccordionKey.NEXT_DAY_FAJR) {
+                                        null
+                                    } else {
+                                        PrayerAccordionKey.NEXT_DAY_FAJR
+                                    }
+                                },
+                                currentInstant = currentInstant,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
@@ -356,6 +387,25 @@ fun PrayerTimesScreen(
 private class NextDayFajrCacheHolder(
     var value: PrayerItem?,
 )
+
+private enum class PrayerAccordionKey {
+    FAJR,
+    SUNRISE,
+    DHUHR,
+    ASR,
+    MAGHRIB,
+    ISHA,
+    NEXT_DAY_FAJR,
+}
+
+private fun PrayerType.toAccordionKey(): PrayerAccordionKey = when (this) {
+    PrayerType.FAJR -> PrayerAccordionKey.FAJR
+    PrayerType.SUNRISE -> PrayerAccordionKey.SUNRISE
+    PrayerType.DHUHR -> PrayerAccordionKey.DHUHR
+    PrayerType.ASR -> PrayerAccordionKey.ASR
+    PrayerType.MAGHRIB -> PrayerAccordionKey.MAGHRIB
+    PrayerType.ISHA -> PrayerAccordionKey.ISHA
+}
 
 private val previewCityDate = LocalDate.now(ZoneId.of("Asia/Riyadh"))
 

@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,7 +35,10 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 import java.time.LocalTime
 import java.util.Locale
@@ -41,13 +49,32 @@ fun NextDayFajrCard(
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
     locale: Locale = LocalConfiguration.current.locales[0],
+    isExpanded: Boolean = false,
+    isExpandable: Boolean = false,
+    onToggleExpand: () -> Unit = {},
+    currentInstant: StateFlow<Instant> = MutableStateFlow(fajrItem.instant),
 ) {
     val subtleContainerColor = lerp(
         start = MaterialTheme.colorScheme.background,
         stop = MaterialTheme.colorScheme.surfaceContainerLow,
         fraction = 0.45f,
     )
-
+    val haptic = LocalHapticFeedback.current
+    val clickActionLabel = stringResource(
+        if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+    )
+    val interactionModifier = if (isExpandable) {
+        Modifier
+            .pointerHoverIcon(PointerIcon.Hand)
+            .clickable(
+                onClickLabel = clickActionLabel,
+            ) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleExpand()
+            }
+    } else {
+        Modifier
+    }
     Card(
         modifier = modifier.semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.medium,
@@ -56,54 +83,70 @@ fun NextDayFajrCard(
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .then(interactionModifier),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(32.dp),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = getPrayerIcon(PrayerType.FAJR),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = getPrayerIcon(PrayerType.FAJR),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.prayer_fajr),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.tomorrow),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
 
-            Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.prayer_fajr),
-                    style = MaterialTheme.typography.titleSmall,
+                AnimatedTimeRow(
+                    localTime = fajrItem.localTime,
+                    use24HourFormat = use24HourFormat,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(R.string.tomorrow),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    locale = locale,
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            AnimatedTimeRow(
-                localTime = fajrItem.localTime,
-                use24HourFormat = use24HourFormat,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+            AnimatedPrayerRelativeTimeStrip(
+                visible = isExpanded,
+                targetInstant = fajrItem.instant,
+                currentInstant = currentInstant,
                 locale = locale,
+                textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             )
         }
     }
