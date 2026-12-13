@@ -15,6 +15,7 @@ import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateAllNotificationsUseCase
+import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateJumuahNotificationUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdatePrayerNotificationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,6 +34,7 @@ class AlarmSettingsViewModel @Inject constructor(
     getUserSettingsUseCase: GetUserSettingsUseCase,
     private val updateAllNotificationsUseCase: UpdateAllNotificationsUseCase,
     private val updatePrayerNotificationUseCase: UpdatePrayerNotificationUseCase,
+    private val updateJumuahNotificationUseCase: UpdateJumuahNotificationUseCase,
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
 ) : ViewModel() {
 
@@ -45,6 +47,7 @@ class AlarmSettingsViewModel @Inject constructor(
         AlarmSettingsUiState(
             isMasterNotificationEnabled = prefs.isNotificationEnabled,
             disabledPrayerNotifications = prefs.disabledPrayerNotifications,
+            isJumuahNotificationEnabled = prefs.isJumuahNotificationEnabled,
             hasNotificationPermission = checkNotificationPermission(),
             isNotificationChannelBlocked = checkNotificationChannelBlocked(),
             canScheduleExactAlarms = prayerAlarmScheduler.canScheduleExactAlarms(),
@@ -99,6 +102,12 @@ class AlarmSettingsViewModel @Inject constructor(
     fun onTogglePrayerNotification(prayerType: PrayerType, enabled: Boolean) {
         viewModelScope.launch {
             updatePrayerNotificationUseCase(prayerType, enabled)
+        }
+    }
+
+    fun onToggleJumuahNotification(enabled: Boolean) {
+        viewModelScope.launch {
+            updateJumuahNotificationUseCase(enabled)
         }
     }
 

@@ -7,6 +7,7 @@ import com.kbseyam.prayertimes.core.model.PrayerType
 data class AlarmSettingsUiState(
     val isMasterNotificationEnabled: Boolean = true,
     val disabledPrayerNotifications: Set<PrayerType> = emptySet(),
+    val isJumuahNotificationEnabled: Boolean = true,
     val hasNotificationPermission: Boolean = true,
     val isNotificationChannelBlocked: Boolean = false,
     val canScheduleExactAlarms: Boolean = true,

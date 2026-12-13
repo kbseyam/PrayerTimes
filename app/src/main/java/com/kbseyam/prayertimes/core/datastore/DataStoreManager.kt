@@ -78,6 +78,7 @@ class DataStoreManager @Inject constructor(
 
         val IS_NOTIFICATION_ENABLED = booleanPreferencesKey("is_notification_enabled")
         val DISABLED_PRAYER_NOTIFICATIONS = stringSetPreferencesKey("disabled_prayer_notifications")
+        val IS_JUMUAH_NOTIFICATION_ENABLED = booleanPreferencesKey("is_jumuah_notification_enabled")
         val DARK_THEME_CONFIG = stringPreferencesKey("dark_theme_config")
         val PENDING_PRESET_PROMPT_COUNTRY = stringPreferencesKey("pending_preset_prompt_country")
         val SAVED_CITY_IDS = stringPreferencesKey("saved_city_ids")
@@ -164,6 +165,7 @@ class DataStoreManager @Inject constructor(
             calculationConfig = config,
             isNotificationEnabled = preferences[PreferencesKeys.IS_NOTIFICATION_ENABLED] ?: true,
             disabledPrayerNotifications = disabledPrayers,
+            isJumuahNotificationEnabled = preferences[PreferencesKeys.IS_JUMUAH_NOTIFICATION_ENABLED] ?: true,
             darkThemeConfig = darkThemeConfig,
             pendingPresetPromptCountryCode = pendingPresetPromptCountryCode,
         )
@@ -279,6 +281,7 @@ class DataStoreManager @Inject constructor(
 
             putBoolean("is_notification_enabled", preferences.isNotificationEnabled)
             putStringSet("disabled_prayer_notifications", preferences.disabledPrayerNotifications.map { it.name }.toSet())
+            putBoolean("is_jumuah_notification_enabled", preferences.isJumuahNotificationEnabled)
             putString("dark_theme_config", preferences.darkThemeConfig.name)
             if (!preferences.pendingPresetPromptCountryCode.isNullOrBlank()) {
                 putString("pending_preset_prompt_country", preferences.pendingPresetPromptCountryCode)
@@ -420,6 +423,7 @@ class DataStoreManager @Inject constructor(
             calculationConfig = config,
             isNotificationEnabled = cachePrefs.getBoolean("is_notification_enabled", true),
             disabledPrayerNotifications = disabledPrayers,
+            isJumuahNotificationEnabled = cachePrefs.getBoolean("is_jumuah_notification_enabled", true),
             darkThemeConfig = darkThemeConfig,
             pendingPresetPromptCountryCode = pendingPresetPromptCountryCode,
         )
@@ -649,6 +653,12 @@ class DataStoreManager @Inject constructor(
                 current + prayerType.name
             }
             preferences[PreferencesKeys.DISABLED_PRAYER_NOTIFICATIONS] = updated
+        }
+    }
+
+    suspend fun updateJumuahNotification(enabled: Boolean) {
+        editUserPreferences { preferences ->
+            preferences[PreferencesKeys.IS_JUMUAH_NOTIFICATION_ENABLED] = enabled
         }
     }
 

@@ -224,6 +224,8 @@
     <string name="alarm_settings_reminder_prefix">التنبيه</string>
     <string name="alarm_settings_status_active">نشط</string>
     <string name="alarm_settings_status_muted">مكتوم</string>
+    <string name="alarm_prayer_dhuhr_days">الظهر (السبت – الخميس)</string>
+    <string name="alarm_prayer_jumuah_days">الجمعة (أيام الجمعة)</string>
 
     <!-- Notification Channel & Messages -->
     <string name="prayer_notification_channel_name">مواقيت الصلاة والأذان</string>

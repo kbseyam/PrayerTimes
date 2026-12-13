@@ -20,6 +20,7 @@ class AlarmSettingsUseCasesTest {
 
     private class FakeSettingsRepository : SettingsRepository {
         var masterNotificationEnabled: Boolean = true
+        var jumuahNotificationEnabled: Boolean = true
         val disabledPrayers = mutableSetOf<PrayerType>()
 
         override fun getUserPreferences(): Flow<UserPreferences> {
@@ -27,6 +28,7 @@ class AlarmSettingsUseCasesTest {
                 UserPreferences(
                     isNotificationEnabled = masterNotificationEnabled,
                     disabledPrayerNotifications = disabledPrayers,
+                    isJumuahNotificationEnabled = jumuahNotificationEnabled,
                 )
             )
         }
@@ -41,6 +43,10 @@ class AlarmSettingsUseCasesTest {
             } else {
                 disabledPrayers.add(prayerType)
             }
+        }
+
+        override suspend fun updateJumuahNotification(enabled: Boolean) {
+            jumuahNotificationEnabled = enabled
         }
 
         override suspend fun updateCalculationMethod(method: CalculationMethod) {}
@@ -75,5 +81,17 @@ class AlarmSettingsUseCasesTest {
 
         useCase(PrayerType.FAJR, true)
         assertFalse(fakeRepository.disabledPrayers.contains(PrayerType.FAJR))
+    }
+
+    @Test
+    fun updateJumuahNotification_updatesJumuahIndependentlyFromDhuhr() = runBlocking {
+        val useCase = UpdateJumuahNotificationUseCase(fakeRepository, testDispatcher)
+
+        useCase(false)
+        assertFalse(fakeRepository.jumuahNotificationEnabled)
+        assertFalse(fakeRepository.disabledPrayers.contains(PrayerType.DHUHR))
+
+        useCase(true)
+        assertTrue(fakeRepository.jumuahNotificationEnabled)
     }
 }

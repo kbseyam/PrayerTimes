@@ -46,6 +46,7 @@ class PrayerAlarmSynchronizerImpl internal constructor(
         val calculationConfig: CalculationConfig,
         val isNotificationEnabled: Boolean,
         val disabledPrayerNotifications: Set<PrayerType>,
+        val isJumuahNotificationEnabled: Boolean,
         val cityToday: LocalDate,
     )
 
@@ -63,6 +64,7 @@ class PrayerAlarmSynchronizerImpl internal constructor(
                     calculationConfig = preferences.calculationConfig,
                     isNotificationEnabled = preferences.isNotificationEnabled,
                     disabledPrayerNotifications = preferences.disabledPrayerNotifications,
+                    isJumuahNotificationEnabled = preferences.isJumuahNotificationEnabled,
                     cityToday = today,
                 )
 

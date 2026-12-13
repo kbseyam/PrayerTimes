@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -47,6 +48,7 @@ fun PrayerAlarmCard(
     isMasterEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes titleResId: Int = prayerType.nameResId,
     haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
     val effectiveEnabled = isPrayerEnabled && isMasterEnabled
@@ -120,7 +122,7 @@ fun PrayerAlarmCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(prayerType.nameResId),
+                    text = stringResource(titleResId),
                     style = MaterialTheme.typography.titleMedium,
                     color = if (isMasterEnabled) {
                         MaterialTheme.colorScheme.onSurface

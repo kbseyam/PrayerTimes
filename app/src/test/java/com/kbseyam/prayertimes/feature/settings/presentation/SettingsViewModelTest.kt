@@ -230,4 +230,5 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
     }
     override suspend fun updateAllNotifications(enabled: Boolean) {}
     override suspend fun updatePrayerNotification(prayerType: PrayerType, enabled: Boolean) {}
+    override suspend fun updateJumuahNotification(enabled: Boolean) {}
 }

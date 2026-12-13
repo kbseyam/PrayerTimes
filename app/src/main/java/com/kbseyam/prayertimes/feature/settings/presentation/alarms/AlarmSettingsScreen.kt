@@ -101,6 +101,7 @@ fun AlarmSettingsRoute(
         uiState = uiState,
         onToggleMasterNotification = viewModel::onToggleMasterNotification,
         onTogglePrayerNotification = viewModel::onTogglePrayerNotification,
+        onToggleJumuahNotification = viewModel::onToggleJumuahNotification,
         onNavigateBack = onNavigateBack,
         onRefreshPermissions = viewModel::refreshPermissions,
         showBackButton = showBackButton,
@@ -115,6 +116,7 @@ fun AlarmSettingsScreen(
     onTogglePrayerNotification: (PrayerType, Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleJumuahNotification: (Boolean) -> Unit = {},
     onRefreshPermissions: () -> Unit = {},
     showBackButton: Boolean = true,
 ) {
@@ -362,6 +364,11 @@ fun AlarmSettingsScreen(
                     PrayerType.entries.forEach { prayerType ->
                         key(prayerType) {
                             val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
+                            val titleResId = if (prayerType == PrayerType.DHUHR) {
+                                R.string.alarm_prayer_dhuhr_days
+                            } else {
+                                prayerType.nameResId
+                            }
                             PrayerAlarmCard(
                                 prayerType = prayerType,
                                 isPrayerEnabled = isPrayerEnabled,
@@ -369,9 +376,23 @@ fun AlarmSettingsScreen(
                                 onToggle = { enabled ->
                                     onTogglePrayerNotification(prayerType, enabled)
                                 },
+                                titleResId = titleResId,
                                 haptic = haptic,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                        }
+                        if (prayerType == PrayerType.DHUHR) {
+                            key("jumuah") {
+                                PrayerAlarmCard(
+                                    prayerType = PrayerType.DHUHR,
+                                    isPrayerEnabled = uiState.isJumuahNotificationEnabled,
+                                    isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
+                                    onToggle = onToggleJumuahNotification,
+                                    titleResId = R.string.alarm_prayer_jumuah_days,
+                                    haptic = haptic,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 }

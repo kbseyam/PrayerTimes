@@ -20,4 +20,5 @@ interface SettingsRepository {
     suspend fun updatePreset(method: CalculationMethod, madhab: AsrJuristic)
     suspend fun updateAllNotifications(enabled: Boolean)
     suspend fun updatePrayerNotification(prayerType: PrayerType, enabled: Boolean)
+    suspend fun updateJumuahNotification(enabled: Boolean)
 }

@@ -220,4 +220,37 @@ class PrayerCalculatorTest {
 
         assertNotNull(schedule)
     }
+
+    @Test
+    fun `Friday Dhuhr uses isJumuahNotificationEnabled independently from Dhuhr toggle`() {
+        val thursday = LocalDate.of(2026, 12, 3)
+        val friday = LocalDate.of(2026, 12, 4)
+        val location = LocationData.MAKKAH_DEFAULT
+
+        val thursdayDisabledDhuhr = calculator.calculateSchedule(
+            date = thursday,
+            locationData = location,
+            config = CalculationConfig(),
+            disabledPrayerNotifications = setOf(PrayerType.DHUHR),
+            isJumuahNotificationEnabled = true,
+        )
+        val fridayDisabledDhuhrEnabledJumuah = calculator.calculateSchedule(
+            date = friday,
+            locationData = location,
+            config = CalculationConfig(),
+            disabledPrayerNotifications = setOf(PrayerType.DHUHR),
+            isJumuahNotificationEnabled = true,
+        )
+        val fridayEnabledDhuhrDisabledJumuah = calculator.calculateSchedule(
+            date = friday,
+            locationData = location,
+            config = CalculationConfig(),
+            disabledPrayerNotifications = emptySet(),
+            isJumuahNotificationEnabled = false,
+        )
+
+        assertEquals(false, thursdayDisabledDhuhr.prayers.first { it.type == PrayerType.DHUHR }.isNotificationEnabled)
+        assertEquals(true, fridayDisabledDhuhrEnabledJumuah.prayers.first { it.type == PrayerType.DHUHR }.isNotificationEnabled)
+        assertEquals(false, fridayEnabledDhuhrDisabledJumuah.prayers.first { it.type == PrayerType.DHUHR }.isNotificationEnabled)
+    }
 }

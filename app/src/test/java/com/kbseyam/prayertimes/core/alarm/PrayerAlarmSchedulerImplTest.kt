@@ -257,4 +257,50 @@ class PrayerAlarmSchedulerImplTest {
         assertEquals(false, exactCalled)
         assertTrue(inexactCalled)
     }
+
+    @Test
+    fun `buildAlarmSchedulePlan marks Friday Dhuhr as Jumuah and Thursday Dhuhr as non-Jumuah`() {
+        // 2026-12-03 is Thursday; 2026-12-04 is Friday
+        val now = Instant.parse("2026-12-03T08:00:00Z")
+        val thursday = LocalDate.of(2026, 12, 3)
+        val friday = LocalDate.of(2026, 12, 4)
+
+        val todaySchedule = DailyPrayerSchedule(
+            date = thursday,
+            hijrahDate = null,
+            hijriDateFormatted = "23 Jumada II 1448 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = listOf(
+                PrayerItem(PrayerType.DHUHR, now.plusSeconds(3600), LocalTime.of(12, 0), isNotificationEnabled = true),
+            ),
+            currentPrayer = null,
+            nextPrayer = null,
+            timeRemainingToNext = null,
+        )
+        val tomorrowSchedule = DailyPrayerSchedule(
+            date = friday,
+            hijrahDate = null,
+            hijriDateFormatted = "24 Jumada II 1448 AH",
+            locationData = LocationData.MAKKAH_DEFAULT,
+            prayers = listOf(
+                PrayerItem(PrayerType.DHUHR, now.plusSeconds(90000), LocalTime.of(12, 0), isNotificationEnabled = true),
+            ),
+            currentPrayer = null,
+            nextPrayer = null,
+            timeRemainingToNext = null,
+        )
+
+        val plan = PrayerAlarmSchedulerImpl.buildAlarmSchedulePlan(
+            todaySchedule = todaySchedule,
+            tomorrowSchedule = tomorrowSchedule,
+            todayLocationName = "Makkah",
+            tomorrowLocationName = "Makkah",
+            now = now,
+        )
+
+        val todayDhuhr = plan.alarmsToSchedule.first { !it.isTomorrow }
+        val tomorrowDhuhr = plan.alarmsToSchedule.first { it.isTomorrow }
+        assertEquals(false, todayDhuhr.isJumuah)
+        assertEquals(true, tomorrowDhuhr.isJumuah)
+    }
 }

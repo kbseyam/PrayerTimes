@@ -148,4 +148,14 @@ class SettingsRepositoryImpl @Inject constructor(
         }
         Unit
     }
+
+    override suspend fun updateJumuahNotification(
+        enabled: Boolean,
+    ) = withContext(ioDispatcher + NonCancellable) {
+        dataStoreManager.updateJumuahNotification(enabled)
+        backgroundSyncScope.launch {
+            runCatching { prayerAlarmSynchronizer.syncAlarms(clearExisting = false) }
+        }
+        Unit
+    }
 }

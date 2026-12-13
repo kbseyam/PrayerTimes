@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneOffset
 
 class PrayerAlarmReceiverTest {
 
@@ -50,5 +52,55 @@ class PrayerAlarmReceiverTest {
         }
 
         assertFalse(result)
+    }
+
+    @Test
+    fun `resolvePrayerDisplayNameResId returns Jumuah when DHUHR has isJumuahExtra true`() {
+        assertEquals(
+            R.string.prayer_jumuah,
+            PrayerAlarmReceiver.resolvePrayerDisplayNameResId(
+                prayerType = PrayerType.DHUHR,
+                isJumuahExtra = true,
+            ),
+        )
+        assertEquals(
+            R.string.prayer_dhuhr,
+            PrayerAlarmReceiver.resolvePrayerDisplayNameResId(
+                prayerType = PrayerType.DHUHR,
+                isJumuahExtra = false,
+            ),
+        )
+        assertEquals(
+            R.string.prayer_asr,
+            PrayerAlarmReceiver.resolvePrayerDisplayNameResId(
+                prayerType = PrayerType.ASR,
+                isJumuahExtra = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `resolvePrayerDisplayNameResId falls back to prayerTimeMillis day of week when extra is absent`() {
+        val fridayNoonUtc = Instant.parse("2026-12-04T12:00:00Z").toEpochMilli()
+        val thursdayNoonUtc = Instant.parse("2026-12-03T12:00:00Z").toEpochMilli()
+
+        assertEquals(
+            R.string.prayer_jumuah,
+            PrayerAlarmReceiver.resolvePrayerDisplayNameResId(
+                prayerType = PrayerType.DHUHR,
+                isJumuahExtra = null,
+                prayerTimeMillis = fridayNoonUtc,
+                zoneId = ZoneOffset.UTC,
+            ),
+        )
+        assertEquals(
+            R.string.prayer_dhuhr,
+            PrayerAlarmReceiver.resolvePrayerDisplayNameResId(
+                prayerType = PrayerType.DHUHR,
+                isJumuahExtra = null,
+                prayerTimeMillis = thursdayNoonUtc,
+                zoneId = ZoneOffset.UTC,
+            ),
+        )
     }
 }

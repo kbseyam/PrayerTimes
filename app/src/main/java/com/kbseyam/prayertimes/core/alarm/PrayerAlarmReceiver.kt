@@ -24,6 +24,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -49,7 +52,20 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             return
         }
 
-        showPrayerNotification(context, prayerType, locationName)
+        val isJumuahExtra = if (intent.hasExtra(EXTRA_IS_JUMUAH)) {
+            intent.getBooleanExtra(EXTRA_IS_JUMUAH, false)
+        } else {
+            null
+        }
+        val prayerTimeMillis = intent.getLongExtra(EXTRA_PRAYER_TIME_MILLIS, -1L)
+
+        showPrayerNotification(
+            context = context,
+            prayerType = prayerType,
+            locationName = locationName,
+            isJumuahExtra = isJumuahExtra,
+            prayerTimeMillis = prayerTimeMillis,
+        )
         rescheduleUpcomingAlarms(context)
     }
 
@@ -82,7 +98,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun showPrayerNotification(context: Context, prayerType: PrayerType, locationName: String) {
+    private fun showPrayerNotification(
+        context: Context,
+        prayerType: PrayerType,
+        locationName: String,
+        isJumuahExtra: Boolean?,
+        prayerTimeMillis: Long,
+    ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val permissionCheck = ContextCompat.checkSelfPermission(
                 context,
@@ -98,7 +120,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
         createNotificationChannel(context, notificationManager)
 
-        val prayerNameResId = getPrayerDisplayNameResId(prayerType)
+        val prayerNameResId = resolvePrayerDisplayNameResId(
+            prayerType = prayerType,
+            isJumuahExtra = isJumuahExtra,
+            prayerTimeMillis = prayerTimeMillis,
+        )
         val prayerName = context.getString(prayerNameResId)
         val spec = resolveNotificationMessageSpec(prayerType)
 
@@ -154,26 +180,38 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         notificationManager.createNotificationChannel(channel)
     }
 
-    private fun getPrayerDisplayNameResId(prayerType: PrayerType): Int {
-        return when (prayerType) {
-            PrayerType.FAJR -> R.string.prayer_fajr
-            PrayerType.SUNRISE -> R.string.prayer_sunrise
-            PrayerType.DHUHR -> R.string.prayer_dhuhr
-            PrayerType.ASR -> R.string.prayer_asr
-            PrayerType.MAGHRIB -> R.string.prayer_maghrib
-            PrayerType.ISHA -> R.string.prayer_isha
-        }
-    }
-
     companion object {
         const val CHANNEL_ID = "prayer_adhan_channel"
         const val EXTRA_PRAYER_TYPE = "extra_prayer_type"
         const val EXTRA_LOCATION_NAME = "extra_location_name"
         const val EXTRA_PRAYER_TIME_MILLIS = "extra_prayer_time_millis"
+        const val EXTRA_IS_JUMUAH = "extra_is_jumuah"
 
         internal val GO_ASYNC_TIMEOUT: Duration = 8.seconds
         private const val NOTIFICATION_REQUEST_CODE_BASE = 1000
         private const val NOTIFICATION_ID_BASE = 2000
+
+        internal fun resolvePrayerDisplayNameResId(
+            prayerType: PrayerType,
+            isJumuahExtra: Boolean? = null,
+            prayerTimeMillis: Long = -1L,
+            zoneId: ZoneId = ZoneId.systemDefault(),
+        ): Int {
+            if (prayerType == PrayerType.DHUHR) {
+                val isFriday = isJumuahExtra ?: run {
+                    val instant = if (prayerTimeMillis > 0L) {
+                        Instant.ofEpochMilli(prayerTimeMillis)
+                    } else {
+                        Instant.now()
+                    }
+                    instant.atZone(zoneId).dayOfWeek == DayOfWeek.FRIDAY
+                }
+                if (isFriday) {
+                    return R.string.prayer_jumuah
+                }
+            }
+            return prayerType.nameResId
+        }
 
         internal data class NotificationMessageSpec(
             val titleResId: Int,

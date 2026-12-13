@@ -224,6 +224,8 @@
     <string name="alarm_settings_reminder_prefix">Reminder</string>
     <string name="alarm_settings_status_active">active</string>
     <string name="alarm_settings_status_muted">muted</string>
+    <string name="alarm_prayer_dhuhr_days">Dhuhr (Sat–Thu)</string>
+    <string name="alarm_prayer_jumuah_days">Jumu\'ah (Fridays)</string>
 
     <!-- Notification Channel & Messages -->
     <string name="prayer_notification_channel_name">Prayer Times &amp; Adhan</string>

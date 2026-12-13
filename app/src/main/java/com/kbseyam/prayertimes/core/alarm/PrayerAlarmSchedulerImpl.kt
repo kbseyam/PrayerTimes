@@ -10,6 +10,7 @@ import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,18 +47,28 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
                 prayerItem = alarm.prayerItem,
                 locationName = alarm.locationName,
                 isTomorrow = alarm.isTomorrow,
+                isJumuah = alarm.isJumuah,
             )
         }
     }
 
     override fun schedulePrayerAlarm(prayerItem: PrayerItem, locationName: String) {
-        schedulePrayerAlarm(prayerItem, locationName, isTomorrow = false)
+        schedulePrayerAlarm(prayerItem, locationName, isTomorrow = false, isJumuah = false)
     }
 
     override fun schedulePrayerAlarm(
         prayerItem: PrayerItem,
         locationName: String,
         isTomorrow: Boolean
+    ) {
+        schedulePrayerAlarm(prayerItem, locationName, isTomorrow = isTomorrow, isJumuah = false)
+    }
+
+    override fun schedulePrayerAlarm(
+        prayerItem: PrayerItem,
+        locationName: String,
+        isTomorrow: Boolean,
+        isJumuah: Boolean,
     ) {
         if (!prayerItem.instant.isAfter(clock.instant())) {
             return
@@ -67,6 +78,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
             putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_TYPE, prayerItem.type.name)
             putExtra(PrayerAlarmReceiver.EXTRA_LOCATION_NAME, locationName)
             putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_TIME_MILLIS, prayerItem.instant.toEpochMilli())
+            putExtra(PrayerAlarmReceiver.EXTRA_IS_JUMUAH, isJumuah)
         }
 
         val requestCode = if (isTomorrow) {
@@ -136,6 +148,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
             val prayerItem: PrayerItem,
             val locationName: String,
             val isTomorrow: Boolean,
+            val isJumuah: Boolean = false,
         )
 
         internal data class AlarmSchedulePlan(
@@ -153,6 +166,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
             val alarmsToSchedule = mutableListOf<PlannedPrayerAlarm>()
             val requestCodesToCancel = mutableListOf<Int>()
 
+            val isTodayFriday = todaySchedule.date.dayOfWeek == DayOfWeek.FRIDAY
             val todayByType = todaySchedule.prayers.associateBy { it.type }
             for (type in PrayerType.entries) {
                 val requestCode = type.ordinal
@@ -163,12 +177,14 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
                         prayerItem = prayer,
                         locationName = todayLocationName,
                         isTomorrow = false,
+                        isJumuah = (type == PrayerType.DHUHR) && isTodayFriday,
                     )
                 } else {
                     requestCodesToCancel += requestCode
                 }
             }
 
+            val isTomorrowFriday = tomorrowSchedule?.date?.dayOfWeek == DayOfWeek.FRIDAY
             val tomorrowByType = tomorrowSchedule?.prayers?.associateBy { it.type }.orEmpty()
             val resolvedTomorrowLocation = tomorrowLocationName ?: todayLocationName
             for (type in PrayerType.entries) {
@@ -180,6 +196,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
                         prayerItem = prayer,
                         locationName = resolvedTomorrowLocation,
                         isTomorrow = true,
+                        isJumuah = (type == PrayerType.DHUHR) && isTomorrowFriday,
                     )
                 } else {
                     requestCodesToCancel += requestCode

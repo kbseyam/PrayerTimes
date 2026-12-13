@@ -109,6 +109,26 @@ class PrayerAlarmSynchronizerImplTest {
         assertEquals(listOf("cancelAlarms", "scheduleAlarms"), scheduler.events)
         assertEquals(1, scheduler.scheduledPairs.size)
     }
+
+    @Test
+    fun `syncAlarms reschedules when isJumuahNotificationEnabled changes`() = runBlocking {
+        // 2026-12-04 is Friday
+        currentPreferences = currentPreferences.copy(
+            disabledPrayerNotifications = setOf(PrayerType.DHUHR),
+            isJumuahNotificationEnabled = true,
+        )
+        synchronizer.syncAlarms(clearExisting = false)
+
+        val initialFridayDhuhr = scheduler.scheduledPairs.last().first.prayers.first { it.type == PrayerType.DHUHR }
+        assertTrue(initialFridayDhuhr.isNotificationEnabled)
+
+        currentPreferences = currentPreferences.copy(isJumuahNotificationEnabled = false)
+        synchronizer.syncAlarms(clearExisting = false)
+
+        assertEquals(2, scheduler.scheduledPairs.size)
+        val updatedFridayDhuhr = scheduler.scheduledPairs.last().first.prayers.first { it.type == PrayerType.DHUHR }
+        assertEquals(false, updatedFridayDhuhr.isNotificationEnabled)
+    }
 }
 
 private class RecordingPrayerAlarmScheduler : PrayerAlarmScheduler {

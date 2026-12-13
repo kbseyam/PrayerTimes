@@ -15,6 +15,7 @@ import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.UserPreferences
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -36,7 +37,8 @@ class PrayerCalculator @Inject constructor(
             locationData = userPreferences.locationData,
             config = userPreferences.calculationConfig,
             disabledPrayerNotifications = userPreferences.disabledPrayerNotifications,
-            referenceInstant = referenceInstant
+            referenceInstant = referenceInstant,
+            isJumuahNotificationEnabled = userPreferences.isJumuahNotificationEnabled,
         )
     }
 
@@ -45,7 +47,8 @@ class PrayerCalculator @Inject constructor(
         locationData: LocationData,
         config: CalculationConfig,
         disabledPrayerNotifications: Set<PrayerType> = emptySet(),
-        referenceInstant: Instant = Instant.now()
+        referenceInstant: Instant = Instant.now(),
+        isJumuahNotificationEnabled: Boolean = true,
     ): DailyPrayerSchedule {
         val zoneId = try {
             ZoneId.of(locationData.timeZoneId)
@@ -107,16 +110,22 @@ class PrayerCalculator @Inject constructor(
             }?.first?.takeIf { it.isActualPrayer }
         } else null
 
+        val isFriday = date.dayOfWeek == DayOfWeek.FRIDAY
         val items = rawPrayers.mapNotNull { (type, instant) ->
             if (instant == null) return@mapNotNull null
             val localTime = instant.atZone(zoneId).toLocalTime()
+            val isNotificationEnabled = if ((type == PrayerType.DHUHR) && isFriday) {
+                isJumuahNotificationEnabled
+            } else {
+                !disabledPrayerNotifications.contains(type)
+            }
             PrayerItem(
                 type = type,
                 instant = instant,
                 localTime = localTime,
                 isNext = (type == nextPrayerType),
                 isCurrent = (type == currentPrayerType),
-                isNotificationEnabled = !disabledPrayerNotifications.contains(type)
+                isNotificationEnabled = isNotificationEnabled,
             )
         }
 

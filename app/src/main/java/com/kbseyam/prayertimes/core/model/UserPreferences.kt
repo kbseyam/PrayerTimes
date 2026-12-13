@@ -10,6 +10,7 @@ data class UserPreferences(
     val calculationConfig: CalculationConfig = CalculationConfig(),
     val isNotificationEnabled: Boolean = true,
     val disabledPrayerNotifications: Set<PrayerType> = emptySet(),
+    val isJumuahNotificationEnabled: Boolean = true,
     val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,
     val pendingPresetPromptCountryCode: String? = null,
 )

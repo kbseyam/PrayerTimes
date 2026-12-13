@@ -16,6 +16,7 @@ import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.settings.domain.repository.SettingsRepository
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateAllNotificationsUseCase
+import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateJumuahNotificationUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdatePrayerNotificationUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +57,7 @@ class AlarmSettingsViewModelTest {
             getUserSettingsUseCase = GetUserSettingsUseCase(fakeRepository, testDispatcher),
             updateAllNotificationsUseCase = UpdateAllNotificationsUseCase(fakeRepository, testDispatcher),
             updatePrayerNotificationUseCase = UpdatePrayerNotificationUseCase(fakeRepository, testDispatcher),
+            updateJumuahNotificationUseCase = UpdateJumuahNotificationUseCase(fakeRepository, testDispatcher),
             prayerAlarmScheduler = fakeScheduler,
         )
     }
@@ -74,6 +76,7 @@ class AlarmSettingsViewModelTest {
         val initialState = viewModel.uiState.first { !it.isLoading }
         assertTrue(initialState.isMasterNotificationEnabled)
         assertTrue(initialState.disabledPrayerNotifications.isEmpty())
+        assertTrue(initialState.isJumuahNotificationEnabled)
         assertFalse(initialState.canScheduleExactAlarms)
 
         viewModel.onToggleMasterNotification(false)
@@ -84,6 +87,13 @@ class AlarmSettingsViewModelTest {
 
         viewModel.onTogglePrayerNotification(PrayerType.FAJR, true)
         assertFalse(viewModel.uiState.value.disabledPrayerNotifications.contains(PrayerType.FAJR))
+
+        viewModel.onToggleJumuahNotification(false)
+        assertFalse(viewModel.uiState.value.isJumuahNotificationEnabled)
+        assertFalse(viewModel.uiState.value.disabledPrayerNotifications.contains(PrayerType.DHUHR))
+
+        viewModel.onToggleJumuahNotification(true)
+        assertTrue(viewModel.uiState.value.isJumuahNotificationEnabled)
 
         fakeScheduler.canSchedule = true
         viewModel.refreshPermissions()
@@ -110,6 +120,12 @@ private class FakeAlarmSettingsRepository : SettingsRepository {
                 current.disabledPrayerNotifications + prayerType
             }
             current.copy(disabledPrayerNotifications = updated)
+        }
+    }
+
+    override suspend fun updateJumuahNotification(enabled: Boolean) {
+        prefsFlow.update { current ->
+            current.copy(isJumuahNotificationEnabled = enabled)
         }
     }
 
