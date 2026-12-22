@@ -15,6 +15,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
+import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import dagger.hilt.EntryPoint
@@ -44,6 +45,7 @@ class WidgetUpdateWorker(
         fun savedCitiesRepository(): SavedCitiesRepository
         fun prayerCalculator(): PrayerCalculator
         fun clock(): Clock
+        @IoDispatcher fun ioDispatcher(): CoroutineDispatcher
     }
 
     override suspend fun doWork(): Result {
@@ -55,8 +57,13 @@ class WidgetUpdateWorker(
                 cancelAllUpdates(appContext)
             } else {
                 val policy = resolveTransitionWorkPolicy(tags)
+                val entryPoint = EntryPointAccessors.fromApplication(
+                    appContext,
+                    WidgetWorkerEntryPoint::class.java,
+                )
                 updatePrayerTimesWidgets(
                     context = appContext,
+                    ioDispatcher = entryPoint.ioDispatcher(),
                     rescheduleTransition = true,
                     transitionWorkPolicy = policy,
                 )

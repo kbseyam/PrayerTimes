@@ -11,11 +11,10 @@ import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.kbseyam.prayertimes.MainActivity
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.PrayerType
-import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -36,7 +35,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     @InstallIn(SingletonComponent::class)
     interface AlarmReceiverEntryPoint {
         fun prayerAlarmSynchronizer(): PrayerAlarmSynchronizer
-        fun widgetUpdater(): PrayerTimesWidgetUpdater
+        fun widgetUpdater(): WidgetRefresher
+        fun notificationIntentFactory(): PrayerNotificationIntentFactory
         @IoDispatcher fun ioDispatcher(): CoroutineDispatcher
     }
 
@@ -139,10 +139,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             context.getString(spec.textResId, locationName)
         }
 
-        val mainActivityIntent = Intent(context, MainActivity::class.java).apply {
-            action = MainActivity.ACTION_SHOW_PRAYER_TIMES
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
+        val entryPoint = EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            AlarmReceiverEntryPoint::class.java,
+        )
+        val mainActivityIntent = entryPoint.notificationIntentFactory()
+            .createOpenPrayerTimesIntent(context)
 
         val pendingIntent = PendingIntent.getActivity(
             context,

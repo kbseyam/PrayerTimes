@@ -5,8 +5,8 @@ import com.kbseyam.prayertimes.core.database.dao.CityDao
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.core.model.UserPreferences
-import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +27,7 @@ class SavedCitiesRepositoryImpl @Inject constructor(
     private val cityDao: CityDao,
     private val dataStoreManager: DataStoreManager,
     private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
-    private val widgetUpdater: PrayerTimesWidgetUpdater,
+    private val widgetUpdater: WidgetRefresher,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SavedCitiesRepository {
 

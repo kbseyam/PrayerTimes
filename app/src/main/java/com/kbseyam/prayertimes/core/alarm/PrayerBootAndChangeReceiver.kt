@@ -7,9 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.os.Build
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
-import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -28,7 +28,7 @@ class PrayerBootAndChangeReceiver : BroadcastReceiver() {
     @InstallIn(SingletonComponent::class)
     interface BootReceiverEntryPoint {
         fun prayerAlarmSynchronizer(): PrayerAlarmSynchronizer
-        fun widgetUpdater(): PrayerTimesWidgetUpdater
+        fun widgetUpdater(): WidgetRefresher
         fun locationTracker(): LocationTracker
         @IoDispatcher fun ioDispatcher(): CoroutineDispatcher
     }

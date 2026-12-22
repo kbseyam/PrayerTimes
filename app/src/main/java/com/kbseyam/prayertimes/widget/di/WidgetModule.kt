@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.widget.di
 
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdaterImpl
 import dagger.Binds
@@ -17,4 +18,10 @@ abstract class WidgetModule {
     abstract fun bindPrayerTimesWidgetUpdater(
         impl: PrayerTimesWidgetUpdaterImpl,
     ): PrayerTimesWidgetUpdater
+
+    @Binds
+    @Singleton
+    abstract fun bindWidgetRefresher(
+        impl: PrayerTimesWidgetUpdaterImpl,
+    ): WidgetRefresher
 }

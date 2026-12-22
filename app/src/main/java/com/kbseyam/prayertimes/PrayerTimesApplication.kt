@@ -5,6 +5,7 @@ import android.content.res.Configuration as AndroidConfiguration
 import androidx.work.Configuration
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.di.DefaultDispatcher
+import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.widget.WidgetUpdateWorker
 import com.kbseyam.prayertimes.widget.updatePrayerTimesWidgets
 import dagger.hilt.android.HiltAndroidApp
@@ -22,6 +23,10 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
     @Inject
     @DefaultDispatcher
     lateinit var defaultDispatcher: CoroutineDispatcher
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     @Inject
     lateinit var prayerAlarmSynchronizer: PrayerAlarmSynchronizer
@@ -52,7 +57,10 @@ class PrayerTimesApplication : Application(), Configuration.Provider {
             lastNightModeMask = newNightModeMask
             applicationScope.launch {
                 try {
-                    updatePrayerTimesWidgets(this@PrayerTimesApplication)
+                    updatePrayerTimesWidgets(
+                        context = this@PrayerTimesApplication,
+                        ioDispatcher = ioDispatcher,
+                    )
                 } catch (_: Exception) {}
             }
         }

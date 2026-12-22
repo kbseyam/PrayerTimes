@@ -103,7 +103,14 @@ class RefreshWidgetAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters,
     ) {
-        updatePrayerTimesWidgets(context)
+        val entryPoint = EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            WidgetUpdateWorker.WidgetWorkerEntryPoint::class.java,
+        )
+        updatePrayerTimesWidgets(
+            context = context,
+            ioDispatcher = entryPoint.ioDispatcher(),
+        )
     }
 }
 

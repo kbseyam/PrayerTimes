@@ -12,7 +12,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -130,6 +129,7 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
         val job = applicationScope.launch {
             updatePrayerTimesWidgets(
                 context = context,
+                ioDispatcher = ioDispatcher,
                 rescheduleTransition = true,
                 awaitTransitionScheduling = false,
                 transitionScheduleScope = applicationScope,
@@ -231,6 +231,7 @@ private val widgetUpdateMutex = Mutex()
 
 suspend fun updatePrayerTimesWidgets(
     context: Context,
+    ioDispatcher: CoroutineDispatcher,
     rescheduleTransition: Boolean = true,
     transitionWorkPolicy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
     awaitTransitionScheduling: Boolean = true,
@@ -257,7 +258,7 @@ suspend fun updatePrayerTimesWidgets(
                             cancelSessionWorkIfNeeded(
                                 context = context,
                                 appWidgetId = appWidgetId,
-                                ioDispatcher = Dispatchers.IO,
+                                ioDispatcher = ioDispatcher,
                             )
                             widget.update(context, glanceId)
                         }
@@ -279,7 +280,7 @@ suspend fun updatePrayerTimesWidgets(
                 workPolicy = transitionWorkPolicy,
             )
         } else {
-            val scope = transitionScheduleScope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val scope = transitionScheduleScope ?: CoroutineScope(SupervisorJob() + ioDispatcher)
             scope.launch {
                 WidgetUpdateWorker.scheduleNextTransitionUpdate(
                     context = context,

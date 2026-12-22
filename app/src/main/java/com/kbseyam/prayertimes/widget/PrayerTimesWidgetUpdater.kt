@@ -1,8 +1,8 @@
 package com.kbseyam.prayertimes.widget
 
-interface PrayerTimesWidgetUpdater {
-    suspend fun updateWidget()
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 
+interface PrayerTimesWidgetUpdater : WidgetRefresher {
     suspend fun updateWidgetConfig(
         appWidgetId: Int,
         mode: WidgetThemeMode,

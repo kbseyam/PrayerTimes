@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
-import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.navigation.ActiveShortcutContext
 import com.kbseyam.prayertimes.navigation.PrayerTimesNavHost
 import dagger.hilt.android.AndroidEntryPoint
@@ -36,9 +35,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var dataStoreManager: DataStoreManager
-
-    @Inject
-    lateinit var getUserSettingsUseCase: GetUserSettingsUseCase
 
     private var shouldResetToPrayerTimes by mutableStateOf(value = false)
     private var activeShortcutContext by mutableStateOf(ActiveShortcutContext())
@@ -85,7 +81,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val darkThemeConfig by remember {
-                getUserSettingsUseCase()
+                dataStoreManager.userPreferencesFlow
                     .map { it.darkThemeConfig }
                     .distinctUntilChanged()
             }.collectAsStateWithLifecycle(initialValue = initialDarkTheme)
