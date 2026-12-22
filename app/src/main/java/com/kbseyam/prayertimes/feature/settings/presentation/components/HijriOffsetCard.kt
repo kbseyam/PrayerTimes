@@ -16,17 +16,21 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 
 @Composable
 fun HijriOffsetCard(
@@ -86,11 +90,13 @@ fun HijriOffsetCard(
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = offsets.size),
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }

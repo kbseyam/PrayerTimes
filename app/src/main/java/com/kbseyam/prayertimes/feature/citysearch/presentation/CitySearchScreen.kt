@@ -30,8 +30,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -59,6 +62,7 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,6 +100,7 @@ import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.Locale
 
 @Composable
@@ -428,8 +433,26 @@ private fun CitySearchTopBar(
     onSearchAction: () -> Unit,
 ) {
     val searchQueryState = searchQueryFlow.collectAsStateWithLifecycle()
+    val textFieldState = rememberTextFieldState(initialText = searchQueryState.value)
+    val currentOnSearchQueryChange by rememberUpdatedState(onSearchQueryChange)
     val hasSearchQuery by remember {
-        computedStateOf { searchQueryState.value.isNotEmpty() }
+        computedStateOf { textFieldState.text.isNotEmpty() }
+    }
+
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .distinctUntilChanged()
+            .collect { query ->
+                if (query != searchQueryState.value) {
+                    currentOnSearchQueryChange(query)
+                }
+            }
+    }
+
+    LaunchedEffect(searchQueryState.value) {
+        if (textFieldState.text.toString() != searchQueryState.value) {
+            textFieldState.setTextAndPlaceCursorAtEnd(searchQueryState.value)
+        }
     }
 
     SideEffect(hasSearchQuery) {
@@ -475,8 +498,7 @@ private fun CitySearchTopBar(
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 OutlinedTextField(
-                    value = searchQueryState.value,
-                    onValueChange = onSearchQueryChange,
+                    state = textFieldState,
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(focusRequester),
@@ -518,7 +540,10 @@ private fun CitySearchTopBar(
                             )
                             TooltipIconButton(
                                 tooltipText = clearTooltip,
-                                onClick = onClearSearch,
+                                onClick = {
+                                    textFieldState.clearText()
+                                    onClearSearch()
+                                },
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
@@ -527,12 +552,10 @@ private fun CitySearchTopBar(
                             }
                         }
                     },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     shape = MaterialTheme.shapes.extraLarge,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = { onSearchAction() },
-                    ),
+                    onKeyboardAction = { onSearchAction() },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,

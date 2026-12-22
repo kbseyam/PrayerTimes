@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
@@ -20,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +47,13 @@ fun CalculationMethodDropdown(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val selectedText = stringResource(selectedMethod.displayNameResId)
+    val textFieldState = rememberTextFieldState(initialText = selectedText)
+    LaunchedEffect(selectedText) {
+        if (textFieldState.text.toString() != selectedText) {
+            textFieldState.setTextAndPlaceCursorAtEnd(selectedText)
+        }
+    }
 
     Card(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -73,11 +84,10 @@ fun CalculationMethodDropdown(
                 onExpandedChange = { expanded = !expanded },
             ) {
                 OutlinedTextField(
-                    value = stringResource(selectedMethod.displayNameResId),
-                    onValueChange = {},
+                    state = textFieldState,
                     readOnly = true,
                     label = { Text(text = stringResource(R.string.settings_calc_method_label)) },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
