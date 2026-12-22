@@ -17,6 +17,7 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.FormFactorPreviews
@@ -290,7 +291,7 @@ fun AlarmSettingsScreenFormFactorScreenshot() {
             uiState = AlarmSettingsUiState(
                 isMasterNotificationEnabled = true,
                 disabledPrayerNotifications = setOf(PrayerType.SUNRISE),
-                hasNotificationPermission = true,
+                notificationPermissionStatus = PermissionStatus.GRANTED,
                 isLoading = false,
             ),
             onToggleMasterNotification = {},

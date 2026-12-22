@@ -44,6 +44,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.location.hasLocationPermission
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 tailrec fun Context.findActivity(): Activity? {
@@ -113,6 +114,44 @@ private fun shouldShowLocationRationale(activity: Activity?): Boolean {
             Manifest.permission.ACCESS_COARSE_LOCATION,
         )
     )
+}
+
+fun evaluateLocationPermissionStatus(
+    context: Context,
+    activity: Activity?,
+    hasAttemptedWithoutRationale: Boolean = false,
+): PermissionStatus {
+    return when {
+        hasLocationPermission(context) -> PermissionStatus.GRANTED
+        shouldShowLocationRationale(activity) -> PermissionStatus.DENIED
+        hasAttemptedWithoutRationale -> PermissionStatus.PERMANENTLY_DENIED
+        else -> PermissionStatus.DENIED
+    }
+}
+
+fun evaluateNotificationPermissionStatus(
+    context: Context,
+    activity: Activity?,
+    hasAttemptedWithoutRationale: Boolean = false,
+): PermissionStatus {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        return PermissionStatus.GRANTED
+    }
+    val isGranted = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.POST_NOTIFICATIONS,
+    ) == PackageManager.PERMISSION_GRANTED
+    val shouldShowRationale = (activity != null) &&
+        ActivityCompat.shouldShowRequestPermissionRationale(
+            activity,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+    return when {
+        isGranted -> PermissionStatus.GRANTED
+        shouldShowRationale -> PermissionStatus.DENIED
+        hasAttemptedWithoutRationale -> PermissionStatus.PERMANENTLY_DENIED
+        else -> PermissionStatus.DENIED
+    }
 }
 
 @Stable

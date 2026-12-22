@@ -8,6 +8,7 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.prayertimes.domain.repository.PrayerTimesRepository
@@ -291,6 +292,10 @@ class PrayerTimesViewModel @Inject constructor(
                 is Resource.Loading<LocationData> -> {}
             }
         }
+    }
+
+    fun onLocationPermissionStatusChanged(status: PermissionStatus) {
+        _uiState.update { it.copy(locationPermissionStatus = status) }
     }
 
     fun clearErrorMessage() {

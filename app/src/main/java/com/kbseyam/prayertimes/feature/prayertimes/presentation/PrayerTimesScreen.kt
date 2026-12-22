@@ -61,16 +61,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
@@ -129,6 +133,7 @@ fun PrayerTimesRoute(
         onPreviousDay = viewModel::onPreviousDay,
         onNextDay = viewModel::onNextDay,
         onToday = viewModel::onToday,
+        onLocationPermissionStatusChanged = viewModel::onLocationPermissionStatusChanged,
         countdownRemaining = viewModel.countdownRemaining,
         currentInstant = viewModel.currentInstant,
         refreshShortcutTick = refreshShortcutTick,
@@ -146,6 +151,7 @@ fun PrayerTimesScreen(
     onPreviousDay: () -> Unit = {},
     onNextDay: () -> Unit = {},
     onToday: () -> Unit = {},
+    onLocationPermissionStatusChanged: (PermissionStatus) -> Unit = {},
     countdownRemaining: StateFlow<Duration> = MutableStateFlow(Duration.ZERO),
     currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
     refreshShortcutTick: Int = 0,
@@ -163,15 +169,29 @@ fun PrayerTimesScreen(
     }
 
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     val coroutineScope = rememberCoroutineScope()
     val permissionDeniedMessage = stringResource(R.string.location_error_permission_denied)
     val permissionDeniedSettingsMessage = stringResource(R.string.location_permission_denied_settings_message)
     val openSettingsLabel = stringResource(R.string.permission_open_settings)
     val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
 
+    LifecycleResumeEffect(Unit) {
+        onLocationPermissionStatusChanged(
+            evaluateLocationPermissionStatus(context = context, activity = activity),
+        )
+        onPauseOrDispose {}
+    }
+
     val locationPermissionController = rememberLocationPermissionController(
-        onPermissionGranted = onRefreshLocation,
+        onPermissionGranted = {
+            onLocationPermissionStatusChanged(PermissionStatus.GRANTED)
+            onRefreshLocation()
+        },
         onPermissionDenied = { isPermanentlyDenied ->
+            onLocationPermissionStatusChanged(
+                if (isPermanentlyDenied) PermissionStatus.PERMANENTLY_DENIED else PermissionStatus.DENIED,
+            )
             coroutineScope.launch {
                 if (isPermanentlyDenied) {
                     val result = snackbarHostState.showSnackbar(

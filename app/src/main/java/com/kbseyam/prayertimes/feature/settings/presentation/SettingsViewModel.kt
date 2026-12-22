@@ -8,6 +8,7 @@ import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.ApplyCountryPresetUseCase
@@ -157,6 +158,10 @@ class SettingsViewModel @Inject constructor(
                 locationErrorResId = null,
             )
         }
+    }
+
+    fun onLocationPermissionStatusChanged(status: PermissionStatus) {
+        _uiState.update { it.copy(locationPermissionStatus = status) }
     }
 
     fun onClearLocationError() {

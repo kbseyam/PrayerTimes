@@ -9,10 +9,10 @@ class AlarmSettingsChannelCheckTest {
 
     @Test
     fun `isChannelImportanceBlocked returns true only for IMPORTANCE_NONE`() {
-        assertTrue(AlarmSettingsViewModel.isChannelImportanceBlocked(NotificationManager.IMPORTANCE_NONE))
-        assertFalse(AlarmSettingsViewModel.isChannelImportanceBlocked(NotificationManager.IMPORTANCE_HIGH))
-        assertFalse(AlarmSettingsViewModel.isChannelImportanceBlocked(NotificationManager.IMPORTANCE_DEFAULT))
-        assertFalse(AlarmSettingsViewModel.isChannelImportanceBlocked(NotificationManager.IMPORTANCE_LOW))
-        assertFalse(AlarmSettingsViewModel.isChannelImportanceBlocked(NotificationManager.IMPORTANCE_MIN))
+        assertTrue(isChannelImportanceBlocked(NotificationManager.IMPORTANCE_NONE))
+        assertFalse(isChannelImportanceBlocked(NotificationManager.IMPORTANCE_HIGH))
+        assertFalse(isChannelImportanceBlocked(NotificationManager.IMPORTANCE_DEFAULT))
+        assertFalse(isChannelImportanceBlocked(NotificationManager.IMPORTANCE_LOW))
+        assertFalse(isChannelImportanceBlocked(NotificationManager.IMPORTANCE_MIN))
     }
 }

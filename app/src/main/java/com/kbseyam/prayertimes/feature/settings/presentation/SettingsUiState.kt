@@ -8,6 +8,7 @@ import com.kbseyam.prayertimes.core.model.CountryPreset
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 
 @Immutable
@@ -20,6 +21,7 @@ data class SettingsUiState(
     val savedManualCity: SavedManualCity? = null,
     val isCustomLocation: Boolean = false,
     val isFetchingGpsLocation: Boolean = false,
+    val locationPermissionStatus: PermissionStatus = PermissionStatus.DENIED,
     val locationErrorMessage: String? = null,
     @StringRes val locationErrorResId: Int? = null,
     val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,

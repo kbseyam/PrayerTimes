@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
@@ -69,7 +70,10 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
+import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
@@ -110,6 +114,7 @@ fun SettingsRoute(
         },
         onShowLocationError = viewModel::onShowLocationError,
         onClearLocationError = viewModel::onClearLocationError,
+        onLocationPermissionStatusChanged = viewModel::onLocationPermissionStatusChanged,
         onSelectDarkTheme = viewModel::onSelectDarkTheme,
         onAutoConfigureForCountry = viewModel::onAutoConfigureForCountry,
         onNavigateToAlarmSettings = onNavigateToAlarmSettings,
@@ -134,6 +139,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onShowLocationError: (String) -> Unit = {},
     onClearLocationError: () -> Unit = {},
+    onLocationPermissionStatusChanged: (PermissionStatus) -> Unit = {},
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -145,6 +151,7 @@ fun SettingsScreen(
     val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     val configuration = LocalConfiguration.current
     val activeLocale = remember(configuration) { configuration.locales[0] }
     val haptic = LocalHapticFeedback.current
@@ -155,9 +162,22 @@ fun SettingsScreen(
     val openSettingsLabel = stringResource(R.string.permission_open_settings)
     val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
 
+    LifecycleResumeEffect(Unit) {
+        onLocationPermissionStatusChanged(
+            evaluateLocationPermissionStatus(context = context, activity = activity),
+        )
+        onPauseOrDispose {}
+    }
+
     val locationPermissionController = rememberLocationPermissionController(
-        onPermissionGranted = { onToggleLocationMode(false) },
+        onPermissionGranted = {
+            onLocationPermissionStatusChanged(PermissionStatus.GRANTED)
+            onToggleLocationMode(false)
+        },
         onPermissionDenied = { isPermanentlyDenied ->
+            onLocationPermissionStatusChanged(
+                if (isPermanentlyDenied) PermissionStatus.PERMANENTLY_DENIED else PermissionStatus.DENIED,
+            )
             if (isPermanentlyDenied) {
                 onClearLocationError()
                 coroutineScope.launch {

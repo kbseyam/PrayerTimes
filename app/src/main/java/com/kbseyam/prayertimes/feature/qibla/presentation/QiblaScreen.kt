@@ -76,13 +76,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
@@ -126,6 +130,7 @@ fun QiblaRoute(
         azimuthDegrees = viewModel.azimuthDegrees,
         onRefreshLocation = viewModel::onRefreshLocation,
         onClearError = viewModel::clearErrorMessage,
+        onLocationPermissionStatusChanged = viewModel::onLocationPermissionStatusChanged,
         refreshShortcutTick = refreshShortcutTick,
         onModalVisibilityChanged = onModalVisibilityChanged,
         modifier = modifier,
@@ -140,6 +145,7 @@ fun QiblaScreen(
     onRefreshLocation: () -> Unit,
     onClearError: () -> Unit,
     modifier: Modifier = Modifier,
+    onLocationPermissionStatusChanged: (PermissionStatus) -> Unit = {},
     refreshShortcutTick: Int = 0,
     onModalVisibilityChanged: (Boolean) -> Unit = {},
 ) {
@@ -155,6 +161,7 @@ fun QiblaScreen(
     }
 
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
     val configuration = LocalConfiguration.current
     val activeLocale = remember(configuration) { configuration.locales[0] }
     val isDesktop = rememberIsDesktopEnvironment()
@@ -164,9 +171,22 @@ fun QiblaScreen(
     val openSettingsLabel = stringResource(R.string.permission_open_settings)
     val settingsUnavailableMessage = stringResource(R.string.settings_screen_unavailable)
 
+    LifecycleResumeEffect(Unit) {
+        onLocationPermissionStatusChanged(
+            evaluateLocationPermissionStatus(context = context, activity = activity),
+        )
+        onPauseOrDispose {}
+    }
+
     val locationPermissionController = rememberLocationPermissionController(
-        onPermissionGranted = onRefreshLocation,
+        onPermissionGranted = {
+            onLocationPermissionStatusChanged(PermissionStatus.GRANTED)
+            onRefreshLocation()
+        },
         onPermissionDenied = { isPermanentlyDenied ->
+            onLocationPermissionStatusChanged(
+                if (isPermanentlyDenied) PermissionStatus.PERMANENTLY_DENIED else PermissionStatus.DENIED,
+            )
             coroutineScope.launch {
                 if (isPermanentlyDenied) {
                     val result = snackbarHostState.showSnackbar(

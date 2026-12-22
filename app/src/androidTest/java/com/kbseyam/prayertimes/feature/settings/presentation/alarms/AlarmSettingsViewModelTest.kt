@@ -1,7 +1,5 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
 import com.kbseyam.prayertimes.core.model.AsrJuristic
@@ -9,6 +7,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.Resource
@@ -26,9 +25,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.coroutines.test.resetMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,11 +48,9 @@ class AlarmSettingsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        val context = ApplicationProvider.getApplicationContext<Context>()
         fakeRepository = FakeAlarmSettingsRepository()
         fakeScheduler = FakeExactAlarmScheduler(canSchedule = false)
         viewModel = AlarmSettingsViewModel(
-            context = context,
             getUserSettingsUseCase = GetUserSettingsUseCase(fakeRepository, testDispatcher),
             updateAllNotificationsUseCase = UpdateAllNotificationsUseCase(fakeRepository, testDispatcher),
             updatePrayerNotificationUseCase = UpdatePrayerNotificationUseCase(fakeRepository, testDispatcher),
@@ -96,8 +93,19 @@ class AlarmSettingsViewModelTest {
         assertTrue(viewModel.uiState.value.isJumuahNotificationEnabled)
 
         fakeScheduler.canSchedule = true
-        viewModel.refreshPermissions()
+        viewModel.onPermissionStateChanged(
+            SystemAlarmPermissionState(
+                notificationPermissionStatus = PermissionStatus.PERMANENTLY_DENIED,
+                areSystemNotificationsEnabled = false,
+                isNotificationChannelBlocked = true,
+                isIgnoringBatteryOptimizations = false,
+            ),
+        )
         assertEquals(true, viewModel.uiState.value.canScheduleExactAlarms)
+        assertEquals(PermissionStatus.PERMANENTLY_DENIED, viewModel.uiState.value.notificationPermissionStatus)
+        assertFalse(viewModel.uiState.value.hasNotificationPermission)
+        assertTrue(viewModel.uiState.value.isNotificationChannelBlocked)
+        assertFalse(viewModel.uiState.value.isIgnoringBatteryOptimizations)
 
         collectJob.cancel()
     }

@@ -1,8 +1,10 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.alarms
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -61,15 +63,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.evaluateNotificationPermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.launchIntentSafely
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
@@ -92,9 +98,20 @@ fun AlarmSettingsRoute(
     showBackButton: Boolean = true,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val refreshSystemPermissions: (PermissionStatus?) -> Unit = { statusOverride ->
+        viewModel.onPermissionStateChanged(
+            evaluateSystemAlarmPermissionState(
+                context = context,
+                activity = activity,
+                statusOverride = statusOverride,
+            ),
+        )
+    }
 
     LifecycleResumeEffect(Unit) {
-        viewModel.refreshPermissions()
+        refreshSystemPermissions(null)
         onPauseOrDispose {}
     }
 
@@ -104,7 +121,7 @@ fun AlarmSettingsRoute(
         onTogglePrayerNotification = viewModel::onTogglePrayerNotification,
         onToggleJumuahNotification = viewModel::onToggleJumuahNotification,
         onNavigateBack = onNavigateBack,
-        onRefreshPermissions = viewModel::refreshPermissions,
+        onRefreshPermissions = { refreshSystemPermissions(it) },
         showBackButton = showBackButton,
         modifier = modifier,
     )
@@ -118,7 +135,7 @@ fun AlarmSettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleJumuahNotification: (Boolean) -> Unit = {},
-    onRefreshPermissions: () -> Unit = {},
+    onRefreshPermissions: (PermissionStatus?) -> Unit = {},
     showBackButton: Boolean = true,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
@@ -142,7 +159,7 @@ fun AlarmSettingsScreen(
     }
 
     val notificationPermissionController = rememberNotificationPermissionController(
-        onPermissionGranted = onRefreshPermissions,
+        onPermissionGranted = { onRefreshPermissions(PermissionStatus.GRANTED) },
         onPermissionDenied = { isPermanentlyDenied ->
             coroutineScope.launch {
                 if (isPermanentlyDenied) {
@@ -158,7 +175,9 @@ fun AlarmSettingsScreen(
                     snackbarHostState.showSnackbar(deniedSettingsMessage)
                 }
             }
-            onRefreshPermissions()
+            onRefreshPermissions(
+                if (isPermanentlyDenied) PermissionStatus.PERMANENTLY_DENIED else PermissionStatus.DENIED,
+            )
         },
         onAlreadyGrantedOrUnavailable = {
             if (!openAppNotificationSettings(context)) {
@@ -417,10 +436,39 @@ private fun openNotificationChannelSettings(context: Context): Boolean {
     return launchIntentSafely(context, intent) || openAppNotificationSettings(context)
 }
 
+internal fun isChannelImportanceBlocked(importance: Int): Boolean {
+    return importance == NotificationManager.IMPORTANCE_NONE
+}
+
+private fun evaluateSystemAlarmPermissionState(
+    context: Context,
+    activity: android.app.Activity?,
+    statusOverride: PermissionStatus?,
+): SystemAlarmPermissionState {
+    val permissionStatus = statusOverride ?: evaluateNotificationPermissionStatus(
+        context = context,
+        activity = activity,
+    )
+    val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val notificationManager = context.getSystemService(NotificationManager::class.java)
+    val channelBlocked = notificationManager
+        ?.getNotificationChannel(PrayerAlarmReceiver.CHANNEL_ID)
+        ?.let { isChannelImportanceBlocked(it.importance) }
+        ?: false
+    val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    val ignoringBattery = powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+    return SystemAlarmPermissionState(
+        notificationPermissionStatus = permissionStatus,
+        areSystemNotificationsEnabled = notificationsEnabled,
+        isNotificationChannelBlocked = channelBlocked,
+        isIgnoringBatteryOptimizations = ignoringBattery,
+    )
+}
+
 private val sampleAlarmSettingsUiState = AlarmSettingsUiState(
     isMasterNotificationEnabled = true,
     disabledPrayerNotifications = setOf(PrayerType.SUNRISE),
-    hasNotificationPermission = true,
+    notificationPermissionStatus = PermissionStatus.GRANTED,
     isLoading = false,
 )
 
@@ -456,7 +504,7 @@ private fun AlarmSettingsScreenMissingPermissionPreview() {
     PrayerTimesTheme(darkTheme = false) {
         AlarmSettingsScreen(
             uiState = sampleAlarmSettingsUiState.copy(
-                hasNotificationPermission = false,
+                notificationPermissionStatus = PermissionStatus.DENIED,
                 canScheduleExactAlarms = false,
                 isIgnoringBatteryOptimizations = false,
             ),

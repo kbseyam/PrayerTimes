@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsScreen
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.AlarmSettingsUiState
@@ -66,7 +67,7 @@ class PermissionComponentsTest {
             PrayerTimesTheme(dynamicColor = false) {
                 AlarmSettingsScreen(
                     uiState = AlarmSettingsUiState(
-                        hasNotificationPermission = false,
+                        notificationPermissionStatus = PermissionStatus.DENIED,
                         isLoading = false,
                     ),
                     onToggleMasterNotification = {},
