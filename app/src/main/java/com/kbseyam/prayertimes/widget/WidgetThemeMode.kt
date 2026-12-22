@@ -7,9 +7,11 @@ import android.os.Build
 import androidx.annotation.ColorRes
 import androidx.annotation.Keep
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -60,6 +62,8 @@ enum class WidgetThemeMode(
 object WidgetThemeState {
     val THEME_MODE_KEY = stringPreferencesKey("widget_theme_mode")
     val CITY_ID_KEY = intPreferencesKey("widget_city_id")
+    val SHOW_CITY_NAME_KEY = booleanPreferencesKey("widget_show_city_name")
+    val SHOW_REFRESH_BUTTON_KEY = booleanPreferencesKey("widget_show_refresh_button")
     val REVISION_KEY = longPreferencesKey("widget_revision")
 
     fun readThemeMode(preferences: Preferences): WidgetThemeMode {
@@ -70,6 +74,14 @@ object WidgetThemeState {
 
     fun readSelectedCityId(preferences: Preferences): Int? {
         return preferences[CITY_ID_KEY]?.takeIf { it > 0 }
+    }
+
+    fun readShowCityName(preferences: Preferences): Boolean {
+        return preferences[SHOW_CITY_NAME_KEY] ?: false
+    }
+
+    fun readShowRefreshButton(preferences: Preferences): Boolean {
+        return preferences[SHOW_REFRESH_BUTTON_KEY] ?: false
     }
 
     fun readRevision(preferences: Preferences): Long {
@@ -276,6 +288,41 @@ internal data class WidgetNextPrayerTarget(
     val localTime: LocalTime,
     val isTomorrow: Boolean,
 )
+
+internal enum class WidgetHeaderMode {
+    NONE,
+    TITLE_BAR,
+    COMPACT_REFRESH_ONLY,
+}
+
+internal fun resolveWidgetHeaderMode(
+    tier: WidgetLayoutTier,
+    height: Dp,
+    hasSchedule: Boolean,
+    showCityName: Boolean,
+    showRefreshButton: Boolean,
+): WidgetHeaderMode {
+    if (!hasSchedule) return WidgetHeaderMode.NONE
+    val supportsHeader = when (tier) {
+        WidgetLayoutTier.STANDARD_VERTICAL -> true
+        WidgetLayoutTier.WIDE_HERO_SPLIT -> height >= 210.dp
+        else -> false
+    }
+    if (!supportsHeader) return WidgetHeaderMode.NONE
+    return when {
+        showCityName -> WidgetHeaderMode.TITLE_BAR
+        showRefreshButton -> WidgetHeaderMode.COMPACT_REFRESH_ONLY
+        else -> WidgetHeaderMode.NONE
+    }
+}
+
+internal fun shouldShowHorizontalHeader(
+    totalHeight: Dp,
+    showCityName: Boolean,
+    showRefreshButton: Boolean,
+): Boolean {
+    return (totalHeight >= 74.dp) && (showCityName || showRefreshButton)
+}
 
 internal fun resolveWidgetLayoutTier(size: DpSize): WidgetLayoutTier {
     val isTooNarrow = size.width < 100.dp

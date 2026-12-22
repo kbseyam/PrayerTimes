@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -158,5 +164,46 @@ class WidgetConfigScreenTest {
             "Expected weighted tooltip buttons to share equal width ($cancelWidth vs $saveWidth)",
             abs(cancelWidth.value - saveWidth.value) <= 1f,
         )
+    }
+
+    @Test
+    fun displayOptions_defaultOffAndToggleIndependently() {
+        val showCityLabel = context.getString(R.string.widget_config_show_city_title)
+        val showRefreshLabel = context.getString(R.string.widget_config_show_refresh_title)
+        var showCity by mutableStateOf(false)
+        var showRefresh by mutableStateOf(false)
+
+        composeRule.setContent {
+            PrayerTimesTheme(dynamicColor = false) {
+                WidgetConfigScreen(
+                    selectedMode = WidgetThemeMode.SYSTEM,
+                    onSelectMode = {},
+                    showCityName = showCity,
+                    onToggleShowCityName = { showCity = it },
+                    showRefreshButton = showRefresh,
+                    onToggleShowRefreshButton = { showRefresh = it },
+                    onSave = {},
+                    onCancel = {},
+                )
+            }
+        }
+
+        val cityNode = composeRule.onNodeWithText(showCityLabel).performScrollTo()
+        val refreshNode = composeRule.onNodeWithText(showRefreshLabel).performScrollTo()
+
+        cityNode.assertIsOff()
+        refreshNode.assertIsOff()
+
+        cityNode.performClick()
+        cityNode.assertIsOn()
+        refreshNode.assertIsOff()
+
+        refreshNode.performClick()
+        cityNode.assertIsOn()
+        refreshNode.assertIsOn()
+
+        cityNode.performClick()
+        cityNode.assertIsOff()
+        refreshNode.assertIsOn()
     }
 }

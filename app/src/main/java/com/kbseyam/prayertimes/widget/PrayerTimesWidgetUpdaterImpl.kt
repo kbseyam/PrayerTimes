@@ -142,6 +142,8 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
         appWidgetId: Int,
         mode: WidgetThemeMode,
         cityId: Int?,
+        showCityName: Boolean,
+        showRefreshButton: Boolean,
     ): Result<Unit> {
         return applicationScope.async {
             var targetRevision = 0L
@@ -159,6 +161,8 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
                         } else {
                             prefs.remove(WidgetThemeState.CITY_ID_KEY)
                         }
+                        prefs[WidgetThemeState.SHOW_CITY_NAME_KEY] = showCityName
+                        prefs[WidgetThemeState.SHOW_REFRESH_BUTTON_KEY] = showRefreshButton
                         val nextRevision = (prefs[WidgetThemeState.REVISION_KEY] ?: 0L) + 1L
                         prefs[WidgetThemeState.REVISION_KEY] = nextRevision
                         targetRevision = nextRevision

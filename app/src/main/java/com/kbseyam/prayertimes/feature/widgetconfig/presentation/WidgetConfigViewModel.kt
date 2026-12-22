@@ -46,6 +46,8 @@ import javax.inject.Inject
 data class WidgetConfigUiState(
     val selectedMode: WidgetThemeMode = WidgetThemeMode.SYSTEM,
     val selectedCityId: Int? = null,
+    val showCityName: Boolean = false,
+    val showRefreshButton: Boolean = false,
     val hasLoadedInitialConfig: Boolean = false,
     val widgetSizes: ImmutableList<DpSize> = persistentListOf(),
     val isSaving: Boolean = false,
@@ -70,16 +72,30 @@ class WidgetConfigViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
+    private data class DisplayOptions(
+        val showCityName: Boolean = false,
+        val showRefreshButton: Boolean = false,
+    )
+
     private data class SelectionSnapshot(
         val selectedMode: WidgetThemeMode,
         val selectedCityId: Int?,
+        val displayOptions: DisplayOptions,
         val hasLoadedInitialConfig: Boolean,
         val widgetSizes: ImmutableList<DpSize>,
         val isSaving: Boolean,
     )
 
+    private data class LoadedWidgetConfig(
+        val mode: WidgetThemeMode,
+        val cityId: Int?,
+        val displayOptions: DisplayOptions,
+        val sizes: ImmutableList<DpSize>,
+    )
+
     private val selectedModeFlow = MutableStateFlow(WidgetThemeMode.SYSTEM)
     private val selectedCityIdFlow = MutableStateFlow<Int?>(null)
+    private val displayOptionsFlow = MutableStateFlow(DisplayOptions())
     private val hasLoadedInitialConfigFlow = MutableStateFlow(false)
     private val widgetSizesFlow = MutableStateFlow<ImmutableList<DpSize>>(persistentListOf())
     private val isSavingFlow = MutableStateFlow(false)
@@ -91,15 +107,17 @@ class WidgetConfigViewModel @Inject constructor(
     val initialUserPreferences: UserPreferences = dataStoreManager.getInitialUserPreferences()
 
     private val selectionFlow = combine(
-        selectedModeFlow,
-        selectedCityIdFlow,
-        hasLoadedInitialConfigFlow,
-        widgetSizesFlow,
-        isSavingFlow,
-    ) { mode, cityId, hasLoaded, sizes, isSaving ->
+        combine(selectedModeFlow, selectedCityIdFlow, displayOptionsFlow) { mode, cityId, display ->
+            Triple(mode, cityId, display)
+        },
+        combine(hasLoadedInitialConfigFlow, widgetSizesFlow, isSavingFlow) { hasLoaded, sizes, isSaving ->
+            Triple(hasLoaded, sizes, isSaving)
+        },
+    ) { (mode, cityId, display), (hasLoaded, sizes, isSaving) ->
         SelectionSnapshot(
             selectedMode = mode,
             selectedCityId = cityId,
+            displayOptions = display,
             hasLoadedInitialConfig = hasLoaded,
             widgetSizes = sizes,
             isSaving = isSaving,
@@ -121,6 +139,8 @@ class WidgetConfigViewModel @Inject constructor(
         WidgetConfigUiState(
             selectedMode = selection.selectedMode,
             selectedCityId = selection.selectedCityId,
+            showCityName = selection.displayOptions.showCityName,
+            showRefreshButton = selection.displayOptions.showRefreshButton,
             hasLoadedInitialConfig = selection.hasLoadedInitialConfig,
             widgetSizes = selection.widgetSizes,
             isSaving = selection.isSaving,
@@ -150,18 +170,23 @@ class WidgetConfigViewModel @Inject constructor(
                     glanceId = glanceId,
                 )
                 val sizes = manager.getAppWidgetSizes(glanceId)
-                Triple(
-                    WidgetThemeState.readThemeMode(prefs),
-                    WidgetThemeState.readSelectedCityId(prefs),
-                    sizes.toImmutableList(),
+                LoadedWidgetConfig(
+                    mode = WidgetThemeState.readThemeMode(prefs),
+                    cityId = WidgetThemeState.readSelectedCityId(prefs),
+                    displayOptions = DisplayOptions(
+                        showCityName = WidgetThemeState.readShowCityName(prefs),
+                        showRefreshButton = WidgetThemeState.readShowRefreshButton(prefs),
+                    ),
+                    sizes = sizes.toImmutableList(),
                 )
-            }.onSuccess { (existingMode, existingCityId, sizes) ->
+            }.onSuccess { loaded ->
                 if (shouldLoadSelection && !hasLoadedInitialConfigFlow.value) {
-                    selectedModeFlow.value = existingMode
-                    selectedCityIdFlow.value = existingCityId
+                    selectedModeFlow.value = loaded.mode
+                    selectedCityIdFlow.value = loaded.cityId
+                    displayOptionsFlow.value = loaded.displayOptions
                     hasLoadedInitialConfigFlow.value = true
                 }
-                widgetSizesFlow.value = sizes
+                widgetSizesFlow.value = loaded.sizes
             }
         }
     }
@@ -178,10 +203,23 @@ class WidgetConfigViewModel @Inject constructor(
         hasLoadedInitialConfigFlow.value = true
     }
 
+    fun onToggleShowCityName(show: Boolean) {
+        if (isSavingFlow.value) return
+        displayOptionsFlow.value = displayOptionsFlow.value.copy(showCityName = show)
+        hasLoadedInitialConfigFlow.value = true
+    }
+
+    fun onToggleShowRefreshButton(show: Boolean) {
+        if (isSavingFlow.value) return
+        displayOptionsFlow.value = displayOptionsFlow.value.copy(showRefreshButton = show)
+        hasLoadedInitialConfigFlow.value = true
+    }
+
     fun saveConfig(appWidgetId: Int) {
         if (isSavingFlow.value) return
         isSavingFlow.value = true
         val modeToSave = selectedModeFlow.value
+        val displayToSave = displayOptionsFlow.value
         val currentCities = uiState.value.savedCities
         val cityIdToSave = selectedCityIdFlow.value?.takeIf { id ->
             currentCities.any { it.id == id }
@@ -192,6 +230,8 @@ class WidgetConfigViewModel @Inject constructor(
                     appWidgetId = appWidgetId,
                     mode = modeToSave,
                     cityId = cityIdToSave,
+                    showCityName = displayToSave.showCityName,
+                    showRefreshButton = displayToSave.showRefreshButton,
                 ).isSuccess
             }
 

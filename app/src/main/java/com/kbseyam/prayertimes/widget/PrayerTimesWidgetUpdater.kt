@@ -7,5 +7,7 @@ interface PrayerTimesWidgetUpdater {
         appWidgetId: Int,
         mode: WidgetThemeMode,
         cityId: Int?,
+        showCityName: Boolean = false,
+        showRefreshButton: Boolean = false,
     ): Result<Unit> = Result.success(Unit)
 }

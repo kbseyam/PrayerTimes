@@ -217,6 +217,8 @@ class PrayerTimesWidget : GlanceAppWidget() {
             val widgetPrefs = currentState<Preferences>()
             val themeMode = WidgetThemeState.readThemeMode(widgetPrefs)
             val selectedCityId = WidgetThemeState.readSelectedCityId(widgetPrefs)
+            val showCityName = WidgetThemeState.readShowCityName(widgetPrefs)
+            val showRefreshButton = WidgetThemeState.readShowRefreshButton(widgetPrefs)
             val revision = WidgetThemeState.readRevision(widgetPrefs)
             val activeLocale = getActiveWidgetLocale(context)
             val localizedContext = remember(activeLocale) {
@@ -285,6 +287,8 @@ class PrayerTimesWidget : GlanceAppWidget() {
                     activeLocale = activeLocale,
                     use24HourFormat = use24HourFormat,
                     schedule = schedule,
+                    showCityName = showCityName,
+                    showRefreshButton = showRefreshButton,
                 )
             }
         }
@@ -317,6 +321,8 @@ class PrayerTimesWidget : GlanceAppWidget() {
         activeLocale: Locale,
         use24HourFormat: Boolean,
         schedule: DailyPrayerSchedule?,
+        showCityName: Boolean,
+        showRefreshButton: Boolean,
     ) {
         val size = LocalSize.current
         val glanceId = LocalGlanceId.current
@@ -343,6 +349,8 @@ class PrayerTimesWidget : GlanceAppWidget() {
             activeLocale = activeLocale,
             use24HourFormat = use24HourFormat,
             schedule = schedule,
+            showCityName = showCityName,
+            showRefreshButton = showRefreshButton,
             size = size,
             scaffoldModifier = GlanceModifier.clickable(actionStartActivity(intent)),
         )
@@ -359,15 +367,21 @@ private fun PrayerTimesWidgetScaffoldContent(
     activeLocale: Locale,
     use24HourFormat: Boolean,
     schedule: DailyPrayerSchedule?,
+    showCityName: Boolean = false,
+    showRefreshButton: Boolean = false,
     size: DpSize = LocalSize.current,
     scaffoldModifier: GlanceModifier = GlanceModifier,
 ) {
     val tier = resolveWidgetLayoutTier(size)
-    val showTitleBar = (schedule != null) && when (tier) {
-        WidgetLayoutTier.STANDARD_VERTICAL -> true
-        WidgetLayoutTier.WIDE_HERO_SPLIT -> size.height >= 210.dp
-        else -> false
-    }
+    val headerMode = resolveWidgetHeaderMode(
+        tier = tier,
+        height = size.height,
+        hasSchedule = schedule != null,
+        showCityName = showCityName,
+        showRefreshButton = showRefreshButton,
+    )
+    val hasTitleBar = headerMode == WidgetHeaderMode.TITLE_BAR
+    val hasCompactRefreshBar = headerMode == WidgetHeaderMode.COMPACT_REFRESH_ONLY
 
     val horizontalPadding = when (tier) {
         WidgetLayoutTier.TOO_SMALL -> 8.dp
@@ -384,7 +398,8 @@ private fun PrayerTimesWidgetScaffoldContent(
     val verticalPadding = when {
         tier == WidgetLayoutTier.TOO_SMALL -> 8.dp
         tier == WidgetLayoutTier.HORIZONTAL_STRIP -> if (size.height < 74.dp) 6.dp else 8.dp
-        showTitleBar -> 12.dp
+        hasTitleBar -> 12.dp
+        hasCompactRefreshBar -> 10.dp
         size.height < 150.dp -> 6.dp
         else -> 10.dp
     }
@@ -393,23 +408,27 @@ private fun PrayerTimesWidgetScaffoldContent(
         modifier = scaffoldModifier,
         backgroundColor = GlanceTheme.colors.widgetBackground,
         horizontalPadding = horizontalPadding,
-        titleBar = if (showTitleBar) {
+        titleBar = if (hasTitleBar && (schedule != null)) {
             {
                 TitleBar(
                     startIcon = ImageProvider(R.drawable.ic_widget_location),
                     title = schedule.locationData.getLocalizedCityName(localizedContext),
                     iconColor = GlanceTheme.colors.primary,
                     textColor = GlanceTheme.colors.onSurface,
-                    actions = {
-                        CircleIconButton(
-                            imageProvider = ImageProvider(R.drawable.ic_widget_refresh),
-                            contentDescription = localizedContext.getString(
-                                R.string.widget_refresh_content_description,
-                            ),
-                            contentColor = GlanceTheme.colors.onSurfaceVariant,
-                            backgroundColor = null,
-                            onClick = actionRunCallback<RefreshWidgetAction>(),
-                        )
+                    actions = if (showRefreshButton) {
+                        {
+                            CircleIconButton(
+                                imageProvider = ImageProvider(R.drawable.ic_widget_refresh),
+                                contentDescription = localizedContext.getString(
+                                    R.string.widget_refresh_content_description,
+                                ),
+                                contentColor = GlanceTheme.colors.onSurfaceVariant,
+                                backgroundColor = null,
+                                onClick = actionRunCallback<RefreshWidgetAction>(),
+                            )
+                        }
+                    } else {
+                        {}
                     },
                 )
             }
@@ -417,12 +436,14 @@ private fun PrayerTimesWidgetScaffoldContent(
             null
         },
     ) {
-        val contentModifier = if (showTitleBar) {
-            GlanceModifier
+        val contentModifier = when {
+            hasTitleBar -> GlanceModifier
                 .fillMaxSize()
                 .padding(bottom = verticalPadding)
-        } else {
-            GlanceModifier
+            hasCompactRefreshBar -> GlanceModifier
+                .fillMaxSize()
+                .padding(top = 6.dp, bottom = verticalPadding)
+            else -> GlanceModifier
                 .fillMaxSize()
                 .padding(vertical = verticalPadding)
         }
@@ -463,45 +484,109 @@ private fun PrayerTimesWidgetScaffoldContent(
                         schedule = schedule,
                         totalWidth = size.width,
                         totalHeight = size.height,
+                        showCityName = showCityName,
+                        showRefreshButton = showRefreshButton,
                     )
                 }
                 tier == WidgetLayoutTier.WIDE_HERO_SPLIT -> {
-                    val contentHeight = if (showTitleBar) {
-                        size.height - 56.dp - verticalPadding
-                    } else {
-                        size.height - (verticalPadding * 2)
+                    val contentHeight = when {
+                        hasTitleBar -> size.height - 56.dp - verticalPadding
+                        hasCompactRefreshBar -> size.height - COMPACT_REFRESH_HEADER_HEIGHT - 6.dp - verticalPadding
+                        else -> size.height - (verticalPadding * 2)
                     }
-                    WidgetWideHeroSplitContent(
-                        context = localizedContext,
-                        activeLocale = activeLocale,
-                        use24HourFormat = use24HourFormat,
-                        schedule = schedule,
-                        totalWidth = size.width - (horizontalPadding * 2),
-                        availableHeight = contentHeight,
-                        showCityInHero = !showTitleBar,
-                    )
+                    val heroContent: @Composable (GlanceModifier) -> Unit = { _ ->
+                        WidgetWideHeroSplitContent(
+                            context = localizedContext,
+                            activeLocale = activeLocale,
+                            use24HourFormat = use24HourFormat,
+                            schedule = schedule,
+                            totalWidth = size.width - (horizontalPadding * 2),
+                            availableHeight = contentHeight,
+                            showCityInHero = showCityName && !hasTitleBar,
+                        )
+                    }
+                    if (hasCompactRefreshBar) {
+                        Column(modifier = GlanceModifier.fillMaxSize()) {
+                            WidgetCompactRefreshHeaderRow(context = localizedContext)
+                            Box(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
+                                heroContent(GlanceModifier)
+                            }
+                        }
+                    } else {
+                        heroContent(GlanceModifier)
+                    }
                 }
                 else -> {
                     val showSummaryBanner = (tier == WidgetLayoutTier.STANDARD_VERTICAL) && (size.height >= 245.dp)
                     val bannerHeight = if (showSummaryBanner) 28.dp else 0.dp
                     val contentHeight = (
-                        if (showTitleBar) {
-                            size.height - 56.dp - verticalPadding
-                        } else {
-                            size.height - (verticalPadding * 2)
+                        when {
+                            hasTitleBar -> size.height - 56.dp - verticalPadding
+                            hasCompactRefreshBar -> size.height - COMPACT_REFRESH_HEADER_HEIGHT - 6.dp - verticalPadding
+                            else -> size.height - (verticalPadding * 2)
                         }
                     ) - bannerHeight
-                    WidgetStandardOrCompactVerticalContent(
-                        context = localizedContext,
-                        activeLocale = activeLocale,
-                        use24HourFormat = use24HourFormat,
-                        schedule = schedule,
-                        totalWidth = size.width - (horizontalPadding * 2),
-                        availableHeight = contentHeight,
-                        showSummaryBanner = showSummaryBanner,
-                    )
+                    if (hasCompactRefreshBar) {
+                        Column(modifier = GlanceModifier.fillMaxSize()) {
+                            WidgetCompactRefreshHeaderRow(context = localizedContext)
+                            Box(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
+                                WidgetStandardOrCompactVerticalContent(
+                                    context = localizedContext,
+                                    activeLocale = activeLocale,
+                                    use24HourFormat = use24HourFormat,
+                                    schedule = schedule,
+                                    totalWidth = size.width - (horizontalPadding * 2),
+                                    availableHeight = contentHeight,
+                                    showSummaryBanner = showSummaryBanner,
+                                )
+                            }
+                        }
+                    } else {
+                        WidgetStandardOrCompactVerticalContent(
+                            context = localizedContext,
+                            activeLocale = activeLocale,
+                            use24HourFormat = use24HourFormat,
+                            schedule = schedule,
+                            totalWidth = size.width - (horizontalPadding * 2),
+                            availableHeight = contentHeight,
+                            showSummaryBanner = showSummaryBanner,
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+private val COMPACT_REFRESH_HEADER_HEIGHT = 36.dp
+
+@Composable
+private fun WidgetCompactRefreshHeaderRow(
+    context: Context,
+) {
+    Row(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .padding(bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.End,
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .width(48.dp)
+                .height(32.dp)
+                .cornerRadius(16.dp)
+                .clickable(actionRunCallback<RefreshWidgetAction>()),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_widget_refresh),
+                contentDescription = context.getString(
+                    R.string.widget_refresh_content_description,
+                ),
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                modifier = GlanceModifier.size(16.dp),
+            )
         }
     }
 }
@@ -541,11 +626,17 @@ internal fun WidgetHorizontalScheduleContent(
     schedule: DailyPrayerSchedule,
     totalWidth: Dp,
     totalHeight: Dp,
+    showCityName: Boolean = false,
+    showRefreshButton: Boolean = false,
 ) {
     val lastIndex = schedule.prayers.lastIndex
     val visualStates = remember(schedule.prayers) { resolveWidgetPrayerStates(schedule.prayers) }
     val nextTarget = remember(schedule) { resolveWidgetNextPrayerTarget(schedule) }
-    val showHeader = totalHeight >= 74.dp
+    val showHeader = shouldShowHorizontalHeader(
+        totalHeight = totalHeight,
+        showCityName = showCityName,
+        showRefreshButton = showRefreshButton,
+    )
     val showNextInHeader = showHeader && (totalWidth >= 300.dp)
     val cardSpacing = if (totalWidth < 270.dp) 1.dp else 2.dp
     val nameFontSize = when {
@@ -584,25 +675,31 @@ internal fun WidgetHorizontalScheduleContent(
                     .padding(start = 4.dp, end = 2.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_widget_location),
-                    contentDescription = null,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-                    modifier = GlanceModifier.size(13.dp),
-                )
-                Spacer(modifier = GlanceModifier.width(4.dp))
-                Text(
-                    text = schedule.locationData.getLocalizedCityName(context),
-                    style = TextStyle(
-                        color = GlanceTheme.colors.onSurface,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-                    maxLines = 1,
-                    modifier = GlanceModifier.defaultWeight(),
-                )
+                if (showCityName) {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_location),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
+                        modifier = GlanceModifier.size(13.dp),
+                    )
+                    Spacer(modifier = GlanceModifier.width(4.dp))
+                    Text(
+                        text = schedule.locationData.getLocalizedCityName(context),
+                        style = TextStyle(
+                            color = GlanceTheme.colors.onSurface,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                        modifier = GlanceModifier.defaultWeight(),
+                    )
+                } else {
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+                }
                 if (showNextInHeader && (nextTarget != null)) {
-                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    if (showCityName) {
+                        Spacer(modifier = GlanceModifier.width(6.dp))
+                    }
                     val nextName = context.getString(nextTarget.nameResId)
                     val nextTime = nextTarget.localTime.format(headerTimeFormatter)
                     val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
@@ -624,28 +721,30 @@ internal fun WidgetHorizontalScheduleContent(
                         )
                     }
                 }
-                Spacer(modifier = GlanceModifier.width(4.dp))
-                val refreshTouchHeight = when {
-                    totalHeight >= 92.dp -> 40.dp
-                    totalHeight >= 88.dp -> 36.dp
-                    else -> 32.dp
-                }
-                Box(
-                    modifier = GlanceModifier
-                        .width(48.dp)
-                        .height(refreshTouchHeight)
-                        .cornerRadius(16.dp)
-                        .clickable(actionRunCallback<RefreshWidgetAction>()),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        provider = ImageProvider(R.drawable.ic_widget_refresh),
-                        contentDescription = context.getString(
-                            R.string.widget_refresh_content_description,
-                        ),
-                        colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
-                        modifier = GlanceModifier.size(16.dp),
-                    )
+                if (showRefreshButton) {
+                    Spacer(modifier = GlanceModifier.width(4.dp))
+                    val refreshTouchHeight = when {
+                        totalHeight >= 92.dp -> 40.dp
+                        totalHeight >= 88.dp -> 36.dp
+                        else -> 32.dp
+                    }
+                    Box(
+                        modifier = GlanceModifier
+                            .width(48.dp)
+                            .height(refreshTouchHeight)
+                            .cornerRadius(16.dp)
+                            .clickable(actionRunCallback<RefreshWidgetAction>()),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            provider = ImageProvider(R.drawable.ic_widget_refresh),
+                            contentDescription = context.getString(
+                                R.string.widget_refresh_content_description,
+                            ),
+                            colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                            modifier = GlanceModifier.size(16.dp),
+                        )
+                    }
                 }
             }
         }

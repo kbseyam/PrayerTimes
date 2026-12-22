@@ -628,4 +628,79 @@ class WidgetThemeStateTest {
         assertEquals(R.string.widget_next_prayer_prefix, resolveNextPrayerBannerTextResId(isTomorrow = false))
         assertEquals(R.string.widget_next_prayer_tomorrow_prefix, resolveNextPrayerBannerTextResId(isTomorrow = true))
     }
+
+    @Test
+    fun readDisplayOptions_defaultToFalseAndReadStoredValues() {
+        val empty = emptyPreferences()
+        assertFalse(WidgetThemeState.readShowCityName(empty))
+        assertFalse(WidgetThemeState.readShowRefreshButton(empty))
+
+        val cityOnly = mutablePreferencesOf(WidgetThemeState.SHOW_CITY_NAME_KEY to true)
+        assertTrue(WidgetThemeState.readShowCityName(cityOnly))
+        assertFalse(WidgetThemeState.readShowRefreshButton(cityOnly))
+
+        val refreshOnly = mutablePreferencesOf(WidgetThemeState.SHOW_REFRESH_BUTTON_KEY to true)
+        assertFalse(WidgetThemeState.readShowCityName(refreshOnly))
+        assertTrue(WidgetThemeState.readShowRefreshButton(refreshOnly))
+
+        val both = mutablePreferencesOf(
+            WidgetThemeState.SHOW_CITY_NAME_KEY to true,
+            WidgetThemeState.SHOW_REFRESH_BUTTON_KEY to true,
+        )
+        assertTrue(WidgetThemeState.readShowCityName(both))
+        assertTrue(WidgetThemeState.readShowRefreshButton(both))
+    }
+
+    @Test
+    fun resolveWidgetHeaderMode_handlesAllCombinationsAndTiers() {
+        assertEquals(
+            WidgetHeaderMode.NONE,
+            resolveWidgetHeaderMode(WidgetLayoutTier.STANDARD_VERTICAL, 240.dp, hasSchedule = false, showCityName = true, showRefreshButton = true),
+        )
+        assertEquals(
+            WidgetHeaderMode.NONE,
+            resolveWidgetHeaderMode(WidgetLayoutTier.STANDARD_VERTICAL, 240.dp, hasSchedule = true, showCityName = false, showRefreshButton = false),
+        )
+        assertEquals(
+            WidgetHeaderMode.TITLE_BAR,
+            resolveWidgetHeaderMode(WidgetLayoutTier.STANDARD_VERTICAL, 240.dp, hasSchedule = true, showCityName = true, showRefreshButton = false),
+        )
+        assertEquals(
+            WidgetHeaderMode.COMPACT_REFRESH_ONLY,
+            resolveWidgetHeaderMode(WidgetLayoutTier.STANDARD_VERTICAL, 240.dp, hasSchedule = true, showCityName = false, showRefreshButton = true),
+        )
+        assertEquals(
+            WidgetHeaderMode.TITLE_BAR,
+            resolveWidgetHeaderMode(WidgetLayoutTier.STANDARD_VERTICAL, 240.dp, hasSchedule = true, showCityName = true, showRefreshButton = true),
+        )
+
+        // Wide hero split >= 210dp supports header; < 210dp collapses it.
+        assertEquals(
+            WidgetHeaderMode.COMPACT_REFRESH_ONLY,
+            resolveWidgetHeaderMode(WidgetLayoutTier.WIDE_HERO_SPLIT, 210.dp, hasSchedule = true, showCityName = false, showRefreshButton = true),
+        )
+        assertEquals(
+            WidgetHeaderMode.NONE,
+            resolveWidgetHeaderMode(WidgetLayoutTier.WIDE_HERO_SPLIT, 209.dp, hasSchedule = true, showCityName = true, showRefreshButton = true),
+        )
+
+        // Compact vertical and horizontal strip never use scaffold header mode.
+        assertEquals(
+            WidgetHeaderMode.NONE,
+            resolveWidgetHeaderMode(WidgetLayoutTier.COMPACT_VERTICAL, 160.dp, hasSchedule = true, showCityName = true, showRefreshButton = true),
+        )
+        assertEquals(
+            WidgetHeaderMode.NONE,
+            resolveWidgetHeaderMode(WidgetLayoutTier.HORIZONTAL_STRIP, 96.dp, hasSchedule = true, showCityName = true, showRefreshButton = true),
+        )
+    }
+
+    @Test
+    fun shouldShowHorizontalHeader_requiresTallStripAndAtLeastOneVisibleElement() {
+        assertFalse(shouldShowHorizontalHeader(totalHeight = 73.dp, showCityName = true, showRefreshButton = true))
+        assertFalse(shouldShowHorizontalHeader(totalHeight = 92.dp, showCityName = false, showRefreshButton = false))
+        assertTrue(shouldShowHorizontalHeader(totalHeight = 74.dp, showCityName = true, showRefreshButton = false))
+        assertTrue(shouldShowHorizontalHeader(totalHeight = 74.dp, showCityName = false, showRefreshButton = true))
+        assertTrue(shouldShowHorizontalHeader(totalHeight = 92.dp, showCityName = true, showRefreshButton = true))
+    }
 }

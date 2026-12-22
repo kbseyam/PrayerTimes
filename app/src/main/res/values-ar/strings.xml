@@ -295,6 +295,12 @@
     <string name="widget_config_city_primary">الموقع الرئيسي</string>
     <string name="widget_config_city_primary_desc">الحالي: %1$s</string>
     <string name="widget_config_city_empty_saved">أضف مدناً أخرى من تبويب المدن لتخصيص مدينة مستقلة لهذا الويدجت.</string>
+    <string name="widget_config_display_title">خيارات العرض</string>
+    <string name="widget_config_display_desc">اختر العناصر التي تظهر في أعلى هذا الويدجت</string>
+    <string name="widget_config_show_city_title">إظهار اسم المدينة</string>
+    <string name="widget_config_show_city_desc">عرض اسم الموقع المحدد على الويدجت</string>
+    <string name="widget_config_show_refresh_title">إظهار زر التحديث</string>
+    <string name="widget_config_show_refresh_desc">إظهار زر التحديث اليدوي في أعلى الويدجت</string>
     <string name="widget_config_save_error">تعذّر حفظ إعدادات الويدجت. يرجى المحاولة مرة أخرى.</string>
     <string name="widget_config_saving_in_progress">جارٍ حفظ إعدادات الويدجت…</string>
     <string name="widget_config_preview_a11y">معاينة الويدجت، %1$s</string>

@@ -295,6 +295,12 @@
     <string name="widget_config_city_primary">Primary Location</string>
     <string name="widget_config_city_primary_desc">Current: %1$s</string>
     <string name="widget_config_city_empty_saved">Add more cities in the Cities tab to assign a dedicated city to this widget.</string>
+    <string name="widget_config_display_title">Display Options</string>
+    <string name="widget_config_display_desc">Choose which header elements appear on this widget</string>
+    <string name="widget_config_show_city_title">Show city name</string>
+    <string name="widget_config_show_city_desc">Display the selected location name on the widget</string>
+    <string name="widget_config_show_refresh_title">Show refresh button</string>
+    <string name="widget_config_show_refresh_desc">Show a manual refresh button in the widget header</string>
     <string name="widget_config_save_error">Couldn\'t save widget settings. Please try again.</string>
     <string name="widget_config_saving_in_progress">Saving widget settings…</string>
     <string name="widget_config_preview_a11y">Widget preview, %1$s</string>

@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -68,6 +69,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -139,6 +141,7 @@ import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
+import com.kbseyam.prayertimes.widget.WidgetHeaderMode
 import com.kbseyam.prayertimes.widget.WidgetLayoutTier
 import com.kbseyam.prayertimes.widget.WidgetNextPrayerTarget
 import com.kbseyam.prayertimes.widget.WidgetPrayerVisualState
@@ -146,11 +149,13 @@ import com.kbseyam.prayertimes.widget.WidgetThemeMode
 import com.kbseyam.prayertimes.widget.WidgetThemeState
 import com.kbseyam.prayertimes.widget.getActiveWidgetLocale
 import com.kbseyam.prayertimes.widget.resolveNextPrayerBannerTextResId
+import com.kbseyam.prayertimes.widget.resolveWidgetHeaderMode
 import com.kbseyam.prayertimes.widget.resolveWidgetLayoutTier
 import com.kbseyam.prayertimes.widget.resolveWidgetNextPrayerTarget
 import com.kbseyam.prayertimes.widget.resolveWidgetPrayerNameResId
 import com.kbseyam.prayertimes.widget.resolveWidgetPrayerStates
 import com.kbseyam.prayertimes.widget.resolveWidgetTimePattern
+import com.kbseyam.prayertimes.widget.shouldShowHorizontalHeader
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
@@ -173,6 +178,10 @@ fun WidgetConfigScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    showCityName: Boolean = false,
+    onToggleShowCityName: (Boolean) -> Unit = {},
+    showRefreshButton: Boolean = false,
+    onToggleShowRefreshButton: (Boolean) -> Unit = {},
     primaryLocationName: String = "",
     savedCities: ImmutableList<WidgetCityOption> = persistentListOf(),
     selectedCityId: Int? = null,
@@ -444,6 +453,8 @@ fun WidgetConfigScreen(
                         widgetSize = previewWidgetSize,
                         schedule = schedule,
                         fallbackCityName = fallbackCityName,
+                        showCityName = showCityName,
+                        showRefreshButton = showRefreshButton,
                         modifier = Modifier
                             .weight(1f)
                             .verticalScroll(previewScrollState)
@@ -466,6 +477,14 @@ fun WidgetConfigScreen(
                         WidgetThemeSelectorCard(
                             selectedMode = selectedMode,
                             onSelectMode = onSelectMode,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+
+                        WidgetDisplayOptionsCard(
+                            showCityName = showCityName,
+                            onToggleShowCityName = onToggleShowCityName,
+                            showRefreshButton = showRefreshButton,
+                            onToggleShowRefreshButton = onToggleShowRefreshButton,
                             modifier = Modifier.fillMaxWidth(),
                         )
 
@@ -498,12 +517,22 @@ fun WidgetConfigScreen(
                         widgetSize = previewWidgetSize,
                         schedule = schedule,
                         fallbackCityName = fallbackCityName,
+                        showCityName = showCityName,
+                        showRefreshButton = showRefreshButton,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
                     WidgetThemeSelectorCard(
                         selectedMode = selectedMode,
                         onSelectMode = onSelectMode,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    WidgetDisplayOptionsCard(
+                        showCityName = showCityName,
+                        onToggleShowCityName = onToggleShowCityName,
+                        showRefreshButton = showRefreshButton,
+                        onToggleShowRefreshButton = onToggleShowRefreshButton,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -585,6 +614,8 @@ private fun WidgetLivePreviewSection(
     widgetSize: DpSize,
     schedule: DailyPrayerSchedule?,
     fallbackCityName: String,
+    showCityName: Boolean,
+    showRefreshButton: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -670,11 +701,15 @@ private fun WidgetLivePreviewSection(
     )
 
     val tier = resolveWidgetLayoutTier(widgetSize)
-    val showTitleBar = when (tier) {
-        WidgetLayoutTier.STANDARD_VERTICAL -> true
-        WidgetLayoutTier.WIDE_HERO_SPLIT -> widgetSize.height >= 210.dp
-        else -> false
-    }
+    val headerMode = resolveWidgetHeaderMode(
+        tier = tier,
+        height = widgetSize.height,
+        hasSchedule = true,
+        showCityName = showCityName,
+        showRefreshButton = showRefreshButton,
+    )
+    val hasTitleBar = headerMode == WidgetHeaderMode.TITLE_BAR
+    val hasCompactRefreshBar = headerMode == WidgetHeaderMode.COMPACT_REFRESH_ONLY
 
     val horizontalTimeFormatter = remember(activeLocale, use24HourFormat) {
         DateTimeFormatter.ofPattern(
@@ -778,7 +813,11 @@ private fun WidgetLivePreviewSection(
                             }
                         }
                         WidgetLayoutTier.HORIZONTAL_STRIP -> {
-                            val showHeader = widgetSize.height >= 74.dp
+                            val showHeader = shouldShowHorizontalHeader(
+                                totalHeight = widgetSize.height,
+                                showCityName = showCityName,
+                                showRefreshButton = showRefreshButton,
+                            )
                             val showNextInHeader = showHeader && (widgetSize.width >= 300.dp)
                             val cardSpacing = if (widgetSize.width < 270.dp) 2.dp else 4.dp
                             val horizontalPadding = when {
@@ -803,23 +842,29 @@ private fun WidgetLivePreviewSection(
                                             .padding(start = 4.dp, end = 2.dp, bottom = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(
-                                            painter = rememberVectorPainter(Icons.Default.LocationOn),
-                                            tint = { titleIconColorState.value },
-                                            contentDescription = null,
-                                            modifier = Modifier.size(12.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        BasicText(
-                                            text = previewCityName,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = { onSurfaceColorState.value },
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        if (showNextInHeader) {
+                                        if (showCityName) {
+                                            Icon(
+                                                painter = rememberVectorPainter(Icons.Default.LocationOn),
+                                                tint = { titleIconColorState.value },
+                                                contentDescription = null,
+                                                modifier = Modifier.size(12.dp),
+                                            )
                                             Spacer(modifier = Modifier.width(4.dp))
+                                            BasicText(
+                                                text = previewCityName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = { onSurfaceColorState.value },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        } else {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                        if (showNextInHeader) {
+                                            if (showCityName) {
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                            }
                                             val nextName = stringResource(nextTarget.nameResId)
                                             val nextTime = nextTarget.localTime.format(verticalTimeFormatter)
                                             val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
@@ -843,13 +888,15 @@ private fun WidgetLivePreviewSection(
                                                 )
                                             }
                                         }
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(
-                                            painter = rememberVectorPainter(Icons.Default.Refresh),
-                                            tint = { passedContentColorState.value },
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                        )
+                                        if (showRefreshButton) {
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Icon(
+                                                painter = rememberVectorPainter(Icons.Default.Refresh),
+                                                tint = { passedContentColorState.value },
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
                                     }
                                 }
                                 Row(
@@ -899,14 +946,15 @@ private fun WidgetLivePreviewSection(
                         }
                         WidgetLayoutTier.WIDE_HERO_SPLIT -> {
                             val verticalPadding = when {
-                                showTitleBar -> 12.dp
+                                hasTitleBar -> 12.dp
+                                hasCompactRefreshBar -> 10.dp
                                 widgetSize.height < 150.dp -> 6.dp
                                 else -> 10.dp
                             }
-                            val availableHeight = if (showTitleBar) {
-                                widgetSize.height - 56.dp - verticalPadding
-                            } else {
-                                widgetSize.height - (verticalPadding * 2)
+                            val availableHeight = when {
+                                hasTitleBar -> widgetSize.height - 56.dp - verticalPadding
+                                hasCompactRefreshBar -> widgetSize.height - 36.dp - 6.dp - verticalPadding
+                                else -> widgetSize.height - (verticalPadding * 2)
                             }
                             val isCompactHeight = availableHeight < 165.dp
                             val itemSpacing = if (isCompactHeight) 2.dp else 4.dp
@@ -920,17 +968,30 @@ private fun WidgetLivePreviewSection(
                                     .padding(
                                         start = 12.dp,
                                         end = 12.dp,
-                                        top = if (showTitleBar) 8.dp else verticalPadding,
+                                        top = when {
+                                            hasTitleBar -> 8.dp
+                                            hasCompactRefreshBar -> 6.dp
+                                            else -> verticalPadding
+                                        },
                                         bottom = verticalPadding,
                                     ),
                             ) {
-                                if (showTitleBar) {
-                                    PreviewWidgetTitleBar(
-                                        cityName = previewCityName,
-                                        titleIconColorState = titleIconColorState,
-                                        onSurfaceColorState = onSurfaceColorState,
-                                        refreshIconColorState = passedContentColorState,
-                                    )
+                                when (headerMode) {
+                                    WidgetHeaderMode.TITLE_BAR -> {
+                                        PreviewWidgetTitleBar(
+                                            cityName = previewCityName,
+                                            showRefreshButton = showRefreshButton,
+                                            titleIconColorState = titleIconColorState,
+                                            onSurfaceColorState = onSurfaceColorState,
+                                            refreshIconColorState = passedContentColorState,
+                                        )
+                                    }
+                                    WidgetHeaderMode.COMPACT_REFRESH_ONLY -> {
+                                        PreviewCompactRefreshRow(
+                                            refreshIconColorState = passedContentColorState,
+                                        )
+                                    }
+                                    WidgetHeaderMode.NONE -> Unit
                                 }
                                 Row(
                                     modifier = Modifier
@@ -994,10 +1055,11 @@ private fun WidgetLivePreviewSection(
                                                 )
                                             }
 
+                                            val showCityInHero = showCityName && !hasTitleBar
                                             val showHijri = previewHijriDate.isNotBlank() && (availableHeight >= 165.dp)
-                                            if (!showTitleBar || showHijri) {
+                                            if (showCityInHero || showHijri) {
                                                 Spacer(modifier = Modifier.weight(1f))
-                                                if (!showTitleBar) {
+                                                if (showCityInHero) {
                                                     BasicText(
                                                         text = previewCityName,
                                                         style = MaterialTheme.typography.labelSmall,
@@ -1078,15 +1140,16 @@ private fun WidgetLivePreviewSection(
                             }
                             val bannerHeight = if (summaryTarget != null) 28.dp else 0.dp
                             val outerVerticalPadding = when {
-                                showTitleBar -> 12.dp
+                                hasTitleBar -> 12.dp
+                                hasCompactRefreshBar -> 10.dp
                                 widgetSize.height < 150.dp -> 6.dp
                                 else -> 10.dp
                             }
                             val availableVerticalHeight = (
-                                if (showTitleBar) {
-                                    widgetSize.height - 56.dp - outerVerticalPadding
-                                } else {
-                                    widgetSize.height - (outerVerticalPadding * 2)
+                                when {
+                                    hasTitleBar -> widgetSize.height - 56.dp - outerVerticalPadding
+                                    hasCompactRefreshBar -> widgetSize.height - 36.dp - 6.dp - outerVerticalPadding
+                                    else -> widgetSize.height - (outerVerticalPadding * 2)
                                 }
                                 ) - bannerHeight
                             val isNarrowCompact = (tier == WidgetLayoutTier.COMPACT_VERTICAL) && (widgetSize.width < 150.dp)
@@ -1111,17 +1174,30 @@ private fun WidgetLivePreviewSection(
                                     .padding(
                                         start = outerHorizontalPadding,
                                         end = outerHorizontalPadding,
-                                        top = if (showTitleBar) 8.dp else outerVerticalPadding,
+                                        top = when {
+                                            hasTitleBar -> 8.dp
+                                            hasCompactRefreshBar -> 6.dp
+                                            else -> outerVerticalPadding
+                                        },
                                         bottom = outerVerticalPadding,
                                     ),
                             ) {
-                                if (showTitleBar) {
-                                    PreviewWidgetTitleBar(
-                                        cityName = previewCityName,
-                                        titleIconColorState = titleIconColorState,
-                                        onSurfaceColorState = onSurfaceColorState,
-                                        refreshIconColorState = passedContentColorState,
-                                    )
+                                when (headerMode) {
+                                    WidgetHeaderMode.TITLE_BAR -> {
+                                        PreviewWidgetTitleBar(
+                                            cityName = previewCityName,
+                                            showRefreshButton = showRefreshButton,
+                                            titleIconColorState = titleIconColorState,
+                                            onSurfaceColorState = onSurfaceColorState,
+                                            refreshIconColorState = passedContentColorState,
+                                        )
+                                    }
+                                    WidgetHeaderMode.COMPACT_REFRESH_ONLY -> {
+                                        PreviewCompactRefreshRow(
+                                            refreshIconColorState = passedContentColorState,
+                                        )
+                                    }
+                                    WidgetHeaderMode.NONE -> Unit
                                 }
                                 if (summaryTarget != null) {
                                     val nextName = stringResource(summaryTarget.nameResId)
@@ -1248,6 +1324,7 @@ private fun WidgetLivePreviewSection(
 @Composable
 private fun PreviewWidgetTitleBar(
     cityName: String,
+    showRefreshButton: Boolean,
     titleIconColorState: State<Color>,
     onSurfaceColorState: State<Color>,
     refreshIconColorState: State<Color>,
@@ -1274,12 +1351,42 @@ private fun PreviewWidgetTitleBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Icon(
-            painter = rememberVectorPainter(Icons.Default.Refresh),
-            tint = { refreshIconColorState.value },
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-        )
+        if (showRefreshButton) {
+            Icon(
+                painter = rememberVectorPainter(Icons.Default.Refresh),
+                tint = { refreshIconColorState.value },
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewCompactRefreshRow(
+    refreshIconColorState: State<Color>,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(48.dp)
+                .height(32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = rememberVectorPainter(Icons.Default.Refresh),
+                tint = { refreshIconColorState.value },
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
 
@@ -1712,6 +1819,152 @@ private fun MiniSwatchBody(
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.surfaceVariant),
         )
+    }
+}
+
+@Composable
+private fun WidgetDisplayOptionsCard(
+    showCityName: Boolean,
+    onToggleShowCityName: (Boolean) -> Unit,
+    showRefreshButton: Boolean,
+    onToggleShowRefreshButton: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    text = stringResource(R.string.widget_config_display_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.widget_config_display_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WidgetDisplayToggleRow(
+                    title = stringResource(R.string.widget_config_show_city_title),
+                    subtitle = stringResource(R.string.widget_config_show_city_desc),
+                    icon = Icons.Default.LocationOn,
+                    checked = showCityName,
+                    onCheckedChange = { checked ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleShowCityName(checked)
+                    },
+                )
+                WidgetDisplayToggleRow(
+                    title = stringResource(R.string.widget_config_show_refresh_title),
+                    subtitle = stringResource(R.string.widget_config_show_refresh_desc),
+                    icon = Icons.Default.Refresh,
+                    checked = showRefreshButton,
+                    onCheckedChange = { checked ->
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleShowRefreshButton(checked)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetDisplayToggleRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColorState = animateColorAsState(
+        targetValue = if (checked) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "WidgetDisplayToggleContainer",
+    )
+    val contentColor = if (checked) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val subtitleColor = if (checked) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .drawBehind {
+                drawRect(containerColorState.value)
+            }
+            .pointerHoverIcon(PointerIcon.Hand)
+            .toggleable(
+                value = checked,
+                onValueChange = onCheckedChange,
+                role = Role.Switch,
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (checked) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subtitleColor,
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+            )
+        }
     }
 }
 

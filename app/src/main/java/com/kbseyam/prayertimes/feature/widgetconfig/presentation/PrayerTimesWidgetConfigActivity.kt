@@ -177,6 +177,10 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 WidgetConfigScreen(
                     selectedMode = uiState.selectedMode,
                     onSelectMode = viewModel::onSelectMode,
+                    showCityName = uiState.showCityName,
+                    onToggleShowCityName = viewModel::onToggleShowCityName,
+                    showRefreshButton = uiState.showRefreshButton,
+                    onToggleShowRefreshButton = viewModel::onToggleShowRefreshButton,
                     primaryLocationName = primaryLocationName,
                     savedCities = cityOptions,
                     selectedCityId = uiState.selectedCityId,
