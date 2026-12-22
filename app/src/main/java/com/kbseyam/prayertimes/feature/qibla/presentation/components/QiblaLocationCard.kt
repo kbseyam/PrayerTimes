@@ -49,6 +49,8 @@ import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
 import java.util.Locale

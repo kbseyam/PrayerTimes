@@ -6,6 +6,7 @@ import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.Resource
+import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.qibla.data.sensor.CompassSensorManager
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
 import com.kbseyam.prayertimes.feature.qibla.domain.usecase.CalculateQiblaUseCase
@@ -98,7 +99,7 @@ class QiblaViewModel @Inject constructor(
     fun onRefreshLocation() {
         viewModelScope.launch(ioDispatcher) {
             withContext(mainDispatcher) {
-                _uiState.update { it.copy(isLoadingLocation = true, userErrorMessage = null) }
+                _uiState.update { it.copy(isLoadingLocation = true, userErrorMessage = null, userErrorResId = null) }
             }
 
             when (val result = refreshQiblaLocationUseCase()) {
@@ -113,6 +114,7 @@ class QiblaViewModel @Inject constructor(
                             it.copy(
                                 isLoadingLocation = false,
                                 userErrorMessage = result.message,
+                                userErrorResId = result.locationError?.messageResId,
                             )
                         }
                     }
@@ -123,7 +125,7 @@ class QiblaViewModel @Inject constructor(
     }
 
     fun clearErrorMessage() {
-        _uiState.update { it.copy(userErrorMessage = null) }
+        _uiState.update { it.copy(userErrorMessage = null, userErrorResId = null) }
     }
 
     override fun onCleared() {

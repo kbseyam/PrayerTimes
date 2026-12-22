@@ -74,6 +74,7 @@ import com.kbseyam.prayertimes.core.ui.components.launchIntentSafely
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberNotificationPermissionController
+import com.kbseyam.prayertimes.core.ui.model.nameResId
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard

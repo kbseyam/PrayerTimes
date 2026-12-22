@@ -86,6 +86,7 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow

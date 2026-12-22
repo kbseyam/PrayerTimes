@@ -179,12 +179,10 @@ class PrayerCalculator @Inject constructor(
         val timeRemaining = resolvedNextItem?.let { Duration.between(referenceInstant, it.instant) }
 
         val hijrahDate = hijriOffsetProvider.getHijrahDate(date, config.hijriOffsetDays)
-        val formattedHijriDate = hijriOffsetProvider.getFormattedHijriDate(date, config.hijriOffsetDays)
 
         return DailyPrayerSchedule(
             date = date,
             hijrahDate = hijrahDate,
-            hijriDateFormatted = formattedHijriDate,
             prayers = items,
             nextPrayer = resolvedNextItem,
             currentPrayer = resolvedCurrentItem,

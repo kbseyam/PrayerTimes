@@ -1,8 +1,6 @@
 package com.kbseyam.prayertimes.core.model
 
-import android.content.Context
 import androidx.compose.runtime.Immutable
-import com.kbseyam.prayertimes.R
 import java.time.ZoneId
 import kotlin.math.abs
 
@@ -23,42 +21,8 @@ data class LocationData(
      */
     fun isMakkahDefault(): Boolean {
         return abs(latitude - MAKKAH_LATITUDE) < COORDINATE_TOLERANCE_DEGREES &&
-                abs(longitude - MAKKAH_LONGITUDE) < COORDINATE_TOLERANCE_DEGREES
+            abs(longitude - MAKKAH_LONGITUDE) < COORDINATE_TOLERANCE_DEGREES
     }
-
-    /**
-     * Returns the city name localized for the active configuration locale.
-     */
-    fun getLocalizedCityName(context: Context): String {
-        val locale = context.resources.configuration.locales[0]
-        val isArabic = locale.language.equals("ar", ignoreCase = true)
-        val resolved = if (isArabic && !cityNameAr.isNullOrBlank()) cityNameAr else cityName
-        return resolved.ifBlank { context.getString(R.string.unknown_city) }
-    }
-
-    /**
-     * Returns the country name localized for the active configuration locale.
-     */
-    fun getLocalizedCountryName(context: Context): String {
-        val locale = context.resources.configuration.locales[0]
-        if (countryCode.isNotBlank()) {
-            val localized = getCachedDisplayCountry(countryCode, locale)
-            if (localized.isNotBlank()) return localized
-        }
-        return countryName.ifBlank { context.getString(R.string.unknown_country) }
-    }
-
-    /**
-     * Display name for the city.
-     */
-    val displayCityName: String
-        get() = cityName.ifBlank { "Unknown City" }
-
-    /**
-     * Display name for the country.
-     */
-    val displayCountryName: String
-        get() = countryName.ifBlank { "Unknown Country" }
 
     /**
      * Validates that latitude and longitude fall within standard geographical ranges.

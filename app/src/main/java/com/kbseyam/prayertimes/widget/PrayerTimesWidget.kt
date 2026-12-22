@@ -79,6 +79,8 @@ import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
+import com.kbseyam.prayertimes.core.ui.prayer.formatHijriDate
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -974,7 +976,8 @@ internal fun WidgetWideHeroSplitContent(
                 )
             }
 
-            if (showCityInHero || (schedule.hijriDateFormatted.isNotBlank() && (availableHeight >= 165.dp))) {
+            val formattedHijri = formatHijriDate(context, schedule.hijrahDate)
+            if (showCityInHero || (formattedHijri.isNotBlank() && (availableHeight >= 165.dp))) {
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 if (showCityInHero) {
                     Text(
@@ -987,9 +990,9 @@ internal fun WidgetWideHeroSplitContent(
                         maxLines = 1,
                     )
                 }
-                if (schedule.hijriDateFormatted.isNotBlank() && (availableHeight >= 165.dp)) {
+                if (formattedHijri.isNotBlank() && (availableHeight >= 165.dp)) {
                     Text(
-                        text = schedule.hijriDateFormatted,
+                        text = formattedHijri,
                         style = TextStyle(
                             color = GlanceTheme.colors.onPrimaryContainer,
                             fontSize = 10.sp,
@@ -1251,7 +1254,6 @@ private fun previewSampleSchedule(): DailyPrayerSchedule {
     return DailyPrayerSchedule(
         date = date,
         hijrahDate = null,
-        hijriDateFormatted = "23 Jumada II 1448 AH",
         locationData = LocationData.MAKKAH_DEFAULT,
         prayers = prayers,
         currentPrayer = prayers[1],

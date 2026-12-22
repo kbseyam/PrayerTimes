@@ -145,7 +145,9 @@ fun QiblaScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
-    uiState.userErrorMessage?.let { message ->
+    val resolvedErrorMessage = uiState.userErrorMessage?.takeIf { it.isNotBlank() }
+        ?: uiState.userErrorResId?.let { stringResource(it) }
+    resolvedErrorMessage?.let { message ->
         LaunchedEffect(message) {
             snackbarHostState.showSnackbar(message)
             onClearError()

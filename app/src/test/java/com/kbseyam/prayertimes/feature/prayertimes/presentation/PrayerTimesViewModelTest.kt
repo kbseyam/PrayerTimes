@@ -336,7 +336,6 @@ class PrayerTimesViewModelTest {
                     return DailyPrayerSchedule(
                         date = LocalDate.of(2026, 12, 4),
                         hijrahDate = null,
-                        hijriDateFormatted = "14 Ramadan 1447 AH",
                         locationData = LocationData.MAKKAH_DEFAULT,
                         prayers = listOf(dhuhr, asr),
                         currentPrayer = null,
@@ -474,7 +473,6 @@ private class FakePrayerTimesRepository(
         return DailyPrayerSchedule(
             date = resolvedDate,
             hijrahDate = null,
-            hijriDateFormatted = "14 Ramadan 1447 AH",
             locationData = locationData,
             prayers = listOf(fajrItem),
             currentPrayer = null,

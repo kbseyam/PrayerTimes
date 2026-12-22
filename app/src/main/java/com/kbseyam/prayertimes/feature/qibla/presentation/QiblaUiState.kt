@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.qibla.presentation
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
@@ -13,4 +14,5 @@ data class QiblaUiState(
     val hasCompassSensor: Boolean = true,
     val isLoadingLocation: Boolean = false,
     val userErrorMessage: String? = null,
+    @StringRes val userErrorResId: Int? = null,
 )

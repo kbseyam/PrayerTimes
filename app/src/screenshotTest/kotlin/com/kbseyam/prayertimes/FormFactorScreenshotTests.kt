@@ -64,7 +64,6 @@ private val makkahLocation = LocationData(
 private val makkahSchedule = DailyPrayerSchedule(
     date = fixedDate,
     hijrahDate = null,
-    hijriDateFormatted = "25 Jumada Al-Akhirah 1448 AH",
     locationData = makkahLocation,
     prayers = listOf(
         PrayerItem(PrayerType.FAJR, fixedInstant.minusSeconds(14400), LocalTime.of(5, 0), isCurrent = false, isNext = false),

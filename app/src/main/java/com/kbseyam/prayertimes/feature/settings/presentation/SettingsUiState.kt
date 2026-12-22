@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.settings.presentation
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
@@ -20,6 +21,7 @@ data class SettingsUiState(
     val isCustomLocation: Boolean = false,
     val isFetchingGpsLocation: Boolean = false,
     val locationErrorMessage: String? = null,
+    @StringRes val locationErrorResId: Int? = null,
     val darkThemeConfig: DarkThemeConfig = DarkThemeConfig.SYSTEM,
     val recommendedPreset: CountryPreset = CountryPreset(CalculationMethod.UMM_AL_QURA, AsrJuristic.SHAFI),
     val isPresetMatched: Boolean = true,

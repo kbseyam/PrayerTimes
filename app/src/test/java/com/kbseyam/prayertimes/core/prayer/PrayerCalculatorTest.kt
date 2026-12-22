@@ -23,10 +23,6 @@ class PrayerCalculatorTest {
         override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
             return HijrahDate.from(localDate.plusDays(offsetDays.toLong()))
         }
-
-        override fun getFormattedHijriDate(localDate: LocalDate, offsetDays: Int): String {
-            return "15 Ramadan 1447 AH"
-        }
     }
 
     private val calculator = PrayerCalculator(fakeHijriOffsetProvider)

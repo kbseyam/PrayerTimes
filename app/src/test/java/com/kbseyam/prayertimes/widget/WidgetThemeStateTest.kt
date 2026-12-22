@@ -43,8 +43,6 @@ class WidgetThemeStateTest {
             override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
                 return HijrahChronology.INSTANCE.date(localDate.plusDays(offsetDays.toLong()))
             }
-
-            override fun getFormattedHijriDate(localDate: LocalDate, offsetDays: Int): String = "1447 AH"
         },
     )
 
@@ -175,7 +173,6 @@ class WidgetThemeStateTest {
         val riyadhSchedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 12, 4),
             hijrahDate = null,
-            hijriDateFormatted = "1447 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(
@@ -211,7 +208,6 @@ class WidgetThemeStateTest {
         val londonSchedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 12, 4),
             hijrahDate = null,
-            hijriDateFormatted = "1447 AH",
             locationData = LocationData(
                 latitude = 51.5074,
                 longitude = -0.1278,
@@ -383,7 +379,6 @@ class WidgetThemeStateTest {
         val fridaySchedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 12, 4),
             hijrahDate = null,
-            hijriDateFormatted = "1448 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(fridayDhuhr),
             currentPrayer = null,
@@ -405,7 +400,6 @@ class WidgetThemeStateTest {
         val postIshaWithNextPrayer = DailyPrayerSchedule(
             date = LocalDate.of(2026, 12, 3),
             hijrahDate = null,
-            hijriDateFormatted = "1448 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = emptyList(),
             currentPrayer = null,
@@ -421,7 +415,6 @@ class WidgetThemeStateTest {
         val postIshaFallback = DailyPrayerSchedule(
             date = LocalDate.of(2026, 12, 3),
             hijrahDate = null,
-            hijriDateFormatted = "1448 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = emptyList(),
             currentPrayer = null,
@@ -464,7 +457,6 @@ class WidgetThemeStateTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 12, 4),
             hijrahDate = null,
-            hijriDateFormatted = "1448 AH",
             locationData = LocationData.MAKKAH_DEFAULT, // Asia/Riyadh
             prayers = listOf(fajr, sunrise, dhuhr),
             currentPrayer = sunrise,

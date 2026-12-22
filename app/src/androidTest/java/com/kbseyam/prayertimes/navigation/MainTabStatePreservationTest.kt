@@ -84,7 +84,6 @@ class MainTabStatePreservationTest {
     private val sampleSchedule = DailyPrayerSchedule(
         date = today,
         hijrahDate = null,
-        hijriDateFormatted = "25 Jumada Al-Akhirah 1448 AH",
         locationData = LocationData.MAKKAH_DEFAULT,
         prayers = listOf(
             PrayerItem(PrayerType.FAJR, Instant.now(), LocalTime.of(5, 0), isCurrent = false, isNext = false),

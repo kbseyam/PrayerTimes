@@ -153,7 +153,9 @@ fun PrayerTimesScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
-    uiState.userErrorMessage?.let { message ->
+    val resolvedErrorMessage = uiState.userErrorMessage?.takeIf { it.isNotBlank() }
+        ?: uiState.userErrorResId?.let { stringResource(it) }
+    resolvedErrorMessage?.let { message ->
         LaunchedEffect(message) {
             snackbarHostState.showSnackbar(message)
             onClearError()
@@ -412,7 +414,6 @@ private val previewCityDate = LocalDate.now(ZoneId.of("Asia/Riyadh"))
 private val sampleSchedule = DailyPrayerSchedule(
     date = previewCityDate,
     hijrahDate = null,
-    hijriDateFormatted = "14 Ramadan 1447 AH",
     locationData = LocationData(
         latitude = 21.4225,
         longitude = 39.8262,

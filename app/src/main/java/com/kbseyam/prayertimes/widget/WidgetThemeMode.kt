@@ -29,6 +29,7 @@ import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
+import com.kbseyam.prayertimes.core.ui.model.nameResId
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate

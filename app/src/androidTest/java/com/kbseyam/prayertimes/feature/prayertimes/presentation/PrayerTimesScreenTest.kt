@@ -43,7 +43,6 @@ class PrayerTimesScreenTest {
     private val sampleSchedule = DailyPrayerSchedule(
         date = today,
         hijrahDate = null,
-        hijriDateFormatted = "25 Jumada Al-Akhirah 1448 AH",
         locationData = LocationData(
             latitude = 21.4225,
             longitude = 39.8262,

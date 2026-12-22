@@ -667,7 +667,6 @@ private val previewTokyoCitySchedule = SavedCitySchedule(
     schedule = DailyPrayerSchedule(
         date = LocalDate.of(2026, 12, 6),
         hijrahDate = null,
-        hijriDateFormatted = "25 Jumada Al-Akhirah 1448 AH",
         locationData = LocationData(
             latitude = 35.6895,
             longitude = 139.6917,

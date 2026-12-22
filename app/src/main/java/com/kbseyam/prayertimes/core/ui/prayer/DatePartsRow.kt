@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
@@ -130,19 +129,7 @@ fun HijriDatePartsRow(
     color: Color = MaterialTheme.colorScheme.primary,
     locale: Locale = LocalConfiguration.current.locales[0],
 ) {
-    val hijrahDate = schedule.hijrahDate
-    if (hijrahDate == null) {
-        AnimatedRollingText(
-            text = schedule.hijriDateFormatted,
-            style = style,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            label = "HijriDateFallbackAnimation",
-            modifier = modifier,
-        )
-        return
-    }
+    val hijrahDate = schedule.hijrahDate ?: return
 
     val countDown = rememberIsCountingDown(hijrahDate.toEpochDay())
     val dateBundle = remember(locale) { getDateFormatterBundle(locale) }

@@ -106,6 +106,7 @@ class SettingsRepositoryImpl @Inject constructor(
             is Resource.Error -> Resource.Error(
                 message = result.message,
                 exception = result.exception,
+                locationError = result.locationError,
             )
             is Resource.Loading -> Resource.Success(Unit)
         }

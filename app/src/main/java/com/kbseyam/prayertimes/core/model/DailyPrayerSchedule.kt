@@ -9,7 +9,6 @@ import java.time.chrono.HijrahDate
 data class DailyPrayerSchedule(
     val date: LocalDate,
     val hijrahDate: HijrahDate?,
-    val hijriDateFormatted: String,
     val prayers: List<PrayerItem>,
     val nextPrayer: PrayerItem?,
     val currentPrayer: PrayerItem?,

@@ -1,5 +1,7 @@
 package com.kbseyam.prayertimes.core.ui.prayer
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.LightMode
@@ -8,6 +10,7 @@ import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.model.nameResId
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Instant
@@ -15,10 +18,12 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.chrono.HijrahDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
 import java.time.format.TextStyle as JavaTextStyle
+import java.time.temporal.ChronoField
 import java.util.Locale
 
 private const val FORMATTER_CACHE_LIMIT = 8
@@ -248,5 +253,24 @@ fun formatTwoDigits(
                 append(ch)
             }
         }
+    }
+}
+
+fun formatHijriDate(
+    context: Context,
+    hijrahDate: HijrahDate?,
+    locale: Locale = context.resources.configuration.locales[0],
+): String {
+    if (hijrahDate == null) return ""
+    val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
+    val localizedContext = context.createConfigurationContext(config)
+    return try {
+        val formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+            .withDecimalStyle(DecimalStyle.of(locale))
+        localizedContext.getString(R.string.hijri_date_suffix, formatter.format(hijrahDate))
+    } catch (_: Exception) {
+        val day = hijrahDate[ChronoField.DAY_OF_MONTH]
+        val year = hijrahDate[ChronoField.YEAR]
+        localizedContext.getString(R.string.hijri_date_fallback, day, year)
     }
 }

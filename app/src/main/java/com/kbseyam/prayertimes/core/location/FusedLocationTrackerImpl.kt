@@ -12,11 +12,11 @@ import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.dao.CityDao
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.LocationData
+import com.kbseyam.prayertimes.core.model.LocationError
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.UserLocation
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -69,7 +69,7 @@ class FusedLocationTrackerImpl @Inject constructor(
 
         if (!hasLocationPermission()) {
             return@withContext Resource.Error(
-                message = context.getString(R.string.location_error_permission_denied),
+                locationError = LocationError.PERMISSION_DENIED,
                 data = fallbackLocation,
             )
         }
@@ -105,7 +105,7 @@ class FusedLocationTrackerImpl @Inject constructor(
 
             if (location == null) {
                 return@withContext Resource.Error(
-                    message = context.getString(R.string.location_error_unavailable),
+                    locationError = LocationError.UNAVAILABLE,
                     data = fallbackLocation,
                 )
             }
@@ -157,13 +157,14 @@ class FusedLocationTrackerImpl @Inject constructor(
         } catch (e: SecurityException) {
             Resource.Error(
                 exception = e,
-                message = context.getString(R.string.location_error_permission_denied),
+                locationError = LocationError.PERMISSION_DENIED,
                 data = fallbackLocation,
             )
         } catch (e: Exception) {
             Resource.Error(
                 exception = e,
-                message = e.localizedMessage ?: context.getString(R.string.location_error_failed),
+                message = e.localizedMessage,
+                locationError = LocationError.FAILED,
                 data = fallbackLocation,
             )
         }
@@ -195,8 +196,8 @@ class FusedLocationTrackerImpl @Inject constructor(
             LocationData(
                 latitude = latitude,
                 longitude = longitude,
-                cityName = city.ifBlank { context.getString(R.string.unknown_city) },
-                countryName = country.ifBlank { context.getString(R.string.unknown_country) },
+                cityName = city.trim(),
+                countryName = country.trim(),
                 timeZoneId = timeZoneId,
                 isCustomLocation = true,
                 countryCode = countryCode,

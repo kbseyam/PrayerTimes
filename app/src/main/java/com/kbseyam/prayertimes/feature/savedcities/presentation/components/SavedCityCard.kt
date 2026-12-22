@@ -85,6 +85,7 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
 import com.kbseyam.prayertimes.core.ui.prayer.getCachedDecimalStyle
@@ -801,7 +802,6 @@ internal val sampleSavedCitySchedule = SavedCitySchedule(
     schedule = DailyPrayerSchedule(
         date = LocalDate.of(2026, 12, 5),
         hijrahDate = null,
-        hijriDateFormatted = "24 Jumada Al-Akhirah 1448 AH",
         locationData = LocationData(
             latitude = 51.5085,
             longitude = -0.1257,

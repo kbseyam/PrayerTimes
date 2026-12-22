@@ -65,6 +65,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.components.CountryPresetDialog
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchViewModel
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.AsrJuristic
+import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 
 @Composable
 fun MadhabSelectionCard(

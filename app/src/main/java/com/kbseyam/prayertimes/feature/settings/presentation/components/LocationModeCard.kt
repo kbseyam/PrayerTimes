@@ -58,6 +58,8 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import java.util.Locale
 

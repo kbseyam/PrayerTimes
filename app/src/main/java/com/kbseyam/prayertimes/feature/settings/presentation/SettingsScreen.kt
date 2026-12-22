@@ -73,6 +73,7 @@ import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.coroutines.launch
 import com.kbseyam.prayertimes.feature.settings.presentation.components.AlarmSettingsNavigationCard
@@ -364,7 +365,8 @@ fun SettingsScreen(
                     isFetchingGps = uiState.isFetchingGpsLocation,
                     onToggleLocationMode = handleToggleLocationMode,
                     onSelectManualCityClick = onNavigateToCitySearch,
-                    locationErrorMessage = uiState.locationErrorMessage,
+                    locationErrorMessage = uiState.locationErrorMessage?.takeIf { it.isNotBlank() }
+                        ?: uiState.locationErrorResId?.let { stringResource(it) },
                     onDismissLocationError = onClearLocationError,
                     haptic = haptic,
                     context = context,

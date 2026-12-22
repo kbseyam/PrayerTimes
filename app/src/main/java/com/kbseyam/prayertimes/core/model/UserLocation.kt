@@ -1,8 +1,6 @@
 package com.kbseyam.prayertimes.core.model
 
-import android.content.Context
 import androidx.compose.runtime.Immutable
-import com.kbseyam.prayertimes.R
 import java.time.ZoneId
 import java.util.Locale
 
@@ -22,16 +20,8 @@ data class UserLocation(
         return if (isArabic && !cityNameAr.isNullOrBlank()) cityNameAr else cityNameEn
     }
 
-    fun getLocalizedCityName(context: Context, locale: Locale = context.resources.configuration.locales[0]): String {
-        return getLocalizedCityName(locale).ifBlank { context.getString(R.string.unknown_city) }
-    }
-
     fun getLocalizedCountryName(locale: Locale = Locale.getDefault()): String {
         return getCachedDisplayCountry(countryCode, locale)
-    }
-
-    fun getLocalizedCountryName(context: Context, locale: Locale = context.resources.configuration.locales[0]): String {
-        return getLocalizedCountryName(locale).ifBlank { context.getString(R.string.unknown_country) }
     }
 
     fun getZoneId(): ZoneId {

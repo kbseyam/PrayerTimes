@@ -74,7 +74,6 @@ class PrayerAlarmSchedulerImplTest {
         val todaySchedule = DailyPrayerSchedule(
             date = today,
             hijrahDate = null,
-            hijriDateFormatted = "14 Ramadan 1447 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(PrayerType.MAGHRIB, Instant.now().plusSeconds(3600), LocalTime.of(18, 0)),
@@ -88,7 +87,6 @@ class PrayerAlarmSchedulerImplTest {
         val tomorrowSchedule = DailyPrayerSchedule(
             date = today.plusDays(1),
             hijrahDate = null,
-            hijriDateFormatted = "15 Ramadan 1447 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, Instant.now().plusSeconds(36000), LocalTime.of(5, 0)),
@@ -127,7 +125,6 @@ class PrayerAlarmSchedulerImplTest {
         val todaySchedule = DailyPrayerSchedule(
             date = today,
             hijrahDate = null,
-            hijriDateFormatted = "14 Ramadan 1447 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 // Already passed in new city -> must be cancelled
@@ -170,7 +167,6 @@ class PrayerAlarmSchedulerImplTest {
         val todaySchedule = DailyPrayerSchedule(
             date = today,
             hijrahDate = null,
-            hijriDateFormatted = "14 Ramadan 1447 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(PrayerType.MAGHRIB, now.plusSeconds(3600), LocalTime.of(18, 0), isNotificationEnabled = true),
@@ -182,7 +178,6 @@ class PrayerAlarmSchedulerImplTest {
         val tomorrowSchedule = DailyPrayerSchedule(
             date = today.plusDays(1),
             hijrahDate = null,
-            hijriDateFormatted = "15 Ramadan 1447 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, now.plusSeconds(36000), LocalTime.of(5, 0), isNotificationEnabled = true),
@@ -268,7 +263,6 @@ class PrayerAlarmSchedulerImplTest {
         val todaySchedule = DailyPrayerSchedule(
             date = thursday,
             hijrahDate = null,
-            hijriDateFormatted = "23 Jumada II 1448 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(PrayerType.DHUHR, now.plusSeconds(3600), LocalTime.of(12, 0), isNotificationEnabled = true),
@@ -280,7 +274,6 @@ class PrayerAlarmSchedulerImplTest {
         val tomorrowSchedule = DailyPrayerSchedule(
             date = friday,
             hijrahDate = null,
-            hijriDateFormatted = "24 Jumada II 1448 AH",
             locationData = LocationData.MAKKAH_DEFAULT,
             prayers = listOf(
                 PrayerItem(PrayerType.DHUHR, now.plusSeconds(90000), LocalTime.of(12, 0), isNotificationEnabled = true),

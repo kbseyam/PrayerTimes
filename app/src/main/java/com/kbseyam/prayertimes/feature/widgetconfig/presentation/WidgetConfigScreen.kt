@@ -138,6 +138,8 @@ import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
+import com.kbseyam.prayertimes.core.ui.prayer.formatHijriDate
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
@@ -652,7 +654,7 @@ private fun WidgetLivePreviewSection(
             )
     }
     val previewCityName = schedule?.locationData?.getLocalizedCityName(context) ?: fallbackCityName
-    val previewHijriDate = schedule?.hijriDateFormatted.orEmpty()
+    val previewHijriDate = formatHijriDate(context, schedule?.hijrahDate)
 
     val widgetBackgroundState = animateColorAsState(
         targetValue = colorProviders.widgetBackground.getColor(context),

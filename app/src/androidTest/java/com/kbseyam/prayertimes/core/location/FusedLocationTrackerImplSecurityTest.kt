@@ -11,10 +11,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.tasks.Tasks
-import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.dao.CityDao
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
+import com.kbseyam.prayertimes.core.model.LocationError
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.UserLocation
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +86,7 @@ class FusedLocationTrackerImplSecurityTest {
 
         assertTrue(result is Resource.Error)
         val error = result as Resource.Error
-        assertEquals(baseContext.getString(R.string.location_error_permission_denied), error.message)
+        assertEquals(LocationError.PERMISSION_DENIED, error.locationError)
         assertEquals(UserLocation.MAKKAH_DEFAULT.cityNameEn, error.data?.cityName)
     }
 
@@ -106,7 +106,7 @@ class FusedLocationTrackerImplSecurityTest {
         assertTrue(result is Resource.Error)
         val error = result as Resource.Error
         assertTrue(error.exception is SecurityException)
-        assertEquals(baseContext.getString(R.string.location_error_permission_denied), error.message)
+        assertEquals(LocationError.PERMISSION_DENIED, error.locationError)
         assertEquals(UserLocation.MAKKAH_DEFAULT.cityNameEn, error.data?.cityName)
     }
 

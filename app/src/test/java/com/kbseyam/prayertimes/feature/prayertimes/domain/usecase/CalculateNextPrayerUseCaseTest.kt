@@ -27,7 +27,6 @@ class CalculateNextPrayerUseCaseTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 14),
             hijrahDate = null,
-            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, fajrInstant, LocalTime.of(5, 0)),
                 PrayerItem(PrayerType.DHUHR, dhuhrInstant, LocalTime.of(11, 45)),
@@ -60,7 +59,6 @@ class CalculateNextPrayerUseCaseTest {
         val tomorrowSchedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 15),
             hijrahDate = null,
-            hijriDateFormatted = "16 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, tomorrowFajr, LocalTime.of(5, 0)),
             ),
@@ -89,7 +87,6 @@ class CalculateNextPrayerUseCaseTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 14),
             hijrahDate = null,
-            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, fajrInstant, LocalTime.of(4, 30)),
             ),
@@ -118,7 +115,6 @@ class CalculateNextPrayerUseCaseTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 14),
             hijrahDate = null,
-            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.ISHA, ishaInstant, LocalTime.of(19, 30)),
             ),
@@ -146,7 +142,6 @@ class CalculateNextPrayerUseCaseTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 14),
             hijrahDate = null,
-            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, fajrInstant, LocalTime.of(5, 0)),
                 PrayerItem(PrayerType.SUNRISE, sunriseInstant, LocalTime.of(6, 20)),
@@ -175,7 +170,6 @@ class CalculateNextPrayerUseCaseTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 14),
             hijrahDate = null,
-            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.FAJR, fajrInstant, LocalTime.of(5, 0)),
                 PrayerItem(PrayerType.SUNRISE, sunriseInstant, LocalTime.of(6, 20)),
@@ -203,7 +197,6 @@ class CalculateNextPrayerUseCaseTest {
         val schedule = DailyPrayerSchedule(
             date = LocalDate.of(2026, 11, 14),
             hijrahDate = null,
-            hijriDateFormatted = "15 Jumada al-Awwal 1448 AH",
             prayers = listOf(
                 PrayerItem(PrayerType.ISHA, ishaInstant, LocalTime.of(19, 30), isNext = true),
             ),

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.model.nameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 
 @Composable

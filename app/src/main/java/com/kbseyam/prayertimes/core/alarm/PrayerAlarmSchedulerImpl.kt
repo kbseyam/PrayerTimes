@@ -8,6 +8,7 @@ import android.content.Intent
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.DayOfWeek

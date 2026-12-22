@@ -9,6 +9,7 @@ import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.Resource
+import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.prayertimes.domain.repository.PrayerTimesRepository
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.CalculateNextPrayerUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.FetchLocationUseCase
@@ -178,6 +179,7 @@ class PrayerTimesViewModel @Inject constructor(
                                 selectedDate = schedule.date,
                                 cityToday = cityToday,
                                 userErrorMessage = null,
+                                userErrorResId = null,
                             )
                         }
                     }
@@ -261,7 +263,7 @@ class PrayerTimesViewModel @Inject constructor(
     fun onRefreshLocation() {
         viewModelScope.launch(ioDispatcher) {
             withContext(mainDispatcher) {
-                _uiState.update { it.copy(isLoadingLocation = true, userErrorMessage = null) }
+                _uiState.update { it.copy(isLoadingLocation = true, userErrorMessage = null, userErrorResId = null) }
             }
 
             val result = fetchLocationUseCase()
@@ -281,6 +283,7 @@ class PrayerTimesViewModel @Inject constructor(
                             it.copy(
                                 isLoadingLocation = false,
                                 userErrorMessage = result.message,
+                                userErrorResId = result.locationError?.messageResId,
                             )
                         }
                     }
@@ -291,7 +294,7 @@ class PrayerTimesViewModel @Inject constructor(
     }
 
     fun clearErrorMessage() {
-        _uiState.update { it.copy(userErrorMessage = null) }
+        _uiState.update { it.copy(userErrorMessage = null, userErrorResId = null) }
     }
 
     private companion object {

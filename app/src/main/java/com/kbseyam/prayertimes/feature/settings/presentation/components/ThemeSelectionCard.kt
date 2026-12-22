@@ -64,6 +64,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
+import com.kbseyam.prayertimes.core.ui.model.displayNameResId
+import com.kbseyam.prayertimes.core.ui.model.shortNameResId
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 

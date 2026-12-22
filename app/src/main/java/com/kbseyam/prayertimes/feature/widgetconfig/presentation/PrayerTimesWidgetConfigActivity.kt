@@ -29,6 +29,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
+import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.widget.getActiveWidgetLocale
 import dagger.hilt.android.AndroidEntryPoint

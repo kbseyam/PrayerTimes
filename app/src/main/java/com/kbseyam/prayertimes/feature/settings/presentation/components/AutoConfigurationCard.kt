@@ -51,6 +51,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.CountryPreset
+import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 @Composable

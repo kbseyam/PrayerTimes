@@ -42,8 +42,6 @@ class PrayerAlarmSynchronizerImplTest {
             override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
                 return HijrahChronology.INSTANCE.date(localDate.plusDays(offsetDays.toLong()))
             }
-
-            override fun getFormattedHijriDate(localDate: LocalDate, offsetDays: Int): String = "1447 AH"
         }
         val calculator = PrayerCalculator(hijriOffsetProvider)
         synchronizer = PrayerAlarmSynchronizerImpl(

@@ -76,10 +76,6 @@ class ObserveSavedCitiesSchedulesUseCaseTest {
             override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
                 return HijrahChronology.INSTANCE.date(localDate.plusDays(offsetDays.toLong()))
             }
-
-            override fun getFormattedHijriDate(localDate: LocalDate, offsetDays: Int): String {
-                return "1448 AH"
-            }
         }
         useCase = ObserveSavedCitiesSchedulesUseCase(
             savedCitiesRepository = fakeRepository,

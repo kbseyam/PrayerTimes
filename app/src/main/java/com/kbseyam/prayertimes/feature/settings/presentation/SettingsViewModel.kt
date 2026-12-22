@@ -9,6 +9,7 @@ import com.kbseyam.prayertimes.core.model.CalculationMethod
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.Resource
+import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.ApplyCountryPresetUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.UpdateCalculationMethodUseCase
@@ -118,16 +119,23 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         isFetchingGpsLocation = !isCustomLocation,
                         locationErrorMessage = null,
+                        locationErrorResId = null,
                     )
                 }
             }
             try {
                 when (val result = updateLocationModeUseCase(isCustomLocation)) {
                     is Resource.Error -> {
+                        val errorResId = result.locationError?.messageResId
                         val resolvedError = result.message?.takeIf { it.isNotBlank() }
-                            ?: fallbackErrorMessage.takeIf { it.isNotBlank() }
+                            ?: if (errorResId == null) fallbackErrorMessage.takeIf { it.isNotBlank() } else null
                         withContext(mainDispatcher) {
-                            _uiState.update { it.copy(locationErrorMessage = resolvedError) }
+                            _uiState.update {
+                                it.copy(
+                                    locationErrorMessage = resolvedError,
+                                    locationErrorResId = errorResId,
+                                )
+                            }
                         }
                     }
                     is Resource.Success, is Resource.Loading -> Unit
@@ -143,11 +151,16 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onShowLocationError(message: String) {
-        _uiState.update { it.copy(locationErrorMessage = message.takeIf { m -> m.isNotBlank() }) }
+        _uiState.update {
+            it.copy(
+                locationErrorMessage = message.takeIf { m -> m.isNotBlank() },
+                locationErrorResId = null,
+            )
+        }
     }
 
     fun onClearLocationError() {
-        _uiState.update { it.copy(locationErrorMessage = null) }
+        _uiState.update { it.copy(locationErrorMessage = null, locationErrorResId = null) }
     }
 
     fun onSelectDarkTheme(darkThemeConfig: DarkThemeConfig) {

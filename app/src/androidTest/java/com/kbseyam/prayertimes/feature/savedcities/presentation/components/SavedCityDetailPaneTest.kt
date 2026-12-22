@@ -79,7 +79,6 @@ class SavedCityDetailPaneTest {
             schedule = DailyPrayerSchedule(
                 date = date,
                 hijrahDate = null,
-                hijriDateFormatted = "25 Jumada Al-Akhirah 1448 AH",
                 prayers = prayers,
                 nextPrayer = nextPrayer,
                 currentPrayer = null,
