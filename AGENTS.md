@@ -53,7 +53,7 @@ app/src/main/java/com/kbseyam/prayertimes/
 │   ├── model/                  # Pure shared domain models (no R/Context dependencies)
 │   ├── prayer/                 # adhan2 integration & pure offline prayer calculation logic
 │   └── ui/
-│       ├── components/         # Thin reusable wrappers (M3E APIs, permission helpers, EdgeToEdgeUtils, DesktopAdaptiveComponents)
+│       ├── components/         # Thin reusable wrappers (M3E APIs, permission helpers, EdgeToEdgeUtils, DesktopAdaptiveComponents, AdaptiveGrid, FormFactorPreviews)
 │       ├── model/              # Android string-resource & Context display extensions for core/model types
 │       ├── prayer/             # Shared prayer & Hijri/Gregorian display formatters/components
 │       └── theme/              # MaterialExpressiveTheme, Dynamic Color, ExtendedColors, Shape, typography helpers
@@ -68,12 +68,13 @@ app/src/main/java/com/kbseyam/prayertimes/
 │       ├── di/                 # Feature-scoped Hilt bindings
 │       ├── domain/             # Concrete UseCases & feature domain logic
 │       └── presentation/       # Screen, ViewModel, UiState, display formatters, feature-local components
-├── widget/                     # Home screen widgets (Glance + WorkManager; may depend on core/, never on feature/ or MainActivity)
+├── widget/                     # Home screen widgets (Glance + WorkManager, WidgetPreviewAnnotations; may depend on core/, never on feature/ or MainActivity)
 ├── navigation/                 # Navigation 3 (centralized graph, type-safe keys, Back Stack, AlarmNavigationModule)
 ├── MainActivity.kt
 └── PrayerTimesApplication.kt   # Manual WorkManager Configuration.Provider initialization
 
 app/src/main/baseline-prof.txt  # Startup baseline profile
+app/src/main/keepRules/rules.keep # AGP R8 keep-rules file
 app/src/main/res/drawable-ldrtl/ & values-sw600dp/ # RTL drawables & tablet resource qualifiers
 app/src/screenshotTest/         # Compose Screenshot Testing (form factor & adaptive previews)
 app/src/screenshotTestDefaultDebug/reference/ # Golden reference screenshots
@@ -88,7 +89,7 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
 - **Interfaces at boundaries only:** Define interfaces for repositories and external/hardware/platform boundaries (e.g., location provider, alarm scheduler, clock/time source, `WidgetRefresher`, `PrayerNotificationIntentFactory`, repositories). Keep pure prayer calculators/formatters and all `UseCases` as concrete classes (no unnecessary `Impl` pairs).
 - **Domain vs. UI Separation:**
   - Keep business logic, prayer comparisons, countdown math, and domain state (`core/model/`, `core/prayer/`, `core/location/`) strictly on raw domain and time types (e.g., `Instant`, `LocalDate`, `LocalTime`, `Duration`, `LocationError`).
-  - Restrict all user-facing display formatting (12h/24h strings, countdown text, localized prayer names, Hijri/Gregorian dates, `@StringRes` lookups, `Context`-based localization) to `core/ui/`, `presentation/`, and `widget/`.
+  - Restrict all user-facing display formatting (12h/24h strings, countdown text, localized prayer names, Hijri/Gregorian dates, `@StringRes` lookups, `Context`-based localization) to `core/ui/`, `presentation/`, and `widget/`. **Exception:** `core/alarm/` (`PrayerAlarmReceiver`, `PrayerAlarmSchedulerImpl`) may use `R` and `core/ui/model/` helpers directly as a localized platform-notification boundary.
 - **State, DI & Code Completeness:**
   - Expose UI state via immutable `StateFlow<*UiState>` with explicit loading, content, and error states.
   - Always inject coroutine dispatchers via Hilt (never hardcode `Dispatchers.IO` / `Dispatchers.Default` inside repositories, alarms, widgets, or use cases).
@@ -123,4 +124,4 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
 - **Gradle / Dependency alignment:** Locked on AGP with built-in Kotlin, `minSdk = 31`, Material 3 Expressive alpha line, Navigation 3, and release `optimization { enable = true }`; exact versions live exclusively in `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 - **App locales & numeral style:** Supported locales are English (`values/`) and Arabic (`values-ar/`). Formatted dates, prayer times, and countdowns use locale-default numerals (`DecimalStyle.of(locale)` / `NumberFormat.getInstance(locale)`).
 - **Alarm & notification behavior:** Use `setExactAndAllowWhileIdle` when exact alarms are allowed with automatic fallback to inexact `setAndAllowWhileIdle` otherwise (and on `SecurityException`). Post prayer alerts to a single notification channel (`prayer_adhan_channel`) using the system default notification sound. Reschedule on boot, time/timezone change, locale change, package replacement, and exact-alarm permission state changes via `PrayerBootAndChangeReceiver`.
-- **Widget stack:** Home screen widgets use **Jetpack Glance** (`SizeMode.Exact`) with horizontal/vertical resizing (`prayer_times_widget_info.xml`), **WorkManager** (`WidgetUpdateWorker`, with default `WorkManagerInitializer` disabled in `AndroidManifest.xml` and custom `Configuration.Provider` in `PrayerTimesApplication.kt`) for periodic and prayer-transition refreshes, and an exported `APPWIDGET_CONFIGURE` activity (`PrayerTimesWidgetConfigActivity`).
+- **Widget stack:** Home screen widgets use **Jetpack Glance** (`SizeMode.Exact`) with horizontal/vertical resizing (`prayer_times_widget_info.xml`), dynamic system color aliases in `res/values/colors.xml` (`widget_light_*` / `widget_dark_*` mapped to `@android:color/system_*` for Glance `ColorProviders`, not static fallbacks), **WorkManager** (`WidgetUpdateWorker`, with default `WorkManagerInitializer` disabled in `AndroidManifest.xml` and custom `Configuration.Provider` in `PrayerTimesApplication.kt`, delaying initial `syncScheduleWithWidgetPresence` by 3s and refreshing widgets on night-mode configuration changes) for periodic and prayer-transition refreshes, and an exported `APPWIDGET_CONFIGURE` activity (`PrayerTimesWidgetConfigActivity`).
