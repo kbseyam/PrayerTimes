@@ -2,7 +2,6 @@ package com.kbseyam.prayertimes.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.text.format.DateFormat
 import android.util.Log
@@ -17,7 +16,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -67,8 +65,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.kbseyam.prayertimes.MainActivity
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.alarm.PrayerNotificationIntentFactory
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
@@ -129,6 +127,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
         fun savedCitiesRepository(): SavedCitiesRepository
         fun prayerCalculator(): PrayerCalculator
         fun clock(): Clock
+        fun notificationIntentFactory(): PrayerNotificationIntentFactory
         @IoDispatcher
         fun ioDispatcher(): CoroutineDispatcher
     }
@@ -298,6 +297,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
                     schedule = schedule,
                     showCityName = showCityName,
                     showRefreshButton = showRefreshButton,
+                    intentFactory = entryPoint.notificationIntentFactory(),
                 )
             }
         }
@@ -332,6 +332,7 @@ class PrayerTimesWidget : GlanceAppWidget() {
         schedule: DailyPrayerSchedule?,
         showCityName: Boolean,
         showRefreshButton: Boolean,
+        intentFactory: PrayerNotificationIntentFactory,
     ) {
         val size = LocalSize.current
         val glanceId = LocalGlanceId.current
@@ -339,19 +340,11 @@ class PrayerTimesWidget : GlanceAppWidget() {
         val tier = resolveWidgetLayoutTier(size)
         val isHorizontal = (tier == WidgetLayoutTier.HORIZONTAL_STRIP)
 
-        val widgetTypeExtra = if (isHorizontal) {
-            MainActivity.WIDGET_TYPE_HORIZONTAL
-        } else {
-            MainActivity.WIDGET_TYPE_VERTICAL
-        }
-        val widgetUriType = if (isHorizontal) "horizontal" else "vertical"
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = "${MainActivity.ACTION_SHOW_PRAYER_TIMES}.${if (isHorizontal) "HORIZONTAL" else "VERTICAL"}"
-            putExtra(MainActivity.EXTRA_WIDGET_TYPE, widgetTypeExtra)
-            data = "widget://prayertimes/$widgetUriType/$widgetIdHash".toUri()
-            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
+        val intent = intentFactory.createOpenPrayerTimesFromWidgetIntent(
+            context = context,
+            isHorizontal = isHorizontal,
+            widgetIdHash = widgetIdHash,
+        )
 
         PrayerTimesWidgetScaffoldContent(
             localizedContext = localizedContext,

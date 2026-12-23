@@ -42,6 +42,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ACTION_PRAYER_ALARM) return
         val prayerTypeName = intent.getStringExtra(EXTRA_PRAYER_TYPE) ?: return
         val rawLocationName = intent.getStringExtra(EXTRA_LOCATION_NAME)
         val locationName = rawLocationName.takeIf { !it.isNullOrBlank() }
@@ -184,6 +185,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        const val ACTION_PRAYER_ALARM = "com.kbseyam.prayertimes.ACTION_PRAYER_ALARM"
         const val CHANNEL_ID = "prayer_adhan_channel"
         const val EXTRA_PRAYER_TYPE = "extra_prayer_type"
         const val EXTRA_LOCATION_NAME = "extra_location_name"

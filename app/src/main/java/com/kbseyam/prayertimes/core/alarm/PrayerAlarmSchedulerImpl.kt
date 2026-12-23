@@ -76,6 +76,7 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
         }
 
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = PrayerAlarmReceiver.ACTION_PRAYER_ALARM
             putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_TYPE, prayerItem.type.name)
             putExtra(PrayerAlarmReceiver.EXTRA_LOCATION_NAME, locationName)
             putExtra(PrayerAlarmReceiver.EXTRA_PRAYER_TIME_MILLIS, prayerItem.instant.toEpochMilli())
@@ -122,7 +123,9 @@ class PrayerAlarmSchedulerImpl @Inject constructor(
     }
 
     private fun cancelAlarmForCode(requestCode: Int) {
-        val intent = Intent(context, PrayerAlarmReceiver::class.java)
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = PrayerAlarmReceiver.ACTION_PRAYER_ALARM
+        }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             requestCode,

@@ -222,7 +222,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleWidgetIntent(intent: Intent?) {
-        if (intent?.action?.startsWith(ACTION_SHOW_PRAYER_TIMES) == true) {
+        val action = intent?.action ?: return
+        if (action == ACTION_SHOW_PRAYER_TIMES ||
+            action == ACTION_SHOW_PRAYER_TIMES_HORIZONTAL ||
+            action == ACTION_SHOW_PRAYER_TIMES_VERTICAL
+        ) {
             shouldResetToPrayerTimes = true
             activeWidgetType = parseWidgetType(intent.getStringExtra(EXTRA_WIDGET_TYPE))
         }
@@ -230,6 +234,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_SHOW_PRAYER_TIMES = "com.kbseyam.prayertimes.ACTION_SHOW_PRAYER_TIMES"
+        const val ACTION_SHOW_PRAYER_TIMES_HORIZONTAL = "com.kbseyam.prayertimes.ACTION_SHOW_PRAYER_TIMES.HORIZONTAL"
+        const val ACTION_SHOW_PRAYER_TIMES_VERTICAL = "com.kbseyam.prayertimes.ACTION_SHOW_PRAYER_TIMES.VERTICAL"
         const val EXTRA_WIDGET_TYPE = "com.kbseyam.prayertimes.EXTRA_WIDGET_TYPE"
         const val WIDGET_TYPE_HORIZONTAL = "horizontal"
         const val WIDGET_TYPE_VERTICAL = "vertical"
