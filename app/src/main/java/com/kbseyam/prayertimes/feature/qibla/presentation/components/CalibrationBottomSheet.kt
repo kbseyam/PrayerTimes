@@ -23,8 +23,10 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,21 +113,32 @@ private fun CalibrationSheetContent(
             }
         }
 
-        CalibrationStepCard(
-            icon = Icons.Rounded.SensorsOff,
-            title = stringResource(R.string.qibla_calibration_step_1_title),
-            description = stringResource(R.string.qibla_calibration_step_1_desc),
-        )
-        CalibrationStepCard(
-            icon = Icons.Rounded.AllInclusive,
-            title = stringResource(R.string.qibla_calibration_step_2_title),
-            description = stringResource(R.string.qibla_calibration_step_2_desc),
-        )
-        CalibrationStepCard(
-            icon = Icons.Rounded.ScreenRotation,
-            title = stringResource(R.string.qibla_calibration_step_3_title),
-            description = stringResource(R.string.qibla_calibration_step_3_desc),
-        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            CalibrationStepCard(
+                icon = Icons.Rounded.SensorsOff,
+                title = stringResource(R.string.qibla_calibration_step_1_title),
+                description = stringResource(R.string.qibla_calibration_step_1_desc),
+                index = 0,
+                count = 3,
+            )
+            CalibrationStepCard(
+                icon = Icons.Rounded.AllInclusive,
+                title = stringResource(R.string.qibla_calibration_step_2_title),
+                description = stringResource(R.string.qibla_calibration_step_2_desc),
+                index = 1,
+                count = 3,
+            )
+            CalibrationStepCard(
+                icon = Icons.Rounded.ScreenRotation,
+                title = stringResource(R.string.qibla_calibration_step_3_title),
+                description = stringResource(R.string.qibla_calibration_step_3_desc),
+                index = 2,
+                count = 3,
+            )
+        }
 
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -149,18 +162,19 @@ private fun CalibrationStepCard(
     icon: ImageVector,
     title: String,
     description: String,
+    index: Int,
+    count: Int,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        verticalAlignment = Alignment.Top,
+        leadingContent = {
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -175,21 +189,19 @@ private fun CalibrationStepCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        },
+        supportingContent = {
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+        )
     }
 }
 

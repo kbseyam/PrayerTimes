@@ -3,8 +3,6 @@ package com.kbseyam.prayertimes.feature.qibla.presentation.components
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,8 +17,9 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,11 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -47,6 +45,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
@@ -82,20 +81,25 @@ fun QiblaLocationCard(
     val isLowAccuracy = (sensorAccuracy == CompassAccuracy.LOW) || (sensorAccuracy == CompassAccuracy.UNRELIABLE)
     val isSensorAvailable = sensorAccuracy != CompassAccuracy.UNAVAILABLE
 
-    val badgeContainerColorState = animateColorAsState(
+    val colorEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val badgeContainerColor by animateColorAsState(
         targetValue = when (sensorAccuracy) {
             CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.secondaryContainer
             CompassAccuracy.LOW, CompassAccuracy.UNRELIABLE -> MaterialTheme.colorScheme.errorContainer
             CompassAccuracy.UNAVAILABLE -> MaterialTheme.colorScheme.surfaceContainerHighest
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorEffectsSpec,
         label = "AccuracyBadgeContainerColor",
     )
-    val badgeContentColor = when (sensorAccuracy) {
-        CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.onSecondaryContainer
-        CompassAccuracy.LOW, CompassAccuracy.UNRELIABLE -> MaterialTheme.colorScheme.onErrorContainer
-        CompassAccuracy.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val badgeContentColor by animateColorAsState(
+        targetValue = when (sensorAccuracy) {
+            CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.onSecondaryContainer
+            CompassAccuracy.LOW, CompassAccuracy.UNRELIABLE -> MaterialTheme.colorScheme.onErrorContainer
+            CompassAccuracy.UNAVAILABLE -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = colorEffectsSpec,
+        label = "AccuracyBadgeContentColor",
+    )
 
     ElevatedCard(
         modifier = modifier.semantics(mergeDescendants = true) {},
@@ -153,9 +157,8 @@ fun QiblaLocationCard(
                     },
                 ) {
                     if (isLoadingLocation) {
-                        CircularProgressIndicator(
+                        ExpressiveLoadingIndicator(
                             modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     } else {
@@ -189,25 +192,18 @@ fun QiblaLocationCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 val accuracyChip: @Composable () -> Unit = {
-                    Surface(
+                    AssistChip(
                         onClick = onCalibrationClick,
                         enabled = isSensorAvailable,
-                        shape = CircleShape,
-                        color = Color.Transparent,
-                        contentColor = badgeContentColor,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .drawBehind {
-                                drawRect(badgeContainerColorState.value)
-                            }
-                            .pointerHoverIcon(
-                                if (isSensorAvailable) PointerIcon.Hand else PointerIcon.Default,
-                            ),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
+                        label = {
+                            Text(
+                                text = stringResource(sensorAccuracy.toLabelResId()),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        leadingIcon = {
                             Icon(
                                 imageVector = if (isLowAccuracy) {
                                     Icons.Rounded.WarningAmber
@@ -215,17 +211,23 @@ fun QiblaLocationCard(
                                     Icons.Rounded.Sensors
                                 },
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(AssistChipDefaults.IconSize),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(sensorAccuracy.toLabelResId()),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+                        },
+                        shape = CircleShape,
+                        border = null,
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = badgeContainerColor,
+                            labelColor = badgeContentColor,
+                            leadingIconContentColor = badgeContentColor,
+                            disabledContainerColor = badgeContainerColor,
+                            disabledLabelColor = badgeContentColor,
+                            disabledLeadingIconContentColor = badgeContentColor,
+                        ),
+                        modifier = Modifier.pointerHoverIcon(
+                            if (isSensorAvailable) PointerIcon.Hand else PointerIcon.Default,
+                        ),
+                    )
                 }
                 if (isSensorAvailable) {
                     AdaptivePlainTooltip(tooltipText = stringResource(R.string.qibla_calibrate_action)) {
