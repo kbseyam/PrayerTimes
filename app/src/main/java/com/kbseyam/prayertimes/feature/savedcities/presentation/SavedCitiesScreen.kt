@@ -5,8 +5,6 @@ import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -285,10 +283,14 @@ fun SavedCitiesScreen(
                     TopAppBarDefaults.windowInsets
                 },
                 actions = {
+                    val actionEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                    val actionSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
                     AnimatedVisibility(
                         visible = uiState.cities.isNotEmpty(),
-                        enter = fadeIn() + scaleIn(initialScale = 0.85f),
-                        exit = fadeOut() + scaleOut(targetScale = 0.85f),
+                        enter = fadeIn(animationSpec = actionEffectsSpec) +
+                            scaleIn(initialScale = 0.85f, animationSpec = actionSpatialSpec),
+                        exit = fadeOut(animationSpec = actionEffectsSpec) +
+                            scaleOut(targetScale = 0.85f, animationSpec = actionSpatialSpec),
                     ) {
                         val actionLabel = stringResource(
                             if (uiState.isEditMode) {
@@ -321,10 +323,14 @@ fun SavedCitiesScreen(
             )
         },
         floatingActionButton = {
+            val fabEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val fabSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
             AnimatedVisibility(
                 visible = !uiState.isLoading && uiState.cities.isNotEmpty(),
-                enter = fadeIn() + scaleIn(initialScale = 0.85f),
-                exit = fadeOut() + scaleOut(targetScale = 0.85f),
+                enter = fadeIn(animationSpec = fabEffectsSpec) +
+                    scaleIn(initialScale = 0.85f, animationSpec = fabSpatialSpec),
+                exit = fadeOut(animationSpec = fabEffectsSpec) +
+                    scaleOut(targetScale = 0.85f, animationSpec = fabSpatialSpec),
             ) {
                 val addCityLabel = stringResource(R.string.saved_cities_add_city)
                 val addCityTooltip = stringResource(
@@ -433,6 +439,7 @@ private fun rememberEditModeBackScale(
 ): () -> Float {
     val scaleAnimatable = remember { Animatable(1f) }
     val currentBackProgressProvider by rememberUpdatedState(backProgressProvider)
+    val backSettleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 
     LaunchedEffect(isEditMode) {
         snapshotFlow {
@@ -444,10 +451,7 @@ private fun rememberEditModeBackScale(
             } else if (scaleAnimatable.value != 1f) {
                 scaleAnimatable.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMedium,
-                    ),
+                    animationSpec = backSettleSpec,
                 )
             }
         }
@@ -597,11 +601,19 @@ private fun DayComparisonBar(
                 )
             }
 
+            val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
             AnimatedContent(
                 targetState = dayOffset,
                 transitionSpec = {
-                    (fadeIn() + scaleIn(initialScale = 0.9f))
-                        .togetherWith(fadeOut() + scaleOut(targetScale = 0.9f))
+                    (
+                        fadeIn(animationSpec = effectsFloatSpec) +
+                            scaleIn(initialScale = 0.9f, animationSpec = spatialFloatSpec)
+                        )
+                        .togetherWith(
+                            fadeOut(animationSpec = effectsFloatSpec) +
+                                scaleOut(targetScale = 0.9f, animationSpec = spatialFloatSpec),
+                        )
                 },
                 label = "DayOffsetComparisonLabel",
             ) { offset ->

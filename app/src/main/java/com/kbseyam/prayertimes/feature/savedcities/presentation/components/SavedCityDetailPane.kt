@@ -3,8 +3,6 @@ package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -63,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -76,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -196,6 +196,9 @@ fun SavedCityDetailPane(
     val cityDisplayName = remember(city, activeLocale) { city.getLocalizedName(activeLocale) }
     val countryDisplayName = remember(city, activeLocale) { city.getLocalizedCountryName(activeLocale) }
 
+    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -314,8 +317,10 @@ fun SavedCityDetailPane(
                 ) {
                     AnimatedVisibility(
                         visible = !citySchedule.isPrimaryCity,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally(),
+                        enter = fadeIn(animationSpec = effectsFloatSpec) +
+                            expandHorizontally(animationSpec = spatialSizeSpec),
+                        exit = fadeOut(animationSpec = effectsFloatSpec) +
+                            shrinkHorizontally(animationSpec = spatialSizeSpec),
                     ) {
                         FilledTonalButton(
                             onClick = {
@@ -374,8 +379,10 @@ fun SavedCityDetailPane(
                 scaleX = scale
                 scaleY = scale
             },
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
+            enter = fadeIn(animationSpec = effectsFloatSpec) +
+                expandVertically(animationSpec = spatialSizeSpec),
+            exit = fadeOut(animationSpec = effectsFloatSpec) +
+                shrinkVertically(animationSpec = spatialSizeSpec),
         ) {
             if (nextPrayer != null) {
                 Column {
@@ -601,13 +608,14 @@ private fun DetailPrayerRow(
     nowProvider: () -> Instant,
     modifier: Modifier = Modifier,
 ) {
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val containerColorState = animateColorAsState(
         targetValue = when {
             prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
             prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
             else -> MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "DetailPrayerRowContainer",
     )
     val contentColor = if (prayerItem.isNext) {
@@ -621,7 +629,7 @@ private fun DetailPrayerRow(
             prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiaryContainer
             else -> MaterialTheme.colorScheme.surfaceContainerHighest
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "DetailPrayerIconContainer",
     )
     val iconTintColor = when {

@@ -3,8 +3,6 @@ package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -70,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
@@ -132,6 +131,9 @@ fun SavedCityCard(
     }
     val offsetLabel = rememberFormattedOffsetDelta(citySchedule.timezoneOffsetDeltaSeconds)
     val compactDate = rememberFormattedCompactDate(schedule.date, activeLocale)
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
 
     val containerColorState = animateColorAsState(
         targetValue = if (isSelectedInPane) {
@@ -139,7 +141,7 @@ fun SavedCityCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "SavedCityCardContainer",
     )
 
@@ -247,8 +249,10 @@ fun SavedCityCard(
                         )
                         AnimatedVisibility(
                             visible = isToday && (citySchedule.dayDifferenceFromHome != 0L),
-                            enter = fadeIn() + expandHorizontally(),
-                            exit = fadeOut() + shrinkHorizontally(),
+                            enter = fadeIn(animationSpec = effectsFloatSpec) +
+                                expandHorizontally(animationSpec = spatialSizeSpec),
+                            exit = fadeOut(animationSpec = effectsFloatSpec) +
+                                shrinkHorizontally(animationSpec = spatialSizeSpec),
                         ) {
                             val dayBadgeRes = if (citySchedule.dayDifferenceFromHome < 0L) {
                                 R.string.saved_cities_day_yesterday
@@ -303,8 +307,10 @@ fun SavedCityCard(
 
             AnimatedVisibility(
                 visible = isEditMode,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+                enter = fadeIn(animationSpec = effectsFloatSpec) +
+                    expandVertically(animationSpec = spatialSizeSpec),
+                exit = fadeOut(animationSpec = effectsFloatSpec) +
+                    shrinkVertically(animationSpec = spatialSizeSpec),
             ) {
                 Row(
                     modifier = Modifier
@@ -361,8 +367,10 @@ fun SavedCityCard(
             val nextPrayer = schedule.nextPrayer
             AnimatedVisibility(
                 visible = nextPrayer != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+                enter = fadeIn(animationSpec = effectsFloatSpec) +
+                    expandVertically(animationSpec = spatialSizeSpec),
+                exit = fadeOut(animationSpec = effectsFloatSpec) +
+                    shrinkVertically(animationSpec = spatialSizeSpec),
             ) {
                 if (nextPrayer != null) {
                     Column {
@@ -392,8 +400,10 @@ fun SavedCityCard(
 
             AnimatedVisibility(
                 visible = isExpanded && !isEditMode && showFullGrid,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
+                enter = fadeIn(animationSpec = effectsFloatSpec) +
+                    expandVertically(animationSpec = spatialSizeSpec),
+                exit = fadeOut(animationSpec = effectsFloatSpec) +
+                    shrinkVertically(animationSpec = spatialSizeSpec),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(
@@ -424,8 +434,10 @@ fun SavedCityCard(
                     ) {
                         AnimatedVisibility(
                             visible = !citySchedule.isPrimaryCity,
-                            enter = fadeIn() + expandHorizontally(),
-                            exit = fadeOut() + shrinkHorizontally(),
+                            enter = fadeIn(animationSpec = effectsFloatSpec) +
+                                expandHorizontally(animationSpec = spatialSizeSpec),
+                            exit = fadeOut(animationSpec = effectsFloatSpec) +
+                                shrinkHorizontally(animationSpec = spatialSizeSpec),
                         ) {
                             FilledTonalButton(
                                 onClick = {
@@ -703,6 +715,7 @@ private fun PrayerMiniTile(
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val targetContainerColor = when {
         prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
         prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -710,7 +723,7 @@ private fun PrayerMiniTile(
     }
     val containerColorState = animateColorAsState(
         targetValue = targetContainerColor,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "PrayerMiniTileContainer",
     )
 
@@ -721,7 +734,7 @@ private fun PrayerMiniTile(
     }
     val contentColorState = animateColorAsState(
         targetValue = targetContentColor,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "PrayerMiniTileContent",
     )
 
