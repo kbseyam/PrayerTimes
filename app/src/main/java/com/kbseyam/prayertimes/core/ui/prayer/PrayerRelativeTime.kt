@@ -12,8 +12,7 @@ import java.util.Locale
 private const val LTR_ISOLATE_START = '\u2066'
 private const val POP_DIRECTIONAL_ISOLATE = '\u2069'
 
-@PublishedApi
-internal fun isolateLtr(value: String): String = "$LTR_ISOLATE_START$value$POP_DIRECTIONAL_ISOLATE"
+fun isolateLtr(value: String): String = "$LTR_ISOLATE_START$value$POP_DIRECTIONAL_ISOLATE"
 
 sealed interface PrayerRelativeTime {
     data object Now : PrayerRelativeTime

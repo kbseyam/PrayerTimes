@@ -254,7 +254,7 @@ fun SavedCityDetailPane(
                     ) {
                         Text(
                             text = offsetLabel,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMedium.withTabularFigures(),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }

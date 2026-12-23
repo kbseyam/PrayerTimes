@@ -219,7 +219,7 @@ fun SavedCityCard(
                         ) {
                             Text(
                                 text = offsetLabel,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.withTabularFigures(),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
