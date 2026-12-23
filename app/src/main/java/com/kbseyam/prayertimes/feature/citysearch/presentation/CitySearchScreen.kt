@@ -527,10 +527,11 @@ private fun CitySearchTopBar(
                         )
                     },
                     trailingIcon = {
+                        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                         AnimatedVisibility(
                             visible = hasSearchQuery,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
+                            enter = fadeIn(animationSpec = effectsFloatSpec),
+                            exit = fadeOut(animationSpec = effectsFloatSpec),
                         ) {
                             val clearLabel = stringResource(R.string.city_search_clear)
                             val clearTooltip = stringResource(
