@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -89,7 +90,7 @@ fun SavedCitiesEmptyState(
 
         Button(
             onClick = onAddCityClick,
-            shape = MaterialTheme.shapes.extraLarge,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
         ) {
             Icon(

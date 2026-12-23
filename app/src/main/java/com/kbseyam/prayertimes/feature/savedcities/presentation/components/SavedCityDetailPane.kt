@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
@@ -327,7 +328,7 @@ fun SavedCityDetailPane(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSetAsPrimary(citySchedule)
                             },
-                            shape = MaterialTheme.shapes.extraLarge,
+                            shapes = ButtonDefaults.shapes(),
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
                             Icon(
@@ -349,7 +350,7 @@ fun SavedCityDetailPane(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onRemove(citySchedule)
                         },
-                        shape = MaterialTheme.shapes.extraLarge,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         Icon(
