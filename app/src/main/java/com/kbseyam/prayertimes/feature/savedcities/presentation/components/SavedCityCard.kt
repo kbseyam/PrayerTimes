@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -122,6 +123,7 @@ fun SavedCityCard(
     isSelectedInPane: Boolean = false,
     showFullGrid: Boolean = true,
     isToday: Boolean = true,
+    isExpandableInline: Boolean = false,
 ) {
     val city = citySchedule.city
     val schedule = citySchedule.schedule
@@ -290,18 +292,27 @@ fun SavedCityCard(
                         locale = activeLocale,
                     )
                     if (!isEditMode && showFullGrid) {
-                        Icon(
-                            imageVector = if (isExpanded) {
-                                Icons.Rounded.ExpandLess
-                            } else {
-                                Icons.Rounded.ExpandMore
-                            },
-                            contentDescription = stringResource(
-                                if (isExpanded) R.string.saved_cities_collapse else R.string.saved_cities_expand,
-                            ),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        if (isExpandableInline) {
+                            Icon(
+                                imageVector = if (isExpanded) {
+                                    Icons.Rounded.ExpandLess
+                                } else {
+                                    Icons.Rounded.ExpandMore
+                                },
+                                contentDescription = stringResource(
+                                    if (isExpanded) R.string.saved_cities_collapse else R.string.saved_cities_expand,
+                                ),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }
