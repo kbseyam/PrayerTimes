@@ -79,6 +79,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -662,7 +663,9 @@ private fun CityResultItem(
         },
         modifier = modifier
             .pointerHoverIcon(PointerIcon.Hand)
-            .semantics(mergeDescendants = true) {},
+            .semantics(mergeDescendants = true) {
+                selected = isSelected
+            },
     ) {
         Text(
             text = localizedCityName,
