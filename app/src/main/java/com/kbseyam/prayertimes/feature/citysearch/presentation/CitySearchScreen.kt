@@ -4,9 +4,9 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,12 +44,12 @@ import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -64,7 +64,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -266,111 +265,133 @@ fun CitySearchScreen(
 
                 else -> {
                     val gridState = rememberLazyGridState()
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(300.dp),
-                        state = gridState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .widthIn(max = 840.dp)
-                            .consumeWindowInsets(innerPadding),
-                        contentPadding = innerPadding + PaddingValues(
-                            start = horizontalPadding,
-                            end = horizontalPadding,
-                            top = 12.dp,
-                            bottom = 80.dp,
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val showLocalSection = !uiState.isSearchMode && uiState.localCities.isNotEmpty()
-                        if (showLocalSection) {
-                            item(
-                                key = "city_local_header",
-                                span = { GridItemSpan(maxLineSpan) },
-                                contentType = "header",
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.city_search_local_header),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                                )
-                            }
+                    val minCellWidth = 300.dp
+                    val columnGap = 8.dp
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val extraHorizontalPadding = ((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp)
+                        val contentWidth = (maxWidth - ((horizontalPadding + extraHorizontalPadding) * 2))
+                            .coerceAtLeast(0.dp)
+                        val columnCount = ((contentWidth + columnGap) / (minCellWidth + columnGap))
+                            .toInt()
+                            .coerceAtLeast(1)
+                        val isSingleColumn = columnCount == 1
 
-                            items(
-                                items = uiState.localCities,
-                                key = { city -> "local_${city.id}" },
-                                contentType = { "city_item" },
-                            ) { city ->
-                                val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
-                                    uiState.savedCityIds.contains(city.id)
-                                } else {
-                                    city.id == uiState.savedManualCityId
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minCellWidth),
+                            state = gridState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .consumeWindowInsets(innerPadding),
+                            contentPadding = innerPadding + PaddingValues(
+                                start = horizontalPadding + extraHorizontalPadding,
+                                end = horizontalPadding + extraHorizontalPadding,
+                                top = 12.dp,
+                                bottom = 80.dp,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(columnGap),
+                            verticalArrangement = Arrangement.spacedBy(
+                                if (isSingleColumn) ListItemDefaults.SegmentedGap else 8.dp,
+                            ),
+                        ) {
+                            val showLocalSection = !uiState.isSearchMode && uiState.localCities.isNotEmpty()
+                            if (showLocalSection) {
+                                item(
+                                    key = "city_local_header",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                    contentType = "header",
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.city_search_local_header),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(
+                                            start = 4.dp,
+                                            end = 4.dp,
+                                            top = 4.dp,
+                                            bottom = if (isSingleColumn) 6.dp else 4.dp,
+                                        ),
+                                    )
                                 }
-                                CityResultItem(
-                                    city = city,
-                                    activeLocale = activeLocale,
-                                    isSelected = isSelected,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        keyboardController?.hide()
-                                        onCityClick(city)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
 
-                        if (uiState.cities.isNotEmpty()) {
-                            item(
-                                key = "city_results_header",
-                                span = { GridItemSpan(maxLineSpan) },
-                                contentType = "header",
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (uiState.isSearchMode) {
-                                            R.string.city_search_results_header
-                                        } else {
-                                            R.string.city_search_popular_header
+                                itemsIndexed(
+                                    items = uiState.localCities,
+                                    key = { _, city -> "local_${city.id}" },
+                                    contentType = { _, _ -> "city_item" },
+                                ) { index, city ->
+                                    val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                        uiState.savedCityIds.contains(city.id)
+                                    } else {
+                                        city.id == uiState.savedManualCityId
+                                    }
+                                    CityResultItem(
+                                        city = city,
+                                        activeLocale = activeLocale,
+                                        isSelected = isSelected,
+                                        segmentIndex = if (isSingleColumn) index else 0,
+                                        segmentCount = if (isSingleColumn) uiState.localCities.size else 1,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            keyboardController?.hide()
+                                            onCityClick(city)
                                         },
-                                    ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(
-                                        start = 4.dp,
-                                        end = 4.dp,
-                                        top = if (showLocalSection) 12.dp else 4.dp,
-                                        bottom = 4.dp,
-                                    ),
-                                )
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
 
-                            items(
-                                items = uiState.cities,
-                                key = { city -> city.id },
-                                contentType = { "city_item" },
-                            ) { city ->
-                                val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
-                                    uiState.savedCityIds.contains(city.id)
-                                } else {
-                                    city.id == uiState.savedManualCityId
+                            if (uiState.cities.isNotEmpty()) {
+                                item(
+                                    key = "city_results_header",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                    contentType = "header",
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (uiState.isSearchMode) {
+                                                R.string.city_search_results_header
+                                            } else {
+                                                R.string.city_search_popular_header
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(
+                                            start = 4.dp,
+                                            end = 4.dp,
+                                            top = if (showLocalSection) 14.dp else 4.dp,
+                                            bottom = if (isSingleColumn) 6.dp else 4.dp,
+                                        ),
+                                    )
                                 }
-                                CityResultItem(
-                                    city = city,
-                                    activeLocale = activeLocale,
-                                    isSelected = isSelected,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        keyboardController?.hide()
-                                        onCityClick(city)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+
+                                itemsIndexed(
+                                    items = uiState.cities,
+                                    key = { _, city -> city.id },
+                                    contentType = { _, _ -> "city_item" },
+                                ) { index, city ->
+                                    val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                        uiState.savedCityIds.contains(city.id)
+                                    } else {
+                                        city.id == uiState.savedManualCityId
+                                    }
+                                    CityResultItem(
+                                        city = city,
+                                        activeLocale = activeLocale,
+                                        isSelected = isSelected,
+                                        segmentIndex = if (isSingleColumn) index else 0,
+                                        segmentCount = if (isSingleColumn) uiState.cities.size else 1,
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            keyboardController?.hide()
+                                            onCityClick(city)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -573,6 +594,8 @@ private fun CityResultItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
 ) {
     val localizedCityName = city.getLocalizedName(activeLocale)
     val localizedCountryName = remember(city.country, activeLocale) {
@@ -584,7 +607,7 @@ private fun CityResultItem(
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val headlineColor = if (isSelected) {
+    val contentColor = if (isSelected) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
@@ -600,13 +623,22 @@ private fun CityResultItem(
         MaterialTheme.colorScheme.primary
     }
 
-    ListItem(
-        headlineContent = {
-            Text(
-                text = localizedCityName,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(
+            index = segmentIndex,
+            count = segmentCount,
+        ),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            supportingContentColor = supportingColor,
+            leadingContentColor = leadingColor,
+        ),
+        leadingContent = {
+            Icon(
+                imageVector = Icons.Rounded.LocationCity,
+                contentDescription = null,
             )
         },
         supportingContent = {
@@ -615,12 +647,6 @@ private fun CityResultItem(
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingContent = {
-            Icon(
-                imageVector = Icons.Rounded.LocationCity,
-                contentDescription = null,
             )
         },
         trailingContent = if (isSelected) {
@@ -634,18 +660,17 @@ private fun CityResultItem(
         } else {
             null
         },
-        colors = ListItemDefaults.colors(
-            containerColor = containerColor,
-            headlineColor = headlineColor,
-            supportingColor = supportingColor,
-            leadingIconColor = leadingColor,
-        ),
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
             .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) {},
-    )
+    ) {
+        Text(
+            text = localizedCityName,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 private val sampleCities = persistentListOf(
