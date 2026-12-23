@@ -834,7 +834,7 @@ internal val sampleSavedCitySchedule = SavedCitySchedule(
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun SavedCityCardLightPreview() {
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = false) {
         Surface(modifier = Modifier.padding(16.dp)) {
             SavedCityCard(
                 citySchedule = sampleSavedCitySchedule,
@@ -857,7 +857,7 @@ private fun SavedCityCardLightPreview() {
 @Preview(name = "Dark Theme - Expanded", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SavedCityCardDarkExpandedPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface(modifier = Modifier.padding(16.dp)) {
             SavedCityCard(
                 citySchedule = sampleSavedCitySchedule,
@@ -880,7 +880,7 @@ private fun SavedCityCardDarkExpandedPreview() {
 @Preview(name = "Edit Mode", showBackground = true)
 @Composable
 private fun SavedCityCardEditModePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             SavedCityCard(
                 citySchedule = sampleSavedCitySchedule,
@@ -903,7 +903,7 @@ private fun SavedCityCardEditModePreview() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun SavedCityCardFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface(modifier = Modifier.padding(16.dp)) {
             SavedCityCard(
                 citySchedule = sampleSavedCitySchedule,

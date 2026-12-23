@@ -60,7 +60,7 @@ class CitySearchScreenTest {
         var backClicks = 0
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 CitySearchScreen(
                     searchQuery = "",
                     uiState = CitySearchUiState(
@@ -99,7 +99,7 @@ class CitySearchScreenTest {
         var clearCount = 0
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 CitySearchScreen(
                     searchQuery = "Riy",
                     uiState = CitySearchUiState(
@@ -129,7 +129,7 @@ class CitySearchScreenTest {
     @Test
     fun emptySearchResults_displaysEmptyStateMessage() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 CitySearchScreen(
                     searchQuery = "Atlantis",
                     uiState = CitySearchUiState(

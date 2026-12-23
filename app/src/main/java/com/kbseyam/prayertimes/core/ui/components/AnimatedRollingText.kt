@@ -127,7 +127,7 @@ fun AnimatedRollingText(
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun AnimatedRollingTextLightPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             AnimatedRollingText(
                 text = "Friday",
@@ -142,7 +142,7 @@ private fun AnimatedRollingTextLightPreview() {
 @Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AnimatedRollingTextDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             AnimatedRollingText(
                 text = "Friday",
@@ -157,7 +157,7 @@ private fun AnimatedRollingTextDarkPreview() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun AnimatedRollingTextFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             AnimatedRollingText(
                 text = "December",

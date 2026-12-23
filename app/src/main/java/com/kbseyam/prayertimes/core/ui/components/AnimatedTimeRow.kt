@@ -115,7 +115,7 @@ fun AnimatedTimeRow(
 @Preview(name = "Light Theme - 12h", showBackground = true)
 @Composable
 private fun AnimatedTimeRowLightPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             AnimatedTimeRow(
                 localTime = LocalTime.of(15, 38),
@@ -130,7 +130,7 @@ private fun AnimatedTimeRowLightPreview() {
 @Preview(name = "Dark Theme - 24h", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun AnimatedTimeRowDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             AnimatedTimeRow(
                 localTime = LocalTime.of(15, 38),
@@ -145,7 +145,7 @@ private fun AnimatedTimeRowDarkPreview() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun AnimatedTimeRowFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             AnimatedTimeRow(
                 localTime = LocalTime.of(5, 1),

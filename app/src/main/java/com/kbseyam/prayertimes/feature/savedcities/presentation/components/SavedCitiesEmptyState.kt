@@ -109,7 +109,7 @@ fun SavedCitiesEmptyState(
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun SavedCitiesEmptyStateLightPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             SavedCitiesEmptyState(onAddCityClick = {})
         }
@@ -119,7 +119,7 @@ private fun SavedCitiesEmptyStateLightPreview() {
 @Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SavedCitiesEmptyStateDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             SavedCitiesEmptyState(onAddCityClick = {})
         }
@@ -129,7 +129,7 @@ private fun SavedCitiesEmptyStateDarkPreview() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun SavedCitiesEmptyStateFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             SavedCitiesEmptyState(onAddCityClick = {})
         }

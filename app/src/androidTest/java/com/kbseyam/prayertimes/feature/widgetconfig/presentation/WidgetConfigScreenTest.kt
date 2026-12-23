@@ -52,7 +52,7 @@ class WidgetConfigScreenTest {
         var cancelCount = 0
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 WidgetConfigScreen(
                     selectedMode = WidgetThemeMode.SYSTEM,
                     onSelectMode = {},
@@ -83,7 +83,7 @@ class WidgetConfigScreenTest {
         val saveLabel = context.getString(R.string.widget_config_save)
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 WidgetConfigScreen(
                     selectedMode = WidgetThemeMode.SYSTEM,
                     onSelectMode = {},
@@ -119,7 +119,7 @@ class WidgetConfigScreenTest {
         val saveLabel = context.getString(R.string.widget_config_save)
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -174,7 +174,7 @@ class WidgetConfigScreenTest {
         var showRefresh by mutableStateOf(false)
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 WidgetConfigScreen(
                     selectedMode = WidgetThemeMode.SYSTEM,
                     onSelectMode = {},

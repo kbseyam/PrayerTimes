@@ -242,7 +242,7 @@ fun QiblaLocationCard(
 @Preview(name = "Light Theme - High Accuracy", showBackground = true)
 @Composable
 private fun QiblaLocationCardLightPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             QiblaLocationCard(
                 locationData = LocationData.MAKKAH_DEFAULT.copy(
@@ -264,7 +264,7 @@ private fun QiblaLocationCardLightPreview() {
 @Preview(name = "Dark Theme - Low Accuracy", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun QiblaLocationCardDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             QiblaLocationCard(
                 locationData = LocationData.MAKKAH_DEFAULT,
@@ -281,7 +281,7 @@ private fun QiblaLocationCardDarkPreview() {
 @Preview(name = "Font Scale 1.5x - Unavailable", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun QiblaLocationCardFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             QiblaLocationCard(
                 locationData = LocationData.MAKKAH_DEFAULT,

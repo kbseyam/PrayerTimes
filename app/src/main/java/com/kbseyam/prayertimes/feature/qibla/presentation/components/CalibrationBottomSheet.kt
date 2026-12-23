@@ -196,7 +196,7 @@ private fun CalibrationStepCard(
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun CalibrationSheetContentLightPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             CalibrationSheetContent(
                 onDismiss = {},
@@ -209,7 +209,7 @@ private fun CalibrationSheetContentLightPreview() {
 @Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun CalibrationSheetContentDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             CalibrationSheetContent(
                 onDismiss = {},

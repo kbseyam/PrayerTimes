@@ -174,7 +174,7 @@ fun PrayerRelativeTimeStrip(
 @Composable
 private fun PrayerRelativeTimeStripUpcomingPreview() {
     val now = Instant.parse("2026-12-12T09:00:00Z")
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
             PrayerRelativeTimeStrip(
                 targetInstant = now.plusSeconds((2 * 3600) + (15 * 60)),
@@ -192,7 +192,7 @@ private fun PrayerRelativeTimeStripUpcomingPreview() {
 @Composable
 private fun PrayerRelativeTimeStripPassedDarkPreview() {
     val now = Instant.parse("2026-12-12T09:00:00Z")
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             PrayerRelativeTimeStrip(
                 targetInstant = now.minusSeconds(45 * 60),
@@ -210,7 +210,7 @@ private fun PrayerRelativeTimeStripPassedDarkPreview() {
 @Composable
 private fun PrayerRelativeTimeStripArabicPreview() {
     val now = Instant.parse("2026-12-12T09:00:00Z")
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = false) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             PrayerRelativeTimeStrip(
                 targetInstant = now.plusSeconds(3600 + 25 * 60),

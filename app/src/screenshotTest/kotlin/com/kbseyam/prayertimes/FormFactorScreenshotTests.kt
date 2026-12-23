@@ -153,7 +153,7 @@ private val sampleSavedCities = persistentListOf(
 @FormFactorPreviews
 @Composable
 fun PrayerTimesScreenFormFactorScreenshot() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         PrayerTimesScreen(
             uiState = PrayerTimesUiState(
                 schedule = makkahSchedule,
@@ -172,7 +172,7 @@ fun PrayerTimesScreenFormFactorScreenshot() {
 @FormFactorPreviews
 @Composable
 fun SavedCitiesScreenFormFactorScreenshot() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = sampleSavedCities,
@@ -204,7 +204,7 @@ fun SavedCityDetailScreenFormFactorScreenshot() {
     val directive = remember(windowAdaptiveInfo) {
         calculatePaneScaffoldDirective(windowAdaptiveInfo)
     }
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SavedCityDetailScreen(
             citySchedule = sampleSavedCities.first(),
             currentInstant = MutableStateFlow(fixedInstant),
@@ -220,7 +220,7 @@ fun SavedCityDetailScreenFormFactorScreenshot() {
 @FormFactorPreviews
 @Composable
 fun QiblaScreenFormFactorScreenshot() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         QiblaScreen(
             uiState = QiblaUiState(
                 locationData = LocationData(
@@ -252,7 +252,7 @@ fun QiblaScreenFormFactorScreenshot() {
 @FormFactorPreviews
 @Composable
 fun SettingsScreenFormFactorScreenshot() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SettingsScreen(
             uiState = SettingsUiState(
                 selectedMethod = CalculationMethod.UMM_AL_QURA,
@@ -286,7 +286,7 @@ fun AlarmSettingsScreenFormFactorScreenshot() {
     val directive = remember(windowAdaptiveInfo) {
         calculatePaneScaffoldDirective(windowAdaptiveInfo)
     }
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         AlarmSettingsScreen(
             uiState = AlarmSettingsUiState(
                 isMasterNotificationEnabled = true,
@@ -306,7 +306,7 @@ fun AlarmSettingsScreenFormFactorScreenshot() {
 @FormFactorPreviews
 @Composable
 fun CitySearchScreenFormFactorScreenshot() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         CitySearchScreen(
             searchQuery = "",
             uiState = CitySearchUiState(
@@ -329,7 +329,7 @@ fun CitySearchScreenFormFactorScreenshot() {
 @FormFactorPreviews
 @Composable
 fun WidgetConfigScreenFormFactorScreenshot() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         WidgetConfigScreen(
             selectedMode = WidgetThemeMode.SYSTEM,
             primaryLocationName = "Makkah",

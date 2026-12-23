@@ -34,7 +34,7 @@ class PermissionComponentsTest {
         var dismissed = false
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PermissionRationaleDialog(
                     title = context.getString(R.string.location_permission_rationale_title),
                     description = context.getString(R.string.location_permission_rationale_desc),
@@ -64,7 +64,7 @@ class PermissionComponentsTest {
     @Test
     fun alarmSettingsScreen_rendersPermissionCardsWhenRevoked() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 AlarmSettingsScreen(
                     uiState = AlarmSettingsUiState(
                         notificationPermissionStatus = PermissionStatus.DENIED,

@@ -481,7 +481,7 @@ private val previewInfo = QiblaInfo(
 @Preview(name = "Light Theme - Phone", showBackground = true)
 @Composable
 private fun QiblaScreenPreviewLight() {
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = false) {
         QiblaScreen(
             uiState = QiblaUiState(
                 locationData = previewLocation,
@@ -499,7 +499,7 @@ private fun QiblaScreenPreviewLight() {
 @Preview(name = "Dark Theme - Aligned", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun QiblaScreenPreviewDarkAligned() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         QiblaScreen(
             uiState = QiblaUiState(
                 locationData = previewLocation,
@@ -517,7 +517,7 @@ private fun QiblaScreenPreviewDarkAligned() {
 @Preview(name = "Tablet - Expanded Width", showBackground = true, device = "spec:width=1280dp,height=800dp")
 @Composable
 private fun QiblaScreenPreviewTablet() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         QiblaScreen(
             uiState = QiblaUiState(
                 locationData = previewLocation,
@@ -535,7 +535,7 @@ private fun QiblaScreenPreviewTablet() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun QiblaScreenPreviewFontScaled() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         QiblaScreen(
             uiState = QiblaUiState(
                 locationData = previewLocation,

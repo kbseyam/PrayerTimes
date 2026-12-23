@@ -725,7 +725,7 @@ private fun DetailPrayerRow(
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun SavedCityDetailPaneLightPreview() {
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = false) {
         Surface {
             SavedCityDetailPane(
                 citySchedule = sampleSavedCitySchedule,
@@ -741,7 +741,7 @@ private fun SavedCityDetailPaneLightPreview() {
 @Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SavedCityDetailPaneDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             SavedCityDetailPane(
                 citySchedule = sampleSavedCitySchedule,

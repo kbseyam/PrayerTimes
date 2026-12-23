@@ -237,34 +237,6 @@ private fun AutoConfigurationCardPreviewDark() {
     }
 }
 
-@Preview(name = "Light Theme - Static Fallback", showBackground = true)
-@Composable
-private fun AutoConfigurationCardStaticLightPreview() {
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
-        AutoConfigurationCard(
-            countryName = "Pakistan",
-            recommendedPreset = samplePakistanPreset,
-            isPresetMatched = false,
-            onAutoConfigure = {},
-            modifier = Modifier.padding(16.dp),
-        )
-    }
-}
-
-@Preview(name = "Dark Theme - Static Fallback", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun AutoConfigurationCardStaticDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
-        AutoConfigurationCard(
-            countryName = "Pakistan",
-            recommendedPreset = samplePakistanPreset,
-            isPresetMatched = false,
-            onAutoConfigure = {},
-            modifier = Modifier.padding(16.dp),
-        )
-    }
-}
-
 @Preview(name = "Light Theme - Matched", showBackground = true)
 @Composable
 private fun AutoConfigurationCardMatchedPreviewLight() {

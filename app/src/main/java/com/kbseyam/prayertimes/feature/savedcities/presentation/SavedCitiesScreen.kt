@@ -699,7 +699,7 @@ private val previewTokyoCitySchedule = SavedCitySchedule(
 @Preview(name = "Light Theme - Phone", showBackground = true)
 @Composable
 private fun SavedCitiesScreenLightPreview() {
-    PrayerTimesTheme(darkTheme = false, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = false) {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(sampleSavedCitySchedule, previewTokyoCitySchedule),
@@ -723,7 +723,7 @@ private fun SavedCitiesScreenLightPreview() {
 @Preview(name = "Dark Theme - Phone", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SavedCitiesScreenDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(sampleSavedCitySchedule, previewTokyoCitySchedule),
@@ -747,7 +747,7 @@ private fun SavedCitiesScreenDarkPreview() {
 @Preview(name = "Tablet - Expanded Multi-Pane", showBackground = true, device = "spec:width=1280dp,height=800dp")
 @Composable
 private fun SavedCitiesScreenTabletPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(sampleSavedCitySchedule, previewTokyoCitySchedule),
@@ -773,7 +773,7 @@ private fun SavedCitiesScreenTabletPreview() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun SavedCitiesScreenFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(sampleSavedCitySchedule),
@@ -797,7 +797,7 @@ private fun SavedCitiesScreenFontScalePreview() {
 @Preview(name = "Empty State", showBackground = true)
 @Composable
 private fun SavedCitiesScreenEmptyPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(),

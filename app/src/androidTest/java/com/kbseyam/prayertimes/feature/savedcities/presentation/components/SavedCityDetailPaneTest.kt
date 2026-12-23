@@ -96,7 +96,7 @@ class SavedCityDetailPaneTest {
     @Test
     fun todaySchedule_tappingDetailPrayerRows_usesSingleCardAccordion() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 SavedCityDetailPane(
                     citySchedule = buildCitySchedule(cityToday),
                     use24HourFormat = false,
@@ -133,7 +133,7 @@ class SavedCityDetailPaneTest {
     @Test
     fun nonTodaySchedule_disablesDetailPrayerRowExpansion() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 SavedCityDetailPane(
                     citySchedule = buildCitySchedule(cityToday.plusDays(1)),
                     use24HourFormat = false,

@@ -108,7 +108,7 @@ fun AnimatedDigit(
 @Preview(name = "Light Theme", showBackground = true)
 @Composable
 private fun NumberDigitRowLightPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             NumberDigitRow(
                 numberString = "0432",
@@ -121,7 +121,7 @@ private fun NumberDigitRowLightPreview() {
 @Preview(name = "Dark Theme", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun NumberDigitRowDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             NumberDigitRow(
                 numberString = "0432",
@@ -134,7 +134,7 @@ private fun NumberDigitRowDarkPreview() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun NumberDigitRowFontScalePreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             NumberDigitRow(
                 numberString = "15",

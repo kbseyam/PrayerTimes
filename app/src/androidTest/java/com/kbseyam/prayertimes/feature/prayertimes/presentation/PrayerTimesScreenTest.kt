@@ -72,7 +72,7 @@ class PrayerTimesScreenTest {
         var nextClicks = 0
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PrayerTimesScreen(
                     uiState = PrayerTimesUiState(
                         schedule = sampleSchedule,
@@ -125,7 +125,7 @@ class PrayerTimesScreenTest {
         )
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PrayerTimesScreen(
                     uiState = PrayerTimesUiState(
                         schedule = tomorrowSchedule,
@@ -153,7 +153,7 @@ class PrayerTimesScreenTest {
         var clearCalls = 0
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PrayerTimesScreen(
                     uiState = PrayerTimesUiState(
                         schedule = sampleSchedule,
@@ -191,7 +191,7 @@ class PrayerTimesScreenTest {
         )
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PrayerTimesScreen(
                     uiState = PrayerTimesUiState(
                         schedule = scheduleWithTimes,
@@ -255,7 +255,7 @@ class PrayerTimesScreenTest {
         )
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PrayerTimesScreen(
                     uiState = PrayerTimesUiState(
                         schedule = tomorrowSchedule,
@@ -292,7 +292,7 @@ class PrayerTimesScreenTest {
         )
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 PrayerTimesScreen(
                     uiState = PrayerTimesUiState(
                         schedule = scheduleWithTimes,

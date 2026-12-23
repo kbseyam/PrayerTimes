@@ -102,7 +102,7 @@ class MainTabStatePreservationTest {
     @Test
     fun switchingBetweenTabs_preservesScrollPositionAcrossRestoredDestinations() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 val destinations = listOf(
                     TopLevelDestination.PRAYER_TIMES,
                     TopLevelDestination.QIBLA,
@@ -239,7 +239,7 @@ class MainTabStatePreservationTest {
         var isEditMode = false
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 val destinations = listOf(
                     TopLevelDestination.PRAYER_TIMES,
                     TopLevelDestination.SAVED_CITIES,
@@ -319,7 +319,7 @@ class MainTabStatePreservationTest {
         lateinit var navigator: Navigator
 
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 val topLevelRoutes = remember {
                     linkedSetOf<NavKey>(
                         PrayerTimesDestination,

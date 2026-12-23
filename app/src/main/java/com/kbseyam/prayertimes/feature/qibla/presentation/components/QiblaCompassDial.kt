@@ -810,7 +810,7 @@ private val previewQiblaInfo = QiblaInfo(
 @Preview(name = "Light Theme - Aligned", showBackground = true)
 @Composable
 private fun QiblaCompassDialAlignedPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             QiblaCompassDial(
                 qiblaInfo = previewQiblaInfo,
@@ -825,7 +825,7 @@ private fun QiblaCompassDialAlignedPreview() {
 @Preview(name = "Dark Theme - Turn Right", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun QiblaCompassDialDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         Surface {
             QiblaCompassDial(
                 qiblaInfo = previewQiblaInfo,
@@ -840,7 +840,7 @@ private fun QiblaCompassDialDarkPreview() {
 @Preview(name = "No Compass Sensor", showBackground = true)
 @Composable
 private fun QiblaCompassDialNoSensorPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             QiblaCompassDial(
                 qiblaInfo = previewQiblaInfo,
@@ -855,7 +855,7 @@ private fun QiblaCompassDialNoSensorPreview() {
 @Preview(name = "At Kaaba", showBackground = true)
 @Composable
 private fun QiblaCompassDialAtKaabaPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             QiblaCompassDial(
                 qiblaInfo = previewQiblaInfo.copy(isAtKaaba = true),
@@ -870,7 +870,7 @@ private fun QiblaCompassDialAtKaabaPreview() {
 @Preview(name = "Arabic RTL - Turn Right", showBackground = true, locale = "ar")
 @Composable
 private fun QiblaCompassDialArabicRtlPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         Surface {
             QiblaCompassDial(
                 qiblaInfo = previewQiblaInfo,

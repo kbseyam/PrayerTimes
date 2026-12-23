@@ -46,7 +46,7 @@ class QiblaScreenTest {
     @Test
     fun lowAccuracy_displaysBannerAndOpensAndDismissesCalibrationSheet() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 QiblaScreen(
                     uiState = QiblaUiState(
                         locationData = riyadhLocation,
@@ -81,7 +81,7 @@ class QiblaScreenTest {
     @Test
     fun highAccuracy_hidesLowAccuracyBannerAndShowsAlignedWhenWithinThreshold() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 QiblaScreen(
                     uiState = QiblaUiState(
                         locationData = riyadhLocation,
@@ -105,7 +105,7 @@ class QiblaScreenTest {
     @Test
     fun noCompassSensor_hidesCalibrationActionAndShowsStaticNotice() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 QiblaScreen(
                     uiState = QiblaUiState(
                         locationData = riyadhLocation,
@@ -129,7 +129,7 @@ class QiblaScreenTest {
     @Test
     fun atKaaba_displaysAtKaabaCardAndHidesLowAccuracyBanner() {
         composeRule.setContent {
-            PrayerTimesTheme(dynamicColor = false) {
+            PrayerTimesTheme {
                 QiblaScreen(
                     uiState = QiblaUiState(
                         locationData = LocationData.MAKKAH_DEFAULT,

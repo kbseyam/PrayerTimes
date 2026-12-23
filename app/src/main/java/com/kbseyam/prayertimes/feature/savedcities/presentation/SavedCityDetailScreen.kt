@@ -197,7 +197,7 @@ fun SavedCityDetailScreen(
 @Preview(name = "Detail Screen - Compact", showBackground = true)
 @Composable
 private fun SavedCityDetailScreenCompactPreview() {
-    PrayerTimesTheme(dynamicColor = false) {
+    PrayerTimesTheme {
         SavedCityDetailScreen(
             citySchedule = sampleSavedCitySchedule,
             currentInstant = MutableStateFlow(Instant.now()),
@@ -212,7 +212,7 @@ private fun SavedCityDetailScreenCompactPreview() {
 @Preview(name = "Detail Screen - Multi-Pane Dark", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun SavedCityDetailScreenMultiPaneDarkPreview() {
-    PrayerTimesTheme(darkTheme = true, dynamicColor = false) {
+    PrayerTimesTheme(darkTheme = true) {
         SavedCityDetailScreen(
             citySchedule = sampleSavedCitySchedule,
             currentInstant = MutableStateFlow(Instant.now()),
