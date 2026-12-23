@@ -2,11 +2,9 @@ package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +15,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -33,7 +35,10 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
@@ -51,16 +56,19 @@ fun PrayerAlarmCard(
     modifier: Modifier = Modifier,
     @StringRes titleResId: Int = prayerType.nameResId,
     haptic: HapticFeedback = LocalHapticFeedback.current,
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
 ) {
     val effectiveEnabled = isPrayerEnabled && isMasterEnabled
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
 
-    val containerColorState = animateColorAsState(
+    val containerColor by animateColorAsState(
         targetValue = if (effectiveEnabled) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "PrayerAlarmContainerColor",
     )
 
@@ -70,30 +78,58 @@ fun PrayerAlarmCard(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "PrayerAlarmIconTint",
     )
 
-    val iconCircleColor = if (effectiveEnabled) {
-        MaterialTheme.colorScheme.primaryContainer
+    val iconCircleColorState = animateColorAsState(
+        targetValue = if (effectiveEnabled) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = colorAnimationSpec,
+        label = "PrayerAlarmIconCircleColor",
+    )
+
+    val contentColor = if (isMasterEnabled) {
+        MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.surfaceContainer
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
     }
 
-    Box(
+    val statusColorState = animateColorAsState(
+        targetValue = if (effectiveEnabled) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+        },
+        animationSpec = colorAnimationSpec,
+        label = "PrayerAlarmStatusColorAnimation",
+    )
+
+    SegmentedListItem(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onToggle(!isPrayerEnabled)
+        },
+        enabled = isMasterEnabled,
+        shapes = ListItemDefaults.segmentedShapes(
+            index = segmentIndex,
+            count = segmentCount,
+        ),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor,
+            disabledContentColor = contentColor,
+        ),
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .drawBehind {
-                drawRect(containerColorState.value)
-            }
-            .semantics(mergeDescendants = true) {}
             .pointerHoverIcon(if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default)
-            .clickable(
-                enabled = isMasterEnabled,
-                role = Role.Switch,
-            ) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onToggle(!isPrayerEnabled)
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                toggleableState = ToggleableState(isPrayerEnabled)
             },
     ) {
         Row(
@@ -107,7 +143,7 @@ fun PrayerAlarmCard(
                     .size(44.dp)
                     .clip(CircleShape)
                     .drawBehind {
-                        drawRect(iconCircleColor)
+                        drawRect(iconCircleColorState.value)
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -125,25 +161,11 @@ fun PrayerAlarmCard(
                 Text(
                     text = stringResource(titleResId),
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (isMasterEnabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                    },
+                    color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-
-                val statusColorState = animateColorAsState(
-                    targetValue = if (effectiveEnabled) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    },
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "PrayerAlarmStatusColorAnimation",
-                )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
@@ -173,14 +195,8 @@ fun PrayerAlarmCard(
 
             Switch(
                 checked = isPrayerEnabled,
-                onCheckedChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggle(it)
-                },
+                onCheckedChange = null,
                 enabled = isMasterEnabled,
-                modifier = Modifier.pointerHoverIcon(
-                    if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default,
-                ),
             )
         }
     }

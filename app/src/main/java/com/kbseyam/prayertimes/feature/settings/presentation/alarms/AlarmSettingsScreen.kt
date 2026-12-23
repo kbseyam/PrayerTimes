@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -386,43 +388,60 @@ fun AlarmSettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
 
-                AdaptiveGrid(
-                    minCellWidth = 300.dp,
-                    rowGap = 16.dp,
-                    columnGap = 12.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    PrayerType.entries.forEach { prayerType ->
-                        key(prayerType) {
-                            val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
-                            val titleResId = if (prayerType == PrayerType.DHUHR) {
-                                R.string.alarm_prayer_dhuhr_days
-                            } else {
-                                prayerType.nameResId
-                            }
-                            PrayerAlarmCard(
-                                prayerType = prayerType,
-                                isPrayerEnabled = isPrayerEnabled,
-                                isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
-                                onToggle = { enabled ->
-                                    onTogglePrayerNotification(prayerType, enabled)
-                                },
-                                titleResId = titleResId,
-                                haptic = haptic,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        if (prayerType == PrayerType.DHUHR) {
-                            key("jumuah") {
+                val minCellWidth = 300.dp
+                val columnGap = 12.dp
+                val totalAlarmItems = PrayerType.entries.size + 1
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val columnCount = ((maxWidth + columnGap) / (minCellWidth + columnGap))
+                        .toInt()
+                        .coerceAtLeast(1)
+                    val isSingleColumn = columnCount == 1
+                    var currentIndex = 0
+
+                    AdaptiveGrid(
+                        minCellWidth = minCellWidth,
+                        rowGap = if (isSingleColumn) ListItemDefaults.SegmentedGap else 16.dp,
+                        columnGap = columnGap,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        PrayerType.entries.forEach { prayerType ->
+                            val itemIndex = currentIndex++
+                            key(prayerType) {
+                                val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
+                                val titleResId = if (prayerType == PrayerType.DHUHR) {
+                                    R.string.alarm_prayer_dhuhr_days
+                                } else {
+                                    prayerType.nameResId
+                                }
                                 PrayerAlarmCard(
-                                    prayerType = PrayerType.DHUHR,
-                                    isPrayerEnabled = uiState.isJumuahNotificationEnabled,
+                                    prayerType = prayerType,
+                                    isPrayerEnabled = isPrayerEnabled,
                                     isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
-                                    onToggle = onToggleJumuahNotification,
-                                    titleResId = R.string.alarm_prayer_jumuah_days,
+                                    onToggle = { enabled ->
+                                        onTogglePrayerNotification(prayerType, enabled)
+                                    },
+                                    titleResId = titleResId,
                                     haptic = haptic,
+                                    segmentIndex = if (isSingleColumn) itemIndex else 0,
+                                    segmentCount = if (isSingleColumn) totalAlarmItems else 1,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+                            }
+                            if (prayerType == PrayerType.DHUHR) {
+                                val jumuahIndex = currentIndex++
+                                key("jumuah") {
+                                    PrayerAlarmCard(
+                                        prayerType = PrayerType.DHUHR,
+                                        isPrayerEnabled = uiState.isJumuahNotificationEnabled,
+                                        isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
+                                        onToggle = onToggleJumuahNotification,
+                                        titleResId = R.string.alarm_prayer_jumuah_days,
+                                        haptic = haptic,
+                                        segmentIndex = if (isSingleColumn) jumuahIndex else 0,
+                                        segmentCount = if (isSingleColumn) totalAlarmItems else 1,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
                             }
                         }
                     }
