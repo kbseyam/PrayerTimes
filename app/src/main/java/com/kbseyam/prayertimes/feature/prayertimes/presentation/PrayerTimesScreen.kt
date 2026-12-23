@@ -122,6 +122,7 @@ fun PrayerTimesRoute(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            viewModel.stopTicker()
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }

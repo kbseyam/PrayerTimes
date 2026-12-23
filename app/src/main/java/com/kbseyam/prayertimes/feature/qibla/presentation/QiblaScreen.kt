@@ -121,6 +121,7 @@ fun QiblaRoute(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
+            viewModel.stopCompass()
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
