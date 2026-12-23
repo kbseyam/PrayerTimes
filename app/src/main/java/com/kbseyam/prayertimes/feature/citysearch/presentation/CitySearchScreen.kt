@@ -413,6 +413,7 @@ private fun CitySearchEmptyState(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 420.dp),
         )
     }
 }
