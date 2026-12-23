@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -41,8 +43,32 @@ fun GregorianDatePartsRow(
     val year = date.year
     val isMonthFirst = dateBundle.isMonthFirst
 
+    val dayStr = remember(dayOfMonth, locale) { formatLocalizedNumber(dayOfMonth, locale) }
+    val yearStr = remember(year, locale) { formatLocalizedNumber(year, locale) }
+    val commaSeparator = stringResource(R.string.date_separator_comma)
+    val spaceSeparator = stringResource(R.string.date_separator_space)
+    val trailingSeparator = if (isMonthFirst) commaSeparator else spaceSeparator
+    val accessibleDate = remember(
+        dayOfWeek,
+        monthName,
+        dayStr,
+        yearStr,
+        isMonthFirst,
+        commaSeparator,
+        spaceSeparator,
+        trailingSeparator,
+    ) {
+        if (isMonthFirst) {
+            "$dayOfWeek$commaSeparator$monthName$spaceSeparator$dayStr$trailingSeparator$yearStr"
+        } else {
+            "$dayOfWeek$commaSeparator$dayStr$spaceSeparator$monthName$trailingSeparator$yearStr"
+        }
+    }
+
     Row(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = accessibleDate
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedRollingText(
@@ -54,12 +80,10 @@ fun GregorianDatePartsRow(
         )
 
         Text(
-            text = stringResource(R.string.date_separator_comma),
+            text = commaSeparator,
             style = style,
             color = color,
         )
-
-        val dayStr = remember(dayOfMonth, locale) { formatLocalizedNumber(dayOfMonth, locale) }
 
         if (isMonthFirst) {
             AnimatedRollingText(
@@ -71,7 +95,7 @@ fun GregorianDatePartsRow(
             )
 
             Text(
-                text = stringResource(R.string.date_separator_space),
+                text = spaceSeparator,
                 style = style,
                 color = color,
             )
@@ -91,7 +115,7 @@ fun GregorianDatePartsRow(
             )
 
             Text(
-                text = stringResource(R.string.date_separator_space),
+                text = spaceSeparator,
                 style = style,
                 color = color,
             )
@@ -106,12 +130,11 @@ fun GregorianDatePartsRow(
         }
 
         Text(
-            text = stringResource(if (isMonthFirst) R.string.date_separator_comma else R.string.date_separator_space),
+            text = trailingSeparator,
             style = style,
             color = color,
         )
 
-        val yearStr = remember(year, locale) { formatLocalizedNumber(year, locale) }
         NumberDigitRow(
             numberString = yearStr,
             style = style,
@@ -139,11 +162,20 @@ fun HijriDatePartsRow(
     }
     val hijriYear = hijrahDate[ChronoField.YEAR]
 
+    val dayStr = remember(hijriDay, locale) { formatLocalizedNumber(hijriDay, locale) }
+    val yearStr = remember(hijriYear, locale) { formatLocalizedNumber(hijriYear, locale) }
+    val spaceSeparator = stringResource(R.string.date_separator_space)
+    val hijriSuffix = stringResource(R.string.hijri_suffix)
+    val accessibleHijriDate = remember(dayStr, hijriMonth, yearStr, spaceSeparator, hijriSuffix) {
+        "$dayStr$spaceSeparator$hijriMonth$spaceSeparator$yearStr$spaceSeparator$hijriSuffix"
+    }
+
     Row(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = accessibleHijriDate
+        },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val dayStr = remember(hijriDay, locale) { formatLocalizedNumber(hijriDay, locale) }
         NumberDigitRow(
             numberString = dayStr,
             style = style,
@@ -152,7 +184,7 @@ fun HijriDatePartsRow(
         )
 
         Text(
-            text = stringResource(R.string.date_separator_space),
+            text = spaceSeparator,
             style = style,
             color = color,
         )
@@ -166,12 +198,11 @@ fun HijriDatePartsRow(
         )
 
         Text(
-            text = stringResource(R.string.date_separator_space),
+            text = spaceSeparator,
             style = style,
             color = color,
         )
 
-        val yearStr = remember(hijriYear, locale) { formatLocalizedNumber(hijriYear, locale) }
         NumberDigitRow(
             numberString = yearStr,
             style = style,
@@ -180,13 +211,13 @@ fun HijriDatePartsRow(
         )
 
         Text(
-            text = stringResource(R.string.date_separator_space),
+            text = spaceSeparator,
             style = style,
             color = color,
         )
 
         Text(
-            text = stringResource(R.string.hijri_suffix),
+            text = hijriSuffix,
             style = style,
             color = color,
         )
