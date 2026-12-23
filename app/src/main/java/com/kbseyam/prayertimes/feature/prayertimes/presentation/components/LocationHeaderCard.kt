@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -261,7 +262,7 @@ fun LocationHeaderCard(
                                     FilledTonalButton(
                                         onClick = onToday,
                                         interactionSource = todayInteractionSource,
-                                        shape = MaterialTheme.shapes.small,
+                                        shapes = ButtonDefaults.shapes(),
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                                     ) {
