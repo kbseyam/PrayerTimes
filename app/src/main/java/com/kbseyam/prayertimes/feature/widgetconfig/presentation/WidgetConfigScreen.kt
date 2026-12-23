@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -59,12 +59,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -119,7 +121,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -1867,7 +1872,7 @@ private fun WidgetDisplayOptionsCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_city_title),
                     subtitle = stringResource(R.string.widget_config_show_city_desc),
@@ -1877,6 +1882,8 @@ private fun WidgetDisplayOptionsCard(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleShowCityName(checked)
                     },
+                    segmentIndex = 0,
+                    segmentCount = 2,
                 )
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_refresh_title),
@@ -1887,6 +1894,8 @@ private fun WidgetDisplayOptionsCard(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleShowRefreshButton(checked)
                     },
+                    segmentIndex = 1,
+                    segmentCount = 2,
                 )
             }
         }
@@ -1901,8 +1910,10 @@ private fun WidgetDisplayToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
 ) {
-    val containerColorState = animateColorAsState(
+    val containerColor by animateColorAsState(
         targetValue = if (checked) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -1922,20 +1933,25 @@ private fun WidgetDisplayToggleRow(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Box(
+    SegmentedListItem(
+        onClick = { onCheckedChange(!checked) },
+        shapes = ListItemDefaults.segmentedShapes(
+            index = segmentIndex,
+            count = segmentCount,
+        ),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .drawBehind {
-                drawRect(containerColorState.value)
-            }
             .pointerHoverIcon(PointerIcon.Hand)
-            .toggleable(
-                value = checked,
-                onValueChange = onCheckedChange,
-                role = Role.Switch,
-            ),
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                toggleableState = ToggleableState(checked)
+            },
     ) {
         Row(
             modifier = Modifier
@@ -2017,51 +2033,59 @@ private fun WidgetCitySelectorCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             val optionCount = 1 + savedCities.size
-            Grid(
-                config = {
-                    val maxWidthDp = if (constraints.hasBoundedWidth) {
-                        constraints.maxWidth.toDp()
-                    } else {
-                        360.dp
-                    }
-                    val cols = if ((optionCount > 1) && (maxWidthDp >= 560.dp)) 2 else 1
-                    val rows = (optionCount + cols - 1) / cols
-                    val gapDp = 8.dp
-                    val cellWidth = ((maxWidthDp - (gapDp * (cols - 1))) / cols).coerceAtLeast(0.dp)
-                    repeat(cols) { column(cellWidth) }
-                    repeat(rows) { row(GridTrackSize.Auto) }
-                    gap(gapDp)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-            ) {
-                val isPrimarySelected = (selectedCityId == null) ||
-                    savedCities.none { it.id == selectedCityId }
-                WidgetCityOptionRow(
-                    title = stringResource(R.string.widget_config_city_primary),
-                    subtitle = stringResource(R.string.widget_config_city_primary_desc, resolvedPrimaryLabel),
-                    icon = Icons.Default.MyLocation,
-                    isSelected = isPrimarySelected,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectCity(null)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val cols = if ((optionCount > 1) && (maxWidth >= 560.dp)) 2 else 1
+                val isSingleColumn = cols == 1
+                val gapDp = if (isSingleColumn) ListItemDefaults.SegmentedGap else 8.dp
 
-                savedCities.forEach { city ->
+                Grid(
+                    config = {
+                        val maxWidthDp = if (constraints.hasBoundedWidth) {
+                            constraints.maxWidth.toDp()
+                        } else {
+                            360.dp
+                        }
+                        val rows = (optionCount + cols - 1) / cols
+                        val cellWidth = ((maxWidthDp - (gapDp * (cols - 1))) / cols).coerceAtLeast(0.dp)
+                        repeat(cols) { column(cellWidth) }
+                        repeat(rows) { row(GridTrackSize.Auto) }
+                        gap(gapDp)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
+                ) {
+                    val isPrimarySelected = (selectedCityId == null) ||
+                        savedCities.none { it.id == selectedCityId }
                     WidgetCityOptionRow(
-                        title = city.name,
-                        subtitle = city.countryName,
-                        icon = Icons.Default.LocationCity,
-                        isSelected = selectedCityId == city.id,
+                        title = stringResource(R.string.widget_config_city_primary),
+                        subtitle = stringResource(R.string.widget_config_city_primary_desc, resolvedPrimaryLabel),
+                        icon = Icons.Default.MyLocation,
+                        isSelected = isPrimarySelected,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectCity(city.id)
+                            onSelectCity(null)
                         },
+                        segmentIndex = 0,
+                        segmentCount = if (isSingleColumn) optionCount else 1,
                         modifier = Modifier.fillMaxWidth(),
                     )
+
+                    savedCities.forEachIndexed { index, city ->
+                        WidgetCityOptionRow(
+                            title = city.name,
+                            subtitle = city.countryName,
+                            icon = Icons.Default.LocationCity,
+                            isSelected = selectedCityId == city.id,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectCity(city.id)
+                            },
+                            segmentIndex = if (isSingleColumn) index + 1 else 0,
+                            segmentCount = if (isSingleColumn) optionCount else 1,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
 
@@ -2085,15 +2109,16 @@ private fun WidgetCityOptionRow(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
 ) {
-    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val containerColorState = animateColorAsState(
+    val containerColor by animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        animationSpec = colorAnimationSpec,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
         label = "WidgetCityOptionContainer",
     )
     val contentColor = if (isSelected) {
@@ -2106,48 +2131,24 @@ private fun WidgetCityOptionRow(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val borderColorState = animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
-        animationSpec = colorAnimationSpec,
-        label = "WidgetCityOptionBorder",
-    )
 
-    val rowShape = MaterialTheme.shapes.medium
-    val borderWidthDp = if (isSelected) 2.dp else 1.dp
-
-    Box(
+    SegmentedListItem(
+        selected = isSelected,
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(
+            index = segmentIndex,
+            count = segmentCount,
+        ),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            selectedContainerColor = containerColor,
+            selectedContentColor = contentColor,
+        ),
+        contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(rowShape)
-            .drawWithCache {
-                val strokePx = borderWidthDp.toPx()
-                val halfStroke = strokePx / 2f
-                val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
-                val borderTopLeft = Offset(halfStroke, halfStroke)
-                val borderSize = Size(size.width - strokePx, size.height - strokePx)
-                val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
-                val borderStroke = Stroke(width = strokePx)
-                onDrawBehind {
-                    drawRect(containerColorState.value)
-                    drawRoundRect(
-                        color = borderColorState.value,
-                        topLeft = borderTopLeft,
-                        size = borderSize,
-                        cornerRadius = borderCornerRadius,
-                        style = borderStroke,
-                    )
-                }
-            }
-            .pointerHoverIcon(PointerIcon.Hand)
-            .selectable(
-                selected = isSelected,
-                onClick = onClick,
-                role = Role.RadioButton,
-            ),
+            .pointerHoverIcon(PointerIcon.Hand),
     ) {
         Row(
             modifier = Modifier
