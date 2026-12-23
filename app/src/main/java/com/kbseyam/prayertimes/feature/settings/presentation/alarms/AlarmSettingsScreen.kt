@@ -248,17 +248,18 @@ fun AlarmSettingsScreen(
             )
         },
     ) { innerPadding ->
+        val scrollState = rememberScrollState()
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .consumeWindowInsets(innerPadding)
+                .verticalScroll(scrollState),
             contentAlignment = Alignment.TopCenter,
         ) {
-            val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .widthIn(max = 840.dp)
-                    .consumeWindowInsets(innerPadding)
-                    .verticalScroll(scrollState)
                     .padding(
                         innerPadding + PaddingValues(
                             start = horizontalPadding,
