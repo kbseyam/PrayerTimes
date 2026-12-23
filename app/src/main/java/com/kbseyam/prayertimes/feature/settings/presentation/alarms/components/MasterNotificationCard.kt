@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -106,7 +108,9 @@ fun MasterNotificationCard(
 
     ElevatedCard(
         modifier = modifier
-            .semantics(mergeDescendants = true) {}
+            .semantics(mergeDescendants = true) {
+                toggleableState = ToggleableState(effectiveChecked)
+            }
             .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
             .clickable(
                 enabled = enabled,
@@ -171,14 +175,8 @@ fun MasterNotificationCard(
 
             Switch(
                 checked = effectiveChecked,
-                onCheckedChange = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggle(it)
-                },
+                onCheckedChange = null,
                 enabled = enabled,
-                modifier = Modifier.pointerHoverIcon(
-                    if (enabled) PointerIcon.Hand else PointerIcon.Default,
-                ),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = MaterialTheme.colorScheme.primary,
