@@ -1,22 +1,24 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.components
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -65,39 +67,77 @@ fun HijriOffsetCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            ) {
-                SingleChoiceSegmentedButtonRow(
+            val offsetItems = offsets.mapIndexed { index, offset ->
+                val label = when {
+                    offset == 0 -> stringResource(R.string.settings_hijri_offset_short_zero, 0)
+                    offset > 0 -> stringResource(R.string.settings_hijri_offset_short_plus, offset)
+                    else -> stringResource(R.string.settings_hijri_offset_short_minus, offset)
+                }
+                val buttonShapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    offsets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }
+                Triple(offset, label, buttonShapes)
+            }
+
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                ButtonGroup(
+                    overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    offsets.forEachIndexed { index, offset ->
+                    offsetItems.forEach { item ->
+                        val offset = item.first
+                        val label = item.second
+                        val buttonShapes = item.third
                         val isSelected = offset == currentOffset
-                        val label = when {
-                            offset == 0 -> stringResource(R.string.settings_hijri_offset_short_zero, 0)
-                            offset > 0 -> stringResource(R.string.settings_hijri_offset_short_plus, offset)
-                            else -> stringResource(R.string.settings_hijri_offset_short_minus, offset)
-                        }
 
-                        SegmentedButton(
-                            selected = isSelected,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onUpdateOffset(offset)
+                        customItem(
+                            buttonGroupContent = {
+                                val interactionSource = remember { MutableInteractionSource() }
+                                ToggleButton(
+                                    checked = isSelected,
+                                    onCheckedChange = {
+                                        if (!isSelected) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onUpdateOffset(offset)
+                                        }
+                                    },
+                                    shapes = buttonShapes,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                    interactionSource = interactionSource,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .animateWidth(
+                                            interactionSource = interactionSource,
+                                            compressionLimit = 8.dp,
+                                        )
+                                        .pointerHoverIcon(PointerIcon.Hand),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.withTabularFigures(),
+                                        maxLines = 1,
+                                    )
+                                }
                             },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = offsets.size),
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium.withTabularFigures(),
-                                    maxLines = 1,
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelLarge.withTabularFigures(),
+                                        )
+                                    },
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onUpdateOffset(offset)
+                                        menuState.dismiss()
+                                    },
                                 )
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }
