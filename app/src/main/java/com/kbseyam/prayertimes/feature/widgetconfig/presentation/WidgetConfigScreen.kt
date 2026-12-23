@@ -5,8 +5,6 @@ import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -217,6 +215,7 @@ fun WidgetConfigScreen(
     }
 
     val backScaleAnimatable = remember { Animatable(1f) }
+    val backSettleSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val currentSavingBackProgress by rememberUpdatedState(savingBackProgress)
     LaunchedEffect(isSaving) {
         snapshotFlow {
@@ -228,10 +227,7 @@ fun WidgetConfigScreen(
             } else if (backScaleAnimatable.value != 1f) {
                 backScaleAnimatable.animateTo(
                     targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMedium,
-                    ),
+                    animationSpec = backSettleSpec,
                 )
             }
         }
@@ -656,49 +652,50 @@ private fun WidgetLivePreviewSection(
     val previewCityName = schedule?.locationData?.getLocalizedCityName(context) ?: fallbackCityName
     val previewHijriDate = formatHijriDate(context, schedule?.hijrahDate)
 
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val widgetBackgroundState = animateColorAsState(
         targetValue = colorProviders.widgetBackground.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewBackground",
     )
     val titleIconColorState = animateColorAsState(
         targetValue = colorProviders.primary.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewTitleIcon",
     )
     val onSurfaceColorState = animateColorAsState(
         targetValue = colorProviders.onSurface.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewOnSurface",
     )
     val passedContainerColorState = animateColorAsState(
         targetValue = colorProviders.surfaceVariant.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewPassedContainer",
     )
     val passedContentColorState = animateColorAsState(
         targetValue = colorProviders.onSurfaceVariant.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewPassedContent",
     )
     val upcomingContainerColorState = animateColorAsState(
         targetValue = colorProviders.secondaryContainer.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewUpcomingContainer",
     )
     val upcomingContentColorState = animateColorAsState(
         targetValue = colorProviders.onSecondaryContainer.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewUpcomingContent",
     )
     val nextContainerColorState = animateColorAsState(
         targetValue = colorProviders.primaryContainer.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewNextContainer",
     )
     val nextContentColorState = animateColorAsState(
         targetValue = colorProviders.onPrimaryContainer.getColor(context),
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetPreviewNextContent",
     )
 
@@ -1611,13 +1608,14 @@ private fun WidgetThemeOptionCard(
     val fullName = stringResource(mode.displayNameResId)
     val shortName = stringResource(mode.shortNameResId)
 
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetThemeOptionContainer",
     )
 
@@ -1633,7 +1631,7 @@ private fun WidgetThemeOptionCard(
         } else {
             MaterialTheme.colorScheme.outlineVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetThemeOptionBorder",
     )
 
@@ -1761,12 +1759,14 @@ private fun WidgetOptionMiniPreview(
             }
         }
 
+        val badgeEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val badgeSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
         AnimatedVisibility(
             visible = isSelected,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                scaleOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+            enter = fadeIn(animationSpec = badgeEffectsSpec) +
+                scaleIn(animationSpec = badgeSpatialSpec),
+            exit = fadeOut(animationSpec = badgeEffectsSpec) +
+                scaleOut(animationSpec = badgeSpatialSpec),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(4.dp),
@@ -1901,7 +1901,7 @@ private fun WidgetDisplayToggleRow(
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
         label = "WidgetDisplayToggleContainer",
     )
     val contentColor = if (checked) {
@@ -2079,13 +2079,14 @@ private fun WidgetCityOptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetCityOptionContainer",
     )
     val contentColor = if (isSelected) {
@@ -2104,7 +2105,7 @@ private fun WidgetCityOptionRow(
         } else {
             MaterialTheme.colorScheme.outlineVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "WidgetCityOptionBorder",
     )
 
