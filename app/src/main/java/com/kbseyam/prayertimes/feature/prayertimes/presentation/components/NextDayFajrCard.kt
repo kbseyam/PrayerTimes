@@ -1,9 +1,9 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.res.Configuration
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,34 +61,13 @@ fun NextDayFajrCard(
         fraction = 0.45f,
     )
     val haptic = LocalHapticFeedback.current
-    val clickActionLabel = stringResource(
-        if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+    val shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1)
+    val colors = ListItemDefaults.segmentedColors(
+        containerColor = subtleContainerColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     )
-    val interactionModifier = if (isExpandable) {
-        Modifier
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(
-                onClickLabel = clickActionLabel,
-            ) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onToggleExpand()
-            }
-    } else {
-        Modifier
-    }
-    Card(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = subtleContainerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(interactionModifier),
-        ) {
+    val cardContent: @Composable () -> Unit = {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -149,6 +129,39 @@ fun NextDayFajrCard(
                 dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             )
         }
+    }
+
+    if (isExpandable) {
+        val clickActionLabel = stringResource(
+            if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+        )
+        SegmentedListItem(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleExpand()
+            },
+            shapes = shapes,
+            colors = colors,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics(mergeDescendants = true) {
+                    onClick(label = clickActionLabel) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleExpand()
+                        true
+                    }
+                },
+            content = cardContent,
+        )
+    } else {
+        SegmentedListItem(
+            shapes = shapes,
+            colors = colors,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier.semantics(mergeDescendants = true) {},
+            content = cardContent,
+        )
     }
 }
 

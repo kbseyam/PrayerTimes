@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -57,6 +59,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -277,112 +281,140 @@ fun PrayerTimesScreen(
                 SideEffect(schedule.nextDayFajr) {
                     schedule.nextDayFajr?.let { cachedNextDayFajrHolder.value = it }
                 }
+                val spatialOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+                val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+                val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .widthIn(max = 840.dp)
                         .consumeWindowInsets(innerPadding)
-                        .verticalScroll(scrollState)
-                        .padding(
-                            innerPadding + PaddingValues(
-                                start = horizontalPadding,
-                                end = horizontalPadding,
-                                top = 16.dp,
-                                bottom = 16.dp,
-                            ),
-                        ),
+                        .verticalScroll(scrollState),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    LocationHeaderCard(
-                        schedule = schedule,
-                        isLoadingLocation = uiState.isLoadingLocation,
-                        use24HourFormat = use24HourFormat,
-                        currentInstant = currentInstant,
-                        isCurrentDay = isToday,
-                        isDesktop = isDesktop,
-                        context = context,
-                        locale = activeLocale,
-                        onRefreshLocation = handleRefreshLocationClick,
-                        onPreviousDay = onPreviousDay,
-                        onNextDay = onNextDay,
-                        onToday = onToday,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    AnimatedVisibility(
-                        visible = schedule.nextPrayer != null,
-                        enter = slideInVertically { -it / 3 } + fadeIn(),
-                        exit = slideOutVertically { -it / 3 } + fadeOut() + shrinkVertically(),
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 840.dp)
+                            .padding(
+                                innerPadding + PaddingValues(
+                                    start = horizontalPadding,
+                                    end = horizontalPadding,
+                                    top = 16.dp,
+                                    bottom = 16.dp,
+                                ),
+                            ),
                     ) {
-                        Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            NextPrayerHeroCard(
-                                schedule = schedule,
-                                use24HourFormat = use24HourFormat,
-                                countdownRemaining = countdownRemaining,
-                                locale = activeLocale,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
+                        LocationHeaderCard(
+                            schedule = schedule,
+                            isLoadingLocation = uiState.isLoadingLocation,
+                            use24HourFormat = use24HourFormat,
+                            currentInstant = currentInstant,
+                            isCurrentDay = isToday,
+                            isDesktop = isDesktop,
+                            context = context,
+                            locale = activeLocale,
+                            onRefreshLocation = handleRefreshLocationClick,
+                            onPreviousDay = onPreviousDay,
+                            onNextDay = onNextDay,
+                            onToday = onToday,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    AdaptiveGrid(
-                        minCellWidth = 300.dp,
-                        rowGap = 8.dp,
-                        columnGap = 12.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        schedule.prayers.forEach { item ->
-                            key(item.type) {
-                                val itemKey = item.type.toAccordionKey()
-                                PrayerCardItem(
-                                    prayerItem = item,
-                                    date = schedule.date,
+                        AnimatedVisibility(
+                            visible = schedule.nextPrayer != null,
+                            enter = slideInVertically(animationSpec = spatialOffsetSpec) { -it / 3 } +
+                                fadeIn(animationSpec = effectsFloatSpec),
+                            exit = slideOutVertically(animationSpec = spatialOffsetSpec) { -it / 3 } +
+                                fadeOut(animationSpec = effectsFloatSpec) +
+                                shrinkVertically(animationSpec = spatialSizeSpec),
+                        ) {
+                            Column {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                NextPrayerHeroCard(
+                                    schedule = schedule,
                                     use24HourFormat = use24HourFormat,
+                                    countdownRemaining = countdownRemaining,
                                     locale = activeLocale,
-                                    isExpanded = isToday && (expandedAccordionKey == itemKey),
-                                    isExpandable = isToday,
-                                    onToggleExpand = {
-                                        expandedAccordionKey = if (expandedAccordionKey == itemKey) {
-                                            null
-                                        } else {
-                                            itemKey
-                                        }
-                                    },
-                                    currentInstant = currentInstant,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }
-                    }
 
-                    AnimatedVisibility(
-                        visible = schedule.nextDayFajr != null,
-                        enter = slideInVertically { it / 3 } + fadeIn() + expandVertically(),
-                        exit = slideOutVertically { it / 3 } + fadeOut() + shrinkVertically(),
-                    ) {
-                        val nextDayFajr = schedule.nextDayFajr ?: cachedNextDayFajrHolder.value
-                        if (nextDayFajr != null) {
-                            NextDayFajrCard(
-                                fajrItem = nextDayFajr,
-                                use24HourFormat = use24HourFormat,
-                                locale = activeLocale,
-                                isExpanded = isToday && (expandedAccordionKey == PrayerAccordionKey.NEXT_DAY_FAJR),
-                                isExpandable = isToday,
-                                onToggleExpand = {
-                                    expandedAccordionKey = if (expandedAccordionKey == PrayerAccordionKey.NEXT_DAY_FAJR) {
-                                        null
-                                    } else {
-                                        PrayerAccordionKey.NEXT_DAY_FAJR
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        val minCellWidth = 300.dp
+                        val columnGap = 12.dp
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                            val columnCount = ((maxWidth + columnGap) / (minCellWidth + columnGap))
+                                .toInt()
+                                .coerceAtLeast(1)
+                            val isSingleColumn = columnCount == 1
+                            val prayerCount = schedule.prayers.size
+
+                            AdaptiveGrid(
+                                minCellWidth = minCellWidth,
+                                rowGap = if (isSingleColumn) ListItemDefaults.SegmentedGap else 8.dp,
+                                columnGap = columnGap,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                schedule.prayers.forEachIndexed { index, item ->
+                                    key(item.type) {
+                                        val itemKey = item.type.toAccordionKey()
+                                        PrayerCardItem(
+                                            prayerItem = item,
+                                            date = schedule.date,
+                                            use24HourFormat = use24HourFormat,
+                                            locale = activeLocale,
+                                            segmentIndex = if (isSingleColumn) index else 0,
+                                            segmentCount = if (isSingleColumn) prayerCount else 1,
+                                            isExpanded = isToday && (expandedAccordionKey == itemKey),
+                                            isExpandable = isToday,
+                                            onToggleExpand = {
+                                                expandedAccordionKey = if (expandedAccordionKey == itemKey) {
+                                                    null
+                                                } else {
+                                                    itemKey
+                                                }
+                                            },
+                                            currentInstant = currentInstant,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
-                                },
-                                currentInstant = currentInstant,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                            )
+                                }
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = schedule.nextDayFajr != null,
+                            enter = slideInVertically(animationSpec = spatialOffsetSpec) { it / 3 } +
+                                fadeIn(animationSpec = effectsFloatSpec) +
+                                expandVertically(animationSpec = spatialSizeSpec),
+                            exit = slideOutVertically(animationSpec = spatialOffsetSpec) { it / 3 } +
+                                fadeOut(animationSpec = effectsFloatSpec) +
+                                shrinkVertically(animationSpec = spatialSizeSpec),
+                        ) {
+                            val nextDayFajr = schedule.nextDayFajr ?: cachedNextDayFajrHolder.value
+                            if (nextDayFajr != null) {
+                                NextDayFajrCard(
+                                    fajrItem = nextDayFajr,
+                                    use24HourFormat = use24HourFormat,
+                                    locale = activeLocale,
+                                    isExpanded = isToday && (expandedAccordionKey == PrayerAccordionKey.NEXT_DAY_FAJR),
+                                    isExpandable = isToday,
+                                    onToggleExpand = {
+                                        expandedAccordionKey = if (expandedAccordionKey == PrayerAccordionKey.NEXT_DAY_FAJR) {
+                                            null
+                                        } else {
+                                            PrayerAccordionKey.NEXT_DAY_FAJR
+                                        }
+                                    },
+                                    currentInstant = currentInstant,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                                )
+                            }
                         }
                     }
                 }

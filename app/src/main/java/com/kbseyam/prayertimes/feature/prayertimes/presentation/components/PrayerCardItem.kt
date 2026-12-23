@@ -2,16 +2,14 @@ package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,13 +19,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -35,8 +37,10 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
@@ -56,22 +60,25 @@ fun PrayerCardItem(
     use24HourFormat: Boolean,
     modifier: Modifier = Modifier,
     locale: Locale = LocalConfiguration.current.locales[0],
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
     isExpanded: Boolean = false,
     isExpandable: Boolean = false,
     onToggleExpand: () -> Unit = {},
     currentInstant: StateFlow<Instant> = MutableStateFlow(prayerItem.instant),
 ) {
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+
     val targetContainerColor = when {
         prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
         prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val containerColorState = animateColorAsState(
+    val containerColor by animateColorAsState(
         targetValue = targetContainerColor,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec = colorAnimationSpec,
         label = "PrayerCardContainerColor",
     )
 
@@ -82,10 +89,7 @@ fun PrayerCardItem(
     }
     val contentColorState = animateColorAsState(
         targetValue = targetContentColor,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec = colorAnimationSpec,
         label = "PrayerCardContentColor",
     )
 
@@ -96,7 +100,7 @@ fun PrayerCardItem(
     }
     val iconContainerColorState = animateColorAsState(
         targetValue = targetIconContainerColor,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "PrayerIconContainerColor",
     )
 
@@ -107,37 +111,22 @@ fun PrayerCardItem(
     }
     val iconTintColorState = animateColorAsState(
         targetValue = targetIconTintColor,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "PrayerIconTintColor",
     )
 
     val nameResId = getPrayerDisplayNameResId(prayerItem.type, date)
     val haptic = LocalHapticFeedback.current
-    val clickActionLabel = stringResource(
-        if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+    val shapes = ListItemDefaults.segmentedShapes(
+        index = segmentIndex,
+        count = segmentCount,
     )
-    val interactionModifier = if (isExpandable) {
-        Modifier
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(
-                onClickLabel = clickActionLabel,
-            ) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onToggleExpand()
-            }
-    } else {
-        Modifier
-    }
+    val listItemColors = ListItemDefaults.segmentedColors(
+        containerColor = containerColor,
+        contentColor = contentColorState.value,
+    )
 
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .drawBehind {
-                drawRect(containerColorState.value)
-            }
-            .then(interactionModifier)
-            .semantics(mergeDescendants = true) {},
-    ) {
+    val cardContent: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -182,16 +171,12 @@ fun PrayerCardItem(
                         targetState = statusType,
                         transitionSpec = {
                             (
-                                fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
-                                    expandVertically(
-                                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                    )
+                                fadeIn(animationSpec = effectsFloatSpec) +
+                                    expandVertically(animationSpec = spatialSizeSpec)
                                 )
                                 .togetherWith(
-                                    fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMedium)) +
-                                        shrinkVertically(
-                                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                        ),
+                                    fadeOut(animationSpec = effectsFloatSpec) +
+                                        shrinkVertically(animationSpec = spatialSizeSpec),
                                 )
                         },
                         label = "PrayerStatusBadgeAnimation",
@@ -265,5 +250,38 @@ fun PrayerCardItem(
                 },
             )
         }
+    }
+
+    if (isExpandable) {
+        val clickActionLabel = stringResource(
+            if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+        )
+        SegmentedListItem(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleExpand()
+            },
+            shapes = shapes,
+            colors = listItemColors,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics(mergeDescendants = true) {
+                    onClick(label = clickActionLabel) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleExpand()
+                        true
+                    }
+                },
+            content = cardContent,
+        )
+    } else {
+        SegmentedListItem(
+            shapes = shapes,
+            colors = listItemColors,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier.semantics(mergeDescendants = true) {},
+            content = cardContent,
+        )
     }
 }
