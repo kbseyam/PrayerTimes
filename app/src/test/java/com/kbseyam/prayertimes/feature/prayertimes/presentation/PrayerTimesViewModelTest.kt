@@ -4,12 +4,17 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.Resource
+import com.kbseyam.prayertimes.core.model.UserLocation
+import com.kbseyam.prayertimes.core.model.UserPreferences
+import com.kbseyam.prayertimes.core.prayer.HijriOffsetProvider
+import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.feature.prayertimes.domain.repository.PrayerTimesRepository
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.CalculateNextPrayerUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.FetchLocationUseCase
@@ -69,7 +74,20 @@ class PrayerTimesViewModelTest {
     private lateinit var getInitialPrayerScheduleUseCase: GetInitialPrayerScheduleUseCase
     private val calculateNextPrayerUseCase = CalculateNextPrayerUseCase()
     private lateinit var fetchLocationUseCase: FetchLocationUseCase
-    private val prayerAlarmSynchronizer = FakePrayerAlarmSynchronizer()
+    private val alarmScheduler = RecordingPrayerAlarmScheduler()
+    private val prayerAlarmSynchronizer = PrayerAlarmSynchronizer(
+        getUserPreferences = {
+            UserPreferences(
+                userLocation = UserLocation.MAKKAH_DEFAULT,
+                locationData = LocationData.MAKKAH_DEFAULT,
+                isNotificationEnabled = true,
+            )
+        },
+        prayerCalculator = PrayerCalculator(HijriOffsetProvider()),
+        prayerAlarmScheduler = alarmScheduler,
+        clock = mutableClock,
+        ioDispatcher = Dispatchers.Unconfined,
+    )
 
     private val widgetUpdater = object : PrayerTimesWidgetUpdater {
         override suspend fun updateWidget() {}
@@ -150,7 +168,7 @@ class PrayerTimesViewModelTest {
     fun `initial date and switching city follow selected city timezone without duplicate alarm sync`() {
         assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.selectedDate)
         assertEquals(LocalDate.of(2026, 12, 4), viewModel.uiState.value.schedule?.date)
-        assertEquals(listOf(false), prayerAlarmSynchronizer.syncCalls)
+        assertEquals(listOf("scheduleAlarms"), alarmScheduler.events)
 
         repository.emitLocation(newYorkLocation)
 
@@ -158,7 +176,7 @@ class PrayerTimesViewModelTest {
         assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.selectedDate)
         assertEquals(LocalDate.of(2026, 12, 3), viewModel.uiState.value.schedule?.date)
         // Location changes are already synced by the repository; ViewModel does not duplicate sync
-        assertEquals(listOf(false), prayerAlarmSynchronizer.syncCalls)
+        assertEquals(listOf("scheduleAlarms"), alarmScheduler.events)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -421,12 +439,28 @@ private class MutableTestClock(
     override fun instant(): Instant = currentInstant
 }
 
-private class FakePrayerAlarmSynchronizer : PrayerAlarmSynchronizer {
-    val syncCalls = mutableListOf<Boolean>()
+private class RecordingPrayerAlarmScheduler : PrayerAlarmScheduler {
+    val events = mutableListOf<String>()
 
-    override suspend fun syncAlarms(clearExisting: Boolean) {
-        syncCalls += clearExisting
+    override fun scheduleAlarms(schedule: DailyPrayerSchedule) {
+        scheduleAlarms(schedule, null)
     }
+
+    override fun scheduleAlarms(
+        todaySchedule: DailyPrayerSchedule,
+        tomorrowSchedule: DailyPrayerSchedule?,
+    ) {
+        events += "scheduleAlarms"
+    }
+
+    override fun schedulePrayerAlarm(prayerItem: PrayerItem, locationName: String) {}
+    override fun cancelPrayerAlarm(prayerType: PrayerType) {}
+
+    override fun cancelAlarms() {
+        events += "cancelAlarms"
+    }
+
+    override fun canScheduleExactAlarms(): Boolean = true
 }
 
 private class FakePrayerTimesRepository(

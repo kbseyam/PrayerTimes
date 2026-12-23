@@ -6,11 +6,17 @@ import android.content.SharedPreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.model.AsrJuristic
 import com.kbseyam.prayertimes.core.model.CalculationMethod
+import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.model.PrayerItem
+import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.prayer.HijriOffsetProvider
+import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +36,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.time.Clock
 import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,7 +49,8 @@ class MainViewModelTest {
     private lateinit var testFile: File
     private lateinit var dataStoreScope: CoroutineScope
     private lateinit var dataStoreManager: DataStoreManager
-    private lateinit var alarmSynchronizer: FakeAlarmSynchronizer
+    private lateinit var alarmScheduler: RecordingAlarmScheduler
+    private lateinit var alarmSynchronizer: PrayerAlarmSynchronizer
     private lateinit var widgetUpdater: FakeWidgetUpdater
     private lateinit var viewModel: MainViewModel
 
@@ -76,10 +84,17 @@ class MainViewModelTest {
             produceFile = { testFile },
         )
         dataStoreManager = DataStoreManager(dataStore, testContext)
-        alarmSynchronizer = FakeAlarmSynchronizer()
+        alarmScheduler = RecordingAlarmScheduler()
+        val testDispatcher = UnconfinedTestDispatcher()
+        alarmSynchronizer = PrayerAlarmSynchronizer(
+            dataStoreManager = dataStoreManager,
+            prayerCalculator = PrayerCalculator(HijriOffsetProvider()),
+            prayerAlarmScheduler = alarmScheduler,
+            clock = Clock.systemUTC(),
+            ioDispatcher = testDispatcher,
+        )
         widgetUpdater = FakeWidgetUpdater()
 
-        val testDispatcher = UnconfinedTestDispatcher()
         viewModel = MainViewModel(
             dataStoreManager = dataStoreManager,
             prayerAlarmSynchronizer = alarmSynchronizer,
@@ -115,13 +130,13 @@ class MainViewModelTest {
         val clearedPrompt = viewModel.presetPromptState.first { it == null }
         assertNull(clearedPrompt)
         withTimeout(5_000L) {
-            alarmSynchronizer.firstSyncDone.await()
+            alarmScheduler.firstScheduleDone.await()
             widgetUpdater.firstUpdateDone.await()
         }
         val updatedPrefs = dataStoreManager.userPreferencesFlow.first()
         assertEquals(CalculationMethod.KARACHI, updatedPrefs.calculationConfig.method)
         assertEquals(AsrJuristic.HANAFI, updatedPrefs.calculationConfig.asrJuristic)
-        assertEquals(listOf(true), alarmSynchronizer.syncCalls)
+        assertEquals(listOf("cancelAlarms", "scheduleAlarms"), alarmScheduler.events)
         assertEquals(1, widgetUpdater.updateCount)
     }
 
@@ -136,19 +151,35 @@ class MainViewModelTest {
         assertNull(clearedPrompt)
         val prefs = dataStoreManager.userPreferencesFlow.first()
         assertEquals(CalculationMethod.UMM_AL_QURA, prefs.calculationConfig.method)
-        assertEquals(0, alarmSynchronizer.syncCalls.size)
+        assertEquals(0, alarmScheduler.events.size)
         assertEquals(0, widgetUpdater.updateCount)
     }
 }
 
-private class FakeAlarmSynchronizer : PrayerAlarmSynchronizer {
-    val syncCalls = mutableListOf<Boolean>()
-    val firstSyncDone = CompletableDeferred<Unit>()
+private class RecordingAlarmScheduler : PrayerAlarmScheduler {
+    val events = mutableListOf<String>()
+    val firstScheduleDone = CompletableDeferred<Unit>()
 
-    override suspend fun syncAlarms(clearExisting: Boolean) {
-        syncCalls += clearExisting
-        firstSyncDone.complete(Unit)
+    override fun scheduleAlarms(schedule: DailyPrayerSchedule) {
+        scheduleAlarms(schedule, null)
     }
+
+    override fun scheduleAlarms(
+        todaySchedule: DailyPrayerSchedule,
+        tomorrowSchedule: DailyPrayerSchedule?,
+    ) {
+        events += "scheduleAlarms"
+        firstScheduleDone.complete(Unit)
+    }
+
+    override fun schedulePrayerAlarm(prayerItem: PrayerItem, locationName: String) {}
+    override fun cancelPrayerAlarm(prayerType: PrayerType) {}
+
+    override fun cancelAlarms() {
+        events += "cancelAlarms"
+    }
+
+    override fun canScheduleExactAlarms(): Boolean = true
 }
 
 private class FakeWidgetUpdater : PrayerTimesWidgetUpdater {

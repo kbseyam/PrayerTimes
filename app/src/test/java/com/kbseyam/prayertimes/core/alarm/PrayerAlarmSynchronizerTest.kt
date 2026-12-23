@@ -18,7 +18,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-class PrayerAlarmSynchronizerImplTest {
+class PrayerAlarmSynchronizerTest {
 
     // 2026-12-04T10:00:00Z = 13:00 in Riyadh, 05:00 in New York
     private val fixedInstant = Instant.parse("2026-12-04T10:00:00Z")
@@ -26,7 +26,7 @@ class PrayerAlarmSynchronizerImplTest {
 
     private lateinit var currentPreferences: UserPreferences
     private lateinit var scheduler: RecordingPrayerAlarmScheduler
-    private lateinit var synchronizer: PrayerAlarmSynchronizerImpl
+    private lateinit var synchronizer: PrayerAlarmSynchronizer
 
     @Before
     fun setUp() {
@@ -37,7 +37,7 @@ class PrayerAlarmSynchronizerImplTest {
         )
         scheduler = RecordingPrayerAlarmScheduler()
         val calculator = PrayerCalculator(HijriOffsetProvider())
-        synchronizer = PrayerAlarmSynchronizerImpl(
+        synchronizer = PrayerAlarmSynchronizer(
             getUserPreferences = { currentPreferences },
             prayerCalculator = calculator,
             prayerAlarmScheduler = scheduler,
