@@ -101,7 +101,6 @@
     <string name="location_icon_desc">الموقع الحالي</string>
     <string name="time_icon_desc">الوقت المتبقي</string>
     <string name="city_local_time_icon_desc">التوقيت المحلي للمدينة</string>
-    <string name="auto_configure_icon_desc">تحسين الإعداد التلقائي</string>
     <string name="selected_icon_desc">محدد</string>
     <string name="prayer_relative_now">الآن</string>
     <string name="prayer_relative_in">بعد %1$s</string>
