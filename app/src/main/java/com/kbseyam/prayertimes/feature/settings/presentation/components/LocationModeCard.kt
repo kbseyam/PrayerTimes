@@ -3,8 +3,6 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +39,7 @@ import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -53,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
@@ -209,13 +209,14 @@ fun LocationModeCard(
                 stringResource(R.string.settings_select_city)
             }
 
+            val effectsColorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
             val selectorContainerColorState = animateColorAsState(
                 targetValue = if (isCustomLocation) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
                 },
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                animationSpec = effectsColorSpec,
                 label = "LocationModeSelectorContainerColor",
             )
             val selectorContentColor = if (isCustomLocation) {
@@ -272,30 +273,14 @@ fun LocationModeCard(
                 }
             }
 
+            val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
             AnimatedVisibility(
                 visible = !locationErrorMessage.isNullOrBlank(),
-                enter = fadeIn(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) + expandVertically(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ),
-                exit = fadeOut(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ) + shrinkVertically(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    ),
-                ),
+                enter = fadeIn(animationSpec = effectsFloatSpec) +
+                    expandVertically(animationSpec = spatialSizeSpec),
+                exit = fadeOut(animationSpec = effectsFloatSpec) +
+                    shrinkVertically(animationSpec = spatialSizeSpec),
             ) {
                 Surface(
                     modifier = Modifier

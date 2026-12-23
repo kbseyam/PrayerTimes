@@ -3,8 +3,6 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -133,16 +131,14 @@ fun AutoConfigurationCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
+            val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
             AnimatedContent(
                 targetState = isPresetMatched,
                 transitionSpec = {
-                    val springSpec = spring<Float>(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow,
-                    )
-                    (fadeIn(animationSpec = springSpec) + scaleIn(initialScale = 0.92f, animationSpec = springSpec))
+                    (fadeIn(animationSpec = effectsFloatSpec) + scaleIn(initialScale = 0.92f, animationSpec = spatialFloatSpec))
                         .togetherWith(
-                            fadeOut(animationSpec = springSpec) + scaleOut(targetScale = 0.92f, animationSpec = springSpec)
+                            fadeOut(animationSpec = effectsFloatSpec) + scaleOut(targetScale = 0.92f, animationSpec = spatialFloatSpec),
                         )
                         .using(SizeTransform(clip = false))
                 },

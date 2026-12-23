@@ -2,8 +2,6 @@ package com.kbseyam.prayertimes.feature.settings.presentation
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,6 +58,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -249,6 +248,8 @@ fun SettingsScreen(
             )
         },
     ) { innerPadding ->
+        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
@@ -271,28 +272,10 @@ fun SettingsScreen(
             ) {
                 AnimatedVisibility(
                     visible = !uiState.isPresetMatched,
-                    enter = fadeIn(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    ) + expandVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    ),
-                    exit = fadeOut(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    ) + shrinkVertically(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                    ),
+                    enter = fadeIn(animationSpec = effectsFloatSpec) +
+                        expandVertically(animationSpec = spatialSizeSpec),
+                    exit = fadeOut(animationSpec = effectsFloatSpec) +
+                        shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     val countryName = remember(uiState.locationData, activeLocale, context) {
                         uiState.locationData.getLocalizedCountryName(context)

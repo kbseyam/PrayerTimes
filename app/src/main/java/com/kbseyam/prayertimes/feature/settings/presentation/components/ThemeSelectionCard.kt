@@ -3,8 +3,6 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -46,6 +44,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -142,13 +141,14 @@ private fun ThemeOptionCard(
     val fullName = stringResource(theme.displayNameResId)
     val shortName = stringResource(theme.shortNameResId)
 
+    val effectsColorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "ThemeOptionContainerColor",
     )
 
@@ -164,7 +164,7 @@ private fun ThemeOptionCard(
         } else {
             MaterialTheme.colorScheme.outlineVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "ThemeOptionBorderColor",
     )
 
@@ -290,12 +290,14 @@ private fun ThemeMiniPreview(
                 .padding(4.dp),
         )
 
+        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val spatialFloatSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
         AnimatedVisibility(
             visible = isSelected,
-            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
-            exit = fadeOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
-                scaleOut(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)),
+            enter = fadeIn(animationSpec = effectsFloatSpec) +
+                scaleIn(animationSpec = spatialFloatSpec),
+            exit = fadeOut(animationSpec = effectsFloatSpec) +
+                scaleOut(animationSpec = spatialFloatSpec),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(4.dp),
