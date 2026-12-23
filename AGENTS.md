@@ -4,7 +4,7 @@ Project-specific rules and architecture decisions for this offline-first **Praye
 
 ## 1. Tech Stack & SDK Targets
 - **Module & Activity structure:** Single-module Android app (`:app`), single-activity (`MainActivity.kt`), `PrayerTimesApplication.kt`, Kotlin + Jetpack Compose.
-- **Build & Tooling:** **AGP** with built-in Kotlin (no `kotlin-android` plugin alias), **KSP** exclusively (never `kapt`), release R8 configured via `optimization { enable = true }` + `proguardFiles("proguard-rules.pro")`.
+- **Build & Tooling:** **AGP** with built-in Kotlin (no `kotlin-android` plugin alias), **KSP** exclusively (never `kapt`), `-Xmetadata-version=2.4.0` compiler arg in `app/build.gradle.kts`, and release R8 configured via `optimization { enable = true }` + `proguardFiles("proguard-rules.pro")`.
 - **SDK:** `minSdk = 31` (Android 12+), with `targetSdk` and `compileSdk` configured in `app/build.gradle.kts` (kept current for latest Material 3 Expressive and Navigation 3 UI, satisfying `edge-to-edge` 35+ and `navigation-event` 36+ requirements).
 - **UI library:** **Material 3 Expressive** (`androidx.compose.material3:material3`, alpha line tracked in `gradle/libs.versions.toml`; do not downgrade to stable or add pre-API 31 fallbacks).
 - **DI & Codegen:** **Hilt** with **KSP** exclusively (never `kapt`).
@@ -12,7 +12,7 @@ Project-specific rules and architecture decisions for this offline-first **Praye
 - **Persistence:** **Room** (`core/database/`) + **Preferences DataStore** (`core/datastore/`, single instance app-wide).
 - **Prayer Engine:** **`adhan2`** for offline prayer time calculations (`core/prayer/`).
 - **Widgets & Alarms:** Home screen widgets via **Jetpack Glance** + **WorkManager** (`widget/`) and system-scheduled prayer alarms/notifications (`core/alarm/`).
-- **Other Core Libraries:** `play-services-location`, `kotlinx-datetime`, `kotlinx-collections-immutable`, `kotlinx-serialization-json`, `androidx.compose.material3.adaptive` + `adaptive-navigation-suite`, and Compose Screenshot Testing.
+- **Other Core Libraries:** `play-services-location`, `kotlinx-datetime`, `kotlinx-collections-immutable`, `kotlinx-serialization-json`, `androidx.compose.material3.adaptive` + `adaptive-navigation-suite`, `androidx-core-splashscreen`, `androidx-profileinstaller`, and Compose Screenshot Testing.
 - **Dependency hygiene:** Always treat `gradle/libs.versions.toml` and `app/build.gradle.kts` as the single source of truth for versions and inspect them first. Never add new libraries or upgrade major/alpha versions silently — confirm via `grill-me` first, then add approved dependencies cleanly to `gradle/libs.versions.toml`.
 
 ## 2. Installed Skills & Routing Rules
@@ -50,7 +50,7 @@ app/src/main/java/com/kbseyam/prayertimes/
 │   ├── datastore/              # Preferences DataStore, settings models, cold-start UserPreferences cache
 │   ├── di/                     # App-wide Hilt modules (including CoroutineDispatcher qualifiers)
 │   ├── location/               # On-demand location provider & fallback resolution
-│   ├── model/                  # Pure shared domain models (no R/Context dependencies)
+│   ├── model/                  # Shared domain models (no R/Context dependencies; allows @Immutable & CountryDisplayNameCache)
 │   ├── prayer/                 # adhan2 integration & pure offline prayer calculation logic
 │   └── ui/
 │       ├── components/         # Thin reusable wrappers (M3E APIs, permission helpers, EdgeToEdgeUtils, DesktopAdaptiveComponents, AdaptiveGrid, FormFactorPreviews)
@@ -73,8 +73,10 @@ app/src/main/java/com/kbseyam/prayertimes/
 ├── MainActivity.kt
 └── PrayerTimesApplication.kt   # Manual WorkManager Configuration.Provider initialization
 
+app/src/main/assets/cities.db   # Bundled offline city database
 app/src/main/baseline-prof.txt  # Startup baseline profile
-app/src/main/keepRules/rules.keep # AGP R8 keep-rules file
+app/proguard-rules.pro          # Active R8 keep-rules file (referenced by app/build.gradle.kts)
+app/src/main/keepRules/rules.keep # Currently commented-out AGP keep-rules template
 app/src/main/res/drawable-ldrtl/ & values-sw600dp/ # RTL drawables & tablet resource qualifiers
 app/src/screenshotTest/         # Compose Screenshot Testing (form factor & adaptive previews)
 app/src/screenshotTestDefaultDebug/reference/ # Golden reference screenshots
@@ -88,7 +90,7 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
 - **MVVM without unified `Action` class:** Expose direct functions on ViewModels. One-shot UI side effects may use `Channel`-backed `*Event` sealed interfaces (e.g., `CitySearchEvent`, `WidgetConfigEvent`).
 - **Interfaces at boundaries only:** Define interfaces for repositories and external/hardware/platform boundaries (e.g., location provider, alarm scheduler, clock/time source, `WidgetRefresher`, `PrayerNotificationIntentFactory`, repositories). Keep pure prayer calculators/formatters and all `UseCases` as concrete classes (no unnecessary `Impl` pairs).
 - **Domain vs. UI Separation:**
-  - Keep business logic, prayer comparisons, countdown math, and domain state (`core/model/`, `core/prayer/`, `core/location/`) strictly on raw domain and time types (e.g., `Instant`, `LocalDate`, `LocalTime`, `Duration`, `LocationError`).
+  - Keep business logic, prayer comparisons, countdown math, and domain state (`core/model/`, `core/prayer/`, `core/location/`) strictly on raw domain and time types (e.g., `Instant`, `LocalDate`, `LocalTime`, `Duration`, `LocationError`). **Pragmatic exceptions:** `androidx.compose.runtime.Immutable` in `core/model/`, `Locale.getDisplayCountry` caching in `core/model/CountryDisplayNameCache.kt`, and `android.hardware.GeomagneticField` in `feature/qibla/domain/usecase/CalculateQiblaUseCase.kt`.
   - Restrict all user-facing display formatting (12h/24h strings, countdown text, localized prayer names, Hijri/Gregorian dates, `@StringRes` lookups, `Context`-based localization) to `core/ui/`, `presentation/`, and `widget/`. **Exception:** `core/alarm/` (`PrayerAlarmReceiver`, `PrayerAlarmSchedulerImpl`) may use `R` and `core/ui/model/` helpers directly as a localized platform-notification boundary.
 - **State, DI & Code Completeness:**
   - Expose UI state via immutable `StateFlow<*UiState>` with explicit loading, content, and error states.
@@ -97,7 +99,7 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
   - Deliver complete implementations without `TODO` placeholders.
 - **Cold-start preferences cache exception:** `DataStoreManager` maintains a synchronous `SharedPreferences` mirror (`user_preferences_cache`) of `UserPreferences` strictly for zero-flash cold-start hydration (theme, initial location/schedule, widget config, and widget fallback) before the first DataStore emission. Keep Preferences DataStore as the single source of truth for all reactive streams and writes.
 - **Lifecycle, Battery & Location Hygiene:**
-  - Pause active UI/polling work (such as 1-second countdown tickers or compass sensors) whenever the app or screen is inactive (`repeatOnLifecycle(Lifecycle.State.STARTED)` or `collectAsStateWithLifecycle()`).
+  - Pause active UI/polling work (such as 1-second countdown tickers or compass sensors) whenever the app or screen is inactive (`repeatOnLifecycle(Lifecycle.State.STARTED)` or `collectAsStateWithLifecycle()`; Glance `provideContent` may use `collectAsState` since it has no `LifecycleOwner`).
   - Fetch location **on demand only** — never run continuous background location tracking. Handle missing/denied location permissions gracefully with manual fallback.
   - Configuration changes / screen rotation must not re-trigger redundant location fetches or alarm reschedules.
 - **Localization:** Never hardcode user-facing text in Kotlin source files; declare all strings in `res/values/strings.xml` (and localized resource folders).
@@ -107,7 +109,7 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
 ## 5. Material 3 Expressive Rules & Mapping
 - **Theme (`core/ui/theme`):**
   - Use `MaterialExpressiveTheme` with `MotionScheme.expressive()` and `MaterialTheme.motionScheme` (do **not** use deprecated `LocalMotionScheme`).
-  - Use `dynamicDarkColorScheme(context)` / `dynamicLightColorScheme(context)` directly (no `Color.kt` fallback palettes, no `SDK_INT` checks since `minSdk = 31`).
+  - Use `dynamicDarkColorScheme(context)` / `dynamicLightColorScheme(context)` directly (no fallback palettes, no `SDK_INT` checks since `minSdk = 31`; `core/ui/theme/Color.kt` holds only fixed semantic `ExtendedColors` tokens).
   - Use `Typography(fontFamily = FontFamily.Default)` so standard and `*Emphasized` styles stay aligned (with `TextStyle.withTabularFigures()` for tabular numerals).
   - Keep fixed domain semantic colors (e.g., active/next prayer highlight or status tokens) centralized in `core/ui/theme`, separate from dynamic surface roles.
 - **Wrapper isolation (`core/ui/components`):** Wrap alpha/experimental APIs (`ScrollField`, `LoadingIndicator`, `ContainedLoadingIndicator`, `SegmentedListItem`, `SplitButtonLayout`, `HorizontalFloatingToolbar`, etc.) with narrowly scoped `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` annotations where required.
@@ -124,4 +126,4 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
 - **Gradle / Dependency alignment:** Locked on AGP with built-in Kotlin, `minSdk = 31`, Material 3 Expressive alpha line, Navigation 3, and release `optimization { enable = true }`; exact versions live exclusively in `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 - **App locales & numeral style:** Supported locales are English (`values/`) and Arabic (`values-ar/`). Formatted dates, prayer times, and countdowns use locale-default numerals (`DecimalStyle.of(locale)` / `NumberFormat.getInstance(locale)`).
 - **Alarm & notification behavior:** Use `setExactAndAllowWhileIdle` when exact alarms are allowed with automatic fallback to inexact `setAndAllowWhileIdle` otherwise (and on `SecurityException`). Post prayer alerts to a single notification channel (`prayer_adhan_channel`) using the system default notification sound. Reschedule on boot, time/timezone change, locale change, package replacement, and exact-alarm permission state changes via `PrayerBootAndChangeReceiver`.
-- **Widget stack:** Home screen widgets use **Jetpack Glance** (`SizeMode.Exact`) with horizontal/vertical resizing (`prayer_times_widget_info.xml`), dynamic system color aliases in `res/values/colors.xml` (`widget_light_*` / `widget_dark_*` mapped to `@android:color/system_*` for Glance `ColorProviders`, not static fallbacks), **WorkManager** (`WidgetUpdateWorker`, with default `WorkManagerInitializer` disabled in `AndroidManifest.xml` and custom `Configuration.Provider` in `PrayerTimesApplication.kt`, delaying initial `syncScheduleWithWidgetPresence` by 3s and refreshing widgets on night-mode configuration changes) for periodic and prayer-transition refreshes, and an exported `APPWIDGET_CONFIGURE` activity (`PrayerTimesWidgetConfigActivity`).
+- **Widget stack:** Home screen widgets use **Jetpack Glance** (`SizeMode.Exact`) with horizontal/vertical resizing (`prayer_times_widget_info.xml`), dynamic system color aliases in `res/values/colors.xml` (`widget_light_*` / `widget_dark_*` mapped to `@android:color/system_*` for Glance `ColorProviders`, except the 8 `*_error*` tokens which use static hex colors since API 31 lacks `system_error_*`), **WorkManager** (`WidgetUpdateWorker`, with default `WorkManagerInitializer` disabled in `AndroidManifest.xml` and custom `Configuration.Provider` in `PrayerTimesApplication.kt`, delaying initial `syncScheduleWithWidgetPresence` by 3s and refreshing widgets on night-mode configuration changes) for periodic and prayer-transition refreshes, and an exported `APPWIDGET_CONFIGURE` activity (`PrayerTimesWidgetConfigActivity`).
