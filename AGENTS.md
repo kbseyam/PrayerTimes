@@ -31,11 +31,11 @@ Always consult the matching installed skill before planning, editing, or auditin
 | :--- | :--- | :--- |
 | **`navigation-3`** | Routes, `NavDisplay`, `entryProvider`, back stack, transitions, Predictive Back, modal/overlay flows. | Single-module `:app` with **Hilt** (ignore Koin modular examples). Keep cross-feature routing centralized in `navigation/`. |
 | **`navigation-event`** | Only if custom non-Nav3 back gestures or swipe-progress interception are explicitly needed. | **Navigation 3 is in use:** prefer Nav 3's built-in back handling instead of adding manual low-level `NavigationEventDispatcher`s. Keep `enableOnBackInvokedCallback` enabled (never set `"false"`). |
-| **`adaptive`** | Orientation changes, foldables/tablets, window resizing, desktop/keyboard shortcuts, letterboxing prevention, state preservation. | Preserve active screen state across configuration changes. Desktop keyboard shortcuts are wired via `onProvideKeyboardShortcuts` in `MainActivity.kt` and `DesktopAdaptiveComponents.kt`. If multi-pane is ever requested, use Nav 3 `SceneStrategy` — never `ListDetailPaneScaffold` or `SupportingPaneScaffold`. |
+| **`adaptive`** | Orientation changes, foldables/tablets, window resizing, desktop/keyboard shortcuts, letterboxing prevention, state preservation. | Preserve active screen state across configuration changes. Desktop keyboard shortcuts are wired via `onProvideKeyboardShortcuts` in `MainActivity.kt` and `DesktopAdaptiveComponents.kt`. Multi-pane layouts use Nav 3 `SceneStrategy` (`ListDetailSceneStrategy` for Saved Cities, `SupportingPaneSceneStrategy` for Settings) — never `ListDetailPaneScaffold` or `SupportingPaneScaffold`. |
 | **`edge-to-edge`** | `MainActivity`, `enableEdgeToEdge()`, system bar icon contrast, insets for toolbars, navigation bars, and scrollable lists. | Apply insets using **one** method only (no double padding; never pad parent containers). Keep status/nav bar icon lightness aligned with the app's **selected** `System / Dark / Light` theme, not only the device theme. |
 | **`jetpack-compose-performance`** | Any `@Composable`, fast-path `Canvas` (e.g., Qibla compass or prayer progress arc), live countdown ticker, animation, or list review. | Keep live countdown ticks and sensor/compass updates scoped narrowly (or inside Layout/Draw phase) so parent screens do not recompose every second/frame. |
 | **`anr-audit-and-fix`** | Auditing blocking calls or diagnosing ANR traces/dumps. | Focus audits on `Room`/`DataStore` I/O, `BroadcastReceiver` execution in `core/alarm/` (use `goAsync()` / offload off main thread), widget updates (`widget/`), and location lookups — zero main-thread blocking. |
-| **`android-permissions-security`** | Location (`ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION`), `POST_NOTIFICATIONS`, and exact alarm (`SCHEDULE_EXACT_ALARM`) flows, denied/permanently-denied handling, manifest checks. | Follow a 3-state runtime flow (`GRANTED` / `DENIED` / `PERMANENTLY_DENIED` via `core/model/PermissionStatus`) with **no infinite retry loops** and **no stale in-memory permission caching** — re-check required permissions on `ON_RESUME` and before protected actions. `Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU` (API 33) checks are valid and required alongside `minSdk = 31`. Provide graceful fallbacks (e.g., manual city selection) when location permission is unavailable. |
+| **`android-permissions-security`** | Location (`ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION`), `POST_NOTIFICATIONS`, and exact alarm (`SCHEDULE_EXACT_ALARM`) flows, denied/permanently-denied handling, manifest checks. | Follow a 3-state runtime flow (`GRANTED` / `DENIED` / `PERMANENTLY_DENIED` via `core/model/PermissionStatus`) with **no infinite retry loops** and **no stale in-memory permission caching** — re-check required permissions on `ON_RESUME` and before protected actions. `Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU` (API 33) checks are valid and required alongside `minSdk = 31` (for `POST_NOTIFICATIONS`, `LocaleManager.applicationLocales`, `Geocoder.GeocodeListener`, and `ACTION_APPLICATION_LOCALE_CHANGED`). Provide graceful fallbacks (e.g., manual city selection) when location permission is unavailable. |
 | **`android-intent-security`** | `AlarmManager` `PendingIntent`s, `BroadcastReceiver`s in `core/alarm/`, `AppWidgetProvider` in `widget/`, notification deep links, or any exported component. | Never use `LocalBroadcastManager` (use Kotlin `Flow`). Keep `android:exported="false"` on all components **except** the launcher activity (`MainActivity`), home screen widget receivers (`AppWidgetProvider`), widget configuration activities (`APPWIDGET_CONFIGURE`, e.g., `PrayerTimesWidgetConfigActivity`), and strictly required system-broadcast receivers (validate incoming `Intent` actions, use explicit `Intent`s and `FLAG_IMMUTABLE` on `PendingIntent`s). |
 | **`r8-analyzer`** | Pre-release R8/ProGuard audits, Gradle optimization config, keep-rule bloat checks. | Audit/recommend only unless asked to edit. Check AGP version first (on AGP 9.3+, prefer `optimization { enable = true }` and `:app:analyzeReleaseR8Config`; on older AGP, ask before temporarily modifying `settings.gradle.kts`). |
 | **`android-cli`** *(optional CLI tooling)* | If installed in the environment: docs lookup (`docs`), emulator/build/run workflows, APK/R8 inspection, and `android skills update --all`. | Optional for IDE-only sessions; when unavailable, fall back to official Android documentation (`developer.android.com` `.md` pages) and Gradle CLI. |
@@ -47,16 +47,16 @@ app/src/main/java/com/kbseyam/prayertimes/
 │   ├── alarm/                  # Prayer alarm scheduling, BroadcastReceivers, PrayerNotificationIntentFactory
 │   ├── data/                   # Shared repositories, data sources, WidgetRefresher boundary
 │   ├── database/               # Room database, DAOs, entities
-│   ├── datastore/              # Preferences DataStore, settings models, cold-start theme cache
+│   ├── datastore/              # Preferences DataStore, settings models, cold-start UserPreferences cache
 │   ├── di/                     # App-wide Hilt modules (including CoroutineDispatcher qualifiers)
 │   ├── location/               # On-demand location provider & fallback resolution
 │   ├── model/                  # Pure shared domain models (no R/Context dependencies)
 │   ├── prayer/                 # adhan2 integration & pure offline prayer calculation logic
 │   └── ui/
-│       ├── components/         # Thin reusable wrappers (M3E APIs, permission helpers, DesktopAdaptiveComponents)
+│       ├── components/         # Thin reusable wrappers (M3E APIs, permission helpers, EdgeToEdgeUtils, DesktopAdaptiveComponents)
 │       ├── model/              # Android string-resource & Context display extensions for core/model types
 │       ├── prayer/             # Shared prayer & Hijri/Gregorian display formatters/components
-│       └── theme/              # MaterialExpressiveTheme, Dynamic Color, semantic tokens, typography helpers
+│       └── theme/              # MaterialExpressiveTheme, Dynamic Color, ExtendedColors, Shape, typography helpers
 ├── feature/                    # Self-contained application features
 │   ├── citysearch/             # Offline city search & selection (manual / saved city)
 │   ├── prayertimes/            # Today's prayer schedule & live countdown
@@ -68,20 +68,23 @@ app/src/main/java/com/kbseyam/prayertimes/
 │       ├── di/                 # Feature-scoped Hilt bindings
 │       ├── domain/             # Concrete UseCases & feature domain logic
 │       └── presentation/       # Screen, ViewModel, UiState, display formatters, feature-local components
-├── widget/                     # Home screen widgets (Glance + WorkManager; may depend on core/, never on feature/)
+├── widget/                     # Home screen widgets (Glance + WorkManager; may depend on core/, never on feature/ or MainActivity)
 ├── navigation/                 # Navigation 3 (centralized graph, type-safe keys, Back Stack, AlarmNavigationModule)
 ├── MainActivity.kt
-└── PrayerTimesApplication.kt
+└── PrayerTimesApplication.kt   # Manual WorkManager Configuration.Provider initialization
 
+app/src/main/baseline-prof.txt  # Startup baseline profile
+app/src/main/res/drawable-ldrtl/ & values-sw600dp/ # RTL drawables & tablet resource qualifiers
 app/src/screenshotTest/         # Compose Screenshot Testing (form factor & adaptive previews)
+app/src/screenshotTestDefaultDebug/reference/ # Golden reference screenshots
 app/src/test/                   # JVM unit tests
 app/src/androidTest/            # Instrumented & Compose UI tests
 ```
 
-Keep feature packages under `feature/` completely decoupled—no feature may import directly from another feature (`feature/<feature_a>` must never import from `feature/<feature_b>`). `core/` must never import upward into `feature/`, `widget/`, `navigation/`, or `MainActivity` — cross-layer hooks use boundary interfaces in `core/` (e.g., `core/data/WidgetRefresher`, `core/alarm/PrayerNotificationIntentFactory`) bound via Hilt in `widget/di/WidgetModule.kt` and `navigation/AlarmNavigationModule.kt`. Extract shared models, repositories, or UI into `core/`, and wire cross-feature routing centrally in `navigation/`.
+Keep feature packages under `feature/` completely decoupled—no feature may import directly from another feature (`feature/<feature_a>` must never import from `feature/<feature_b>`). General features must use `core/data/WidgetRefresher` (not `widget/PrayerTimesWidgetUpdater`); only `feature/widgetconfig` is permitted to import `widget/` preview/config helpers directly (keeping Glance state reads behind `PrayerTimesWidgetUpdater`). `core/` and `widget/` must never import upward into `feature/`, `navigation/`, or `MainActivity` — cross-layer hooks use boundary interfaces in `core/` (e.g., `core/data/WidgetRefresher`, `core/alarm/PrayerNotificationIntentFactory`) bound via Hilt in `widget/di/WidgetModule.kt` and `navigation/AlarmNavigationModule.kt`. Extract shared models, repositories, or UI into `core/`, and wire cross-feature routing centrally in `navigation/`.
 
 ## 4. Architecture Decisions & Engineering Guardrails (Locked)
-- **MVVM without unified `Action` class:** Expose direct functions on ViewModels.
+- **MVVM without unified `Action` class:** Expose direct functions on ViewModels. One-shot UI side effects may use `Channel`-backed `*Event` sealed interfaces (e.g., `CitySearchEvent`, `WidgetConfigEvent`).
 - **Interfaces at boundaries only:** Define interfaces for repositories and external/hardware/platform boundaries (e.g., location provider, alarm scheduler, clock/time source, `WidgetRefresher`, `PrayerNotificationIntentFactory`, repositories). Keep pure prayer calculators/formatters and all `UseCases` as concrete classes (no unnecessary `Impl` pairs).
 - **Domain vs. UI Separation:**
   - Keep business logic, prayer comparisons, countdown math, and domain state (`core/model/`, `core/prayer/`, `core/location/`) strictly on raw domain and time types (e.g., `Instant`, `LocalDate`, `LocalTime`, `Duration`, `LocationError`).
@@ -91,7 +94,7 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
   - Always inject coroutine dispatchers via Hilt (never hardcode `Dispatchers.IO` / `Dispatchers.Default` inside repositories, alarms, widgets, or use cases).
   - Core engines (`core/prayer/`, `core/alarm/`, `core/location/`) must stay testable and cleanly decoupled from UI layers.
   - Deliver complete implementations without `TODO` placeholders.
-- **Cold-start theme cache exception:** `DataStoreManager` maintains a lightweight `SharedPreferences` cache (`user_preferences_cache`) strictly for synchronous cold-start dark/light/system theme resolution before the first DataStore emission. Keep Preferences DataStore as the single source of truth for all other reads and writes.
+- **Cold-start preferences cache exception:** `DataStoreManager` maintains a synchronous `SharedPreferences` mirror (`user_preferences_cache`) of `UserPreferences` strictly for zero-flash cold-start hydration (theme, initial location/schedule, widget config, and widget fallback) before the first DataStore emission. Keep Preferences DataStore as the single source of truth for all reactive streams and writes.
 - **Lifecycle, Battery & Location Hygiene:**
   - Pause active UI/polling work (such as 1-second countdown tickers or compass sensors) whenever the app or screen is inactive (`repeatOnLifecycle(Lifecycle.State.STARTED)` or `collectAsStateWithLifecycle()`).
   - Fetch location **on demand only** — never run continuous background location tracking. Handle missing/denied location permissions gracefully with manual fallback.
@@ -107,17 +110,17 @@ Keep feature packages under `feature/` completely decoupled—no feature may imp
   - Use `Typography(fontFamily = FontFamily.Default)` so standard and `*Emphasized` styles stay aligned (with `TextStyle.withTabularFigures()` for tabular numerals).
   - Keep fixed domain semantic colors (e.g., active/next prayer highlight or status tokens) centralized in `core/ui/theme`, separate from dynamic surface roles.
 - **Wrapper isolation (`core/ui/components`):** Wrap alpha/experimental APIs (`ScrollField`, `LoadingIndicator`, `ContainedLoadingIndicator`, `SegmentedListItem`, `SplitButtonLayout`, `HorizontalFloatingToolbar`, etc.) with narrowly scoped `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` annotations where required.
-- **Navigation transitions:** Prefer `HorizontalSharedAxisNavigationTransitions` / `FadeThroughNavigationTransitions` with `NavDisplay` and Predictive Back.
+- **Navigation transitions:** Use custom `MaterialTheme.motionScheme`-driven `resolveNavigationTransition` / `horizontalSlideTransform` (or `HorizontalSharedAxisNavigationTransitions` / `FadeThroughNavigationTransitions`) with `NavDisplay` and Predictive Back.
 - **Material 3 Expressive API guardrails:**
   - Use `SplitButtonLayout` (not renamed `SplitButton`).
   - Use `SliderState`-based `Slider` if a slider is ever used (stateless overload deprecated).
   - Use `TextFieldState`-based `TextField` / `OutlinedTextField` (value/onValueChange deprecated).
   - Prefer `Shapes.full` / `Shapes.none` and `ShapeDefaults.Full` / `ShapeDefaults.None` where appropriate.
 - **Motion discipline:** Keep `MotionScheme.expressive()` and `flingBehavior` on UI chrome, buttons, navigation, and pickers. Avoid decorative spring overshoot on precision indicators (such as a Qibla needle).
-- **Typography & BiDi specifics:** Apply `fontFeatureSettings = "tnum"` to prayer times, signed offsets, and live countdown timers. Isolate formatted times (`05:14`, `01:23:45`), signed Hijri/minute offsets (`+1`, `-2`), and embedded Latin units/abbreviations (`AM/PM`, coordinates) per `arabic-rtl-compose`.
+- **Typography & BiDi specifics:** Apply `fontFeatureSettings = "tnum"` (via `TextStyle.withTabularFigures()`) to prayer times, signed offsets, and live countdown timers. Use `CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr)` for composable numeric/timer rows, and wrap inline formatted times (`05:14`, `01:23:45`), relative-time numbers, signed Hijri/minute offsets (`+1`, `-2`), and embedded Latin units/abbreviations (`AM/PM`, coordinates) with Unicode LTR isolates (`\u2066...\u2069`) per `arabic-rtl-compose`.
 
 ## 6. Locked Product & Platform Decisions
 - **Gradle / Dependency alignment:** Locked on AGP with built-in Kotlin, `minSdk = 31`, Material 3 Expressive alpha line, Navigation 3, and release `optimization { enable = true }`; exact versions live exclusively in `gradle/libs.versions.toml` and `app/build.gradle.kts`.
 - **App locales & numeral style:** Supported locales are English (`values/`) and Arabic (`values-ar/`). Formatted dates, prayer times, and countdowns use locale-default numerals (`DecimalStyle.of(locale)` / `NumberFormat.getInstance(locale)`).
 - **Alarm & notification behavior:** Use `setExactAndAllowWhileIdle` when exact alarms are allowed with automatic fallback to inexact `setAndAllowWhileIdle` otherwise (and on `SecurityException`). Post prayer alerts to a single notification channel (`prayer_adhan_channel`) using the system default notification sound. Reschedule on boot, time/timezone change, locale change, package replacement, and exact-alarm permission state changes via `PrayerBootAndChangeReceiver`.
-- **Widget stack:** Home screen widgets use **Jetpack Glance** (`SizeMode.Exact`) with horizontal/vertical resizing (`prayer_times_widget_info.xml`), **WorkManager** (`WidgetUpdateWorker`) for periodic and prayer-transition refreshes, and an exported `APPWIDGET_CONFIGURE` activity (`PrayerTimesWidgetConfigActivity`).
+- **Widget stack:** Home screen widgets use **Jetpack Glance** (`SizeMode.Exact`) with horizontal/vertical resizing (`prayer_times_widget_info.xml`), **WorkManager** (`WidgetUpdateWorker`, with default `WorkManagerInitializer` disabled in `AndroidManifest.xml` and custom `Configuration.Provider` in `PrayerTimesApplication.kt`) for periodic and prayer-transition refreshes, and an exported `APPWIDGET_CONFIGURE` activity (`PrayerTimesWidgetConfigActivity`).
