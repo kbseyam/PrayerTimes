@@ -84,6 +84,7 @@ fun TooltipIconButton(
     ) {
         IconButton(
             onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
             enabled = enabled,
             colors = colors,
             interactionSource = interactionSource,

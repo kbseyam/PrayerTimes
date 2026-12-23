@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -372,7 +373,7 @@ fun PermissionRationaleDialog(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onConfirm()
                 },
-                shape = MaterialTheme.shapes.small,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {
                 Text(
@@ -386,7 +387,7 @@ fun PermissionRationaleDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                shape = MaterialTheme.shapes.small,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {
                 Text(

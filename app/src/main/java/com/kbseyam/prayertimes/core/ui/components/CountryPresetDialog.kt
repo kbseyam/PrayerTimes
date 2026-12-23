@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -99,7 +100,7 @@ fun CountryPresetDialog(
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onApply()
                 },
-                shape = MaterialTheme.shapes.small,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {
                 Text(
@@ -113,7 +114,7 @@ fun CountryPresetDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                shape = MaterialTheme.shapes.small,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {
                 Text(
