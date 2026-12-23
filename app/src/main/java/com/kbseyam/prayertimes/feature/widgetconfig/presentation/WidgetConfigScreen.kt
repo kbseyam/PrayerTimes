@@ -497,51 +497,57 @@ fun WidgetConfigScreen(
                     }
                 }
             } else {
-                Column(
+                Box(
                     modifier = Modifier
-                        .widthIn(max = 840.dp)
                         .fillMaxSize()
                         .consumeWindowInsets(innerPadding)
-                        .verticalScroll(compactScrollState)
-                        .padding(
-                            innerPadding + PaddingValues(
-                                horizontal = horizontalPadding,
-                                vertical = 16.dp,
-                            ),
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                        .verticalScroll(compactScrollState),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    WidgetLivePreviewSection(
-                        selectedMode = selectedMode,
-                        widgetSize = previewWidgetSize,
-                        schedule = schedule,
-                        fallbackCityName = fallbackCityName,
-                        showCityName = showCityName,
-                        showRefreshButton = showRefreshButton,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 840.dp)
+                            .fillMaxWidth()
+                            .padding(
+                                innerPadding + PaddingValues(
+                                    horizontal = horizontalPadding,
+                                    vertical = 16.dp,
+                                ),
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        WidgetLivePreviewSection(
+                            selectedMode = selectedMode,
+                            widgetSize = previewWidgetSize,
+                            schedule = schedule,
+                            fallbackCityName = fallbackCityName,
+                            showCityName = showCityName,
+                            showRefreshButton = showRefreshButton,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    WidgetThemeSelectorCard(
-                        selectedMode = selectedMode,
-                        onSelectMode = onSelectMode,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                        WidgetThemeSelectorCard(
+                            selectedMode = selectedMode,
+                            onSelectMode = onSelectMode,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    WidgetDisplayOptionsCard(
-                        showCityName = showCityName,
-                        onToggleShowCityName = onToggleShowCityName,
-                        showRefreshButton = showRefreshButton,
-                        onToggleShowRefreshButton = onToggleShowRefreshButton,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                        WidgetDisplayOptionsCard(
+                            showCityName = showCityName,
+                            onToggleShowCityName = onToggleShowCityName,
+                            showRefreshButton = showRefreshButton,
+                            onToggleShowRefreshButton = onToggleShowRefreshButton,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
 
-                    WidgetCitySelectorCard(
-                        primaryLocationName = primaryLocationName,
-                        savedCities = savedCities,
-                        selectedCityId = selectedCityId,
-                        onSelectCity = onSelectCity,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                        WidgetCitySelectorCard(
+                            primaryLocationName = primaryLocationName,
+                            savedCities = savedCities,
+                            selectedCityId = selectedCityId,
+                            onSelectCity = onSelectCity,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
 
