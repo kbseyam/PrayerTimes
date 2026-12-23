@@ -54,11 +54,12 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -132,6 +133,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.plus
@@ -351,7 +353,7 @@ fun WidgetConfigScreen(
                             OutlinedButton(
                                 onClick = onCancel,
                                 enabled = !isSaving,
-                                shape = MaterialTheme.shapes.large,
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
@@ -387,17 +389,16 @@ fun WidgetConfigScreen(
                                     onSave()
                                 },
                                 enabled = !isSaving,
-                                shape = MaterialTheme.shapes.large,
+                                shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
                                     .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
                             ) {
                                 if (isSaving) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary,
+                                    ExpressiveLoadingIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = LocalContentColor.current,
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                 }
