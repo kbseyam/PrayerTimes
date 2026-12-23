@@ -328,27 +328,58 @@ fun QiblaScreen(
                 top = 16.dp,
                 bottom = 96.dp,
             )
-            if (isExpandedTwoPane) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = 1040.dp)
-                        .consumeWindowInsets(innerPadding)
-                        .verticalScroll(scrollState)
-                        .padding(contentInsetPadding),
-                    horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    QiblaCompassDial(
-                        qiblaInfo = uiState.qiblaInfo,
-                        hasCompassSensor = uiState.hasCompassSensor,
-                        azimuthDegrees = azimuthDegrees,
-                        modifier = Modifier.weight(1.05f),
-                    )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .consumeWindowInsets(innerPadding)
+                    .verticalScroll(scrollState),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (isExpandedTwoPane) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 1040.dp)
+                            .padding(contentInsetPadding),
+                        horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        QiblaCompassDial(
+                            qiblaInfo = uiState.qiblaInfo,
+                            hasCompassSensor = uiState.hasCompassSensor,
+                            azimuthDegrees = azimuthDegrees,
+                            modifier = Modifier.weight(1.05f),
+                        )
 
+                        Column(
+                            modifier = Modifier.weight(0.95f),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            QiblaLocationCard(
+                                locationData = uiState.locationData,
+                                sensorAccuracy = uiState.sensorAccuracy,
+                                isLoadingLocation = uiState.isLoadingLocation,
+                                onRefreshLocation = handleRefreshLocationClick,
+                                onCalibrationClick = onCalibrationClick,
+                                activeLocale = activeLocale,
+                                isDesktop = isDesktop,
+                                context = context,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            LowAccuracyBanner(
+                                visible = showLowAccuracyBanner,
+                                onGuideClick = onCalibrationClick,
+                            )
+                        }
+                    }
+                } else {
                     Column(
-                        modifier = Modifier.weight(0.95f),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 600.dp)
+                            .padding(contentInsetPadding),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         QiblaLocationCard(
                             locationData = uiState.locationData,
@@ -365,45 +396,18 @@ fun QiblaScreen(
                         LowAccuracyBanner(
                             visible = showLowAccuracyBanner,
                             onGuideClick = onCalibrationClick,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        QiblaCompassDial(
+                            qiblaInfo = uiState.qiblaInfo,
+                            hasCompassSensor = uiState.hasCompassSensor,
+                            azimuthDegrees = azimuthDegrees,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = 600.dp)
-                        .consumeWindowInsets(innerPadding)
-                        .verticalScroll(scrollState)
-                        .padding(contentInsetPadding),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    QiblaLocationCard(
-                        locationData = uiState.locationData,
-                        sensorAccuracy = uiState.sensorAccuracy,
-                        isLoadingLocation = uiState.isLoadingLocation,
-                        onRefreshLocation = handleRefreshLocationClick,
-                        onCalibrationClick = onCalibrationClick,
-                        activeLocale = activeLocale,
-                        isDesktop = isDesktop,
-                        context = context,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    LowAccuracyBanner(
-                        visible = showLowAccuracyBanner,
-                        onGuideClick = onCalibrationClick,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    QiblaCompassDial(
-                        qiblaInfo = uiState.qiblaInfo,
-                        hasCompassSensor = uiState.hasCompassSensor,
-                        azimuthDegrees = azimuthDegrees,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
                 }
             }
 
