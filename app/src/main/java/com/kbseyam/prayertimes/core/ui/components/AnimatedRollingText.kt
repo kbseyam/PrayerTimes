@@ -4,8 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -31,26 +30,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
-// Material 3 Expressive spring physics (fast spatial + fast effects)
-val ExpressiveRollSlideSpec = spring(
-    dampingRatio = 0.8f,
-    stiffness = 800.0f,
-    visibilityThreshold = IntOffset.VisibilityThreshold,
-)
-
-val ExpressiveRollFadeSpec = spring<Float>(
-    dampingRatio = 1.0f,
-    stiffness = 3800.0f,
-)
-
 fun verticalRollTransitionSpec(
+    slideSpec: FiniteAnimationSpec<IntOffset>,
+    fadeSpec: FiniteAnimationSpec<Float>,
     direction: Int = 1,
     slideFraction: Int = 3,
 ): ContentTransform = ContentTransform(
-    targetContentEnter = fadeIn(animationSpec = ExpressiveRollFadeSpec) +
-        slideInVertically(animationSpec = ExpressiveRollSlideSpec) { height -> direction * (height / slideFraction) },
-    initialContentExit = fadeOut(animationSpec = ExpressiveRollFadeSpec) +
-        slideOutVertically(animationSpec = ExpressiveRollSlideSpec) { height -> -direction * (height / slideFraction) },
+    targetContentEnter = fadeIn(animationSpec = fadeSpec) +
+        slideInVertically(animationSpec = slideSpec) { height -> direction * (height / slideFraction) },
+    initialContentExit = fadeOut(animationSpec = fadeSpec) +
+        slideOutVertically(animationSpec = slideSpec) { height -> -direction * (height / slideFraction) },
     sizeTransform = SizeTransform(clip = false),
 )
 
@@ -90,12 +79,18 @@ fun AnimatedRollingText(
     label: String = "AnimatedRollingText",
     colorProducer: ColorProducer? = null,
 ) {
+    val slideSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val direction = if (countDown == true) -1 else 1
 
     AnimatedContent(
         targetState = text,
         transitionSpec = {
-            verticalRollTransitionSpec(direction = direction)
+            verticalRollTransitionSpec(
+                slideSpec = slideSpec,
+                fadeSpec = fadeSpec,
+                direction = direction,
+            )
         },
         label = label,
         modifier = modifier.clipToBounds(),

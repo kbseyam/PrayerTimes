@@ -4,9 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,30 +38,31 @@ import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 import java.util.Locale
 
-private val AccordionSpatialSpec = spring(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessMediumLow,
-    visibilityThreshold = IntSize.VisibilityThreshold,
-)
+@Composable
+private fun rememberPrayerRelativeTimeEnterTransition(): EnterTransition {
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    return remember(spatialSpec, effectsSpec) {
+        fadeIn(animationSpec = effectsSpec) +
+            expandVertically(
+                animationSpec = spatialSpec,
+                expandFrom = Alignment.Top,
+            )
+    }
+}
 
-private val AccordionEffectsSpec = spring<Float>(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = Spring.StiffnessMediumLow,
-)
-
-val PrayerRelativeTimeEnterTransition: EnterTransition =
-    fadeIn(animationSpec = AccordionEffectsSpec) +
-        expandVertically(
-            animationSpec = AccordionSpatialSpec,
-            expandFrom = Alignment.Top,
-        )
-
-val PrayerRelativeTimeExitTransition: ExitTransition =
-    fadeOut(animationSpec = AccordionEffectsSpec) +
-        shrinkVertically(
-            animationSpec = AccordionSpatialSpec,
-            shrinkTowards = Alignment.Top,
-        )
+@Composable
+private fun rememberPrayerRelativeTimeExitTransition(): ExitTransition {
+    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    return remember(spatialSpec, effectsSpec) {
+        fadeOut(animationSpec = effectsSpec) +
+            shrinkVertically(
+                animationSpec = spatialSpec,
+                shrinkTowards = Alignment.Top,
+            )
+    }
+}
 
 @Composable
 fun AnimatedPrayerRelativeTimeStrip(
@@ -78,8 +77,8 @@ fun AnimatedPrayerRelativeTimeStrip(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = PrayerRelativeTimeEnterTransition,
-        exit = PrayerRelativeTimeExitTransition,
+        enter = rememberPrayerRelativeTimeEnterTransition(),
+        exit = rememberPrayerRelativeTimeExitTransition(),
         modifier = modifier,
     ) {
         val nowState = currentInstant.collectAsStateWithLifecycle()
@@ -107,8 +106,8 @@ fun AnimatedPrayerRelativeTimeStrip(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = PrayerRelativeTimeEnterTransition,
-        exit = PrayerRelativeTimeExitTransition,
+        enter = rememberPrayerRelativeTimeEnterTransition(),
+        exit = rememberPrayerRelativeTimeExitTransition(),
         modifier = modifier,
     ) {
         PrayerRelativeTimeStrip(

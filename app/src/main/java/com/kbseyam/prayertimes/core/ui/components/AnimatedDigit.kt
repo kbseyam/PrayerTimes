@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -69,6 +70,8 @@ fun AnimatedDigit(
     colorProducer: ColorProducer? = null,
 ) {
     val tabularStyle = style.withTabularFigures()
+    val slideSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
 
     AnimatedContent(
         targetState = char,
@@ -80,7 +83,11 @@ fun AnimatedDigit(
                     if (targetState >= initialState) 1 else -1
                 else -> 1
             }
-            verticalRollTransitionSpec(direction = direction)
+            verticalRollTransitionSpec(
+                slideSpec = slideSpec,
+                fadeSpec = fadeSpec,
+                direction = direction,
+            )
         },
         label = "DigitAnimation",
         modifier = modifier.clipToBounds(),
