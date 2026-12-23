@@ -8,7 +8,6 @@ import androidx.compose.animation.core.FloatSpringSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -220,17 +219,18 @@ fun QiblaCompassDial(
 
     val isHighlighted = isAligned || qiblaInfo.isAtKaaba
 
+    val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val spatialDpSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+    val effectsColorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+
     val pillScaleState = animateFloatAsState(
         targetValue = if (isHighlighted) 1.06f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
+        animationSpec = spatialFloatSpec,
         label = "StatusPillScale",
     )
     val pillShadowElevationState = animateDpAsState(
         targetValue = if (isHighlighted) 4.dp else 0.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spatialDpSpec,
         label = "StatusPillElevation",
     )
 
@@ -240,7 +240,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "StatusPillContainerColor",
     )
     val pillContentColorState = animateColorAsState(
@@ -249,7 +249,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "StatusPillContentColor",
     )
 
@@ -259,12 +259,12 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLowest
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "DialContainerColor",
     )
     val dialBorderWidthState = animateDpAsState(
         targetValue = if (isHighlighted) 4.dp else 2.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spatialDpSpec,
         label = "DialBorderWidth",
     )
     val dialBorderColorState = animateColorAsState(
@@ -273,7 +273,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.outlineVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "DialBorderColor",
     )
 
@@ -283,7 +283,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.primary
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "QiblaAccentColor",
     )
 
@@ -293,7 +293,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.onPrimary
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "QiblaOnAccentColor",
     )
 
@@ -326,7 +326,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "DialCardinalColor",
     )
     val tickMinorColorState = animateColorAsState(
@@ -335,7 +335,7 @@ fun QiblaCompassDial(
         } else {
             MaterialTheme.colorScheme.outlineVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = effectsColorSpec,
         label = "DialTickMinorColor",
     )
     val surfaceHubColor = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -712,11 +712,12 @@ private fun CompassStatusPill(
                 drawRect(pillContainerColorState.value)
             },
     ) {
+        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         AnimatedContent(
             targetState = currentStatus,
             transitionSpec = {
-                fadeIn(spring(stiffness = Spring.StiffnessMedium))
-                    .togetherWith(fadeOut(spring(stiffness = Spring.StiffnessMedium)))
+                fadeIn(effectsFloatSpec)
+                    .togetherWith(fadeOut(effectsFloatSpec))
             },
             label = "CompassStatusPillAnimation",
         ) { state ->

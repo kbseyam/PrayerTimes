@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -419,10 +420,12 @@ private fun LowAccuracyBanner(
     onGuideClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
+        enter = expandVertically(animationSpec = spatialSizeSpec) + fadeIn(animationSpec = effectsFloatSpec),
+        exit = shrinkVertically(animationSpec = spatialSizeSpec) + fadeOut(animationSpec = effectsFloatSpec),
         modifier = modifier.fillMaxWidth(),
     ) {
         Surface(
