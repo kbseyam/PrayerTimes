@@ -7,7 +7,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -45,8 +44,6 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_PRAYER_ALARM) return
         val prayerTypeName = intent.getStringExtra(EXTRA_PRAYER_TYPE) ?: return
         val rawLocationName = intent.getStringExtra(EXTRA_LOCATION_NAME)
-        val locationName = rawLocationName.takeIf { !it.isNullOrBlank() }
-            ?: context.getString(R.string.unknown_city)
 
         val prayerType = try {
             PrayerType.valueOf(prayerTypeName)
@@ -61,30 +58,32 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
         val prayerTimeMillis = intent.getLongExtra(EXTRA_PRAYER_TIME_MILLIS, -1L)
 
-        showPrayerNotification(
-            context = context,
-            prayerType = prayerType,
-            locationName = locationName,
-            isJumuahExtra = isJumuahExtra,
-            prayerTimeMillis = prayerTimeMillis,
-        )
-        rescheduleUpcomingAlarms(context)
-    }
-
-    private fun rescheduleUpcomingAlarms(context: Context) {
         val pendingResult = goAsync()
+        val appContext = context.applicationContext
         val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
+            appContext,
             AlarmReceiverEntryPoint::class.java,
         )
 
         val alarmSynchronizer = entryPoint.prayerAlarmSynchronizer()
         val widgetUpdater = entryPoint.widgetUpdater()
+        val notificationIntentFactory = entryPoint.notificationIntentFactory()
         val dispatcher = entryPoint.ioDispatcher()
 
         CoroutineScope(dispatcher).launch {
             try {
                 withTimeoutOrNull(GO_ASYNC_TIMEOUT) {
+                    val locationName = rawLocationName.takeIf { !it.isNullOrBlank() }
+                        ?: appContext.getString(R.string.unknown_city)
+                    showPrayerNotification(
+                        context = appContext,
+                        notificationIntentFactory = notificationIntentFactory,
+                        prayerType = prayerType,
+                        locationName = locationName,
+                        isJumuahExtra = isJumuahExtra,
+                        prayerTimeMillis = prayerTimeMillis,
+                    )
+
                     try {
                         widgetUpdater.updateWidget()
                     } catch (_: Exception) {
@@ -102,6 +101,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
 
     private fun showPrayerNotification(
         context: Context,
+        notificationIntentFactory: PrayerNotificationIntentFactory,
         prayerType: PrayerType,
         locationName: String,
         isJumuahExtra: Boolean?,
@@ -141,11 +141,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             context.getString(spec.textResId, locationName)
         }
 
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            AlarmReceiverEntryPoint::class.java,
-        )
-        val mainActivityIntent = entryPoint.notificationIntentFactory()
+        val mainActivityIntent = notificationIntentFactory
             .createOpenPrayerTimesIntent(context)
 
         val pendingIntent = PendingIntent.getActivity(
@@ -155,14 +151,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(message)
             .setAutoCancel(true)
-            .setSound(defaultSoundUri)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(pendingIntent)
