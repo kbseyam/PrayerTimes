@@ -22,8 +22,6 @@ import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
-import java.time.chrono.HijrahChronology
-import java.time.chrono.HijrahDate
 
 class ObserveSavedCitiesSchedulesUseCaseTest {
 
@@ -72,14 +70,9 @@ class ObserveSavedCitiesSchedulesUseCaseTest {
     @Before
     fun setUp() {
         fakeRepository = FakeSavedCitiesRepoForUseCase()
-        val hijriOffsetProvider = object : HijriOffsetProvider {
-            override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
-                return HijrahChronology.INSTANCE.date(localDate.plusDays(offsetDays.toLong()))
-            }
-        }
         useCase = ObserveSavedCitiesSchedulesUseCase(
             savedCitiesRepository = fakeRepository,
-            prayerCalculator = PrayerCalculator(hijriOffsetProvider),
+            prayerCalculator = PrayerCalculator(HijriOffsetProvider()),
             ioDispatcher = Dispatchers.Unconfined,
         )
     }

@@ -17,8 +17,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.chrono.HijrahChronology
-import java.time.chrono.HijrahDate
 
 class PrayerAlarmSynchronizerImplTest {
 
@@ -38,12 +36,7 @@ class PrayerAlarmSynchronizerImplTest {
             isNotificationEnabled = true,
         )
         scheduler = RecordingPrayerAlarmScheduler()
-        val hijriOffsetProvider = object : HijriOffsetProvider {
-            override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
-                return HijrahChronology.INSTANCE.date(localDate.plusDays(offsetDays.toLong()))
-            }
-        }
-        val calculator = PrayerCalculator(hijriOffsetProvider)
+        val calculator = PrayerCalculator(HijriOffsetProvider())
         synchronizer = PrayerAlarmSynchronizerImpl(
             getUserPreferences = { currentPreferences },
             prayerCalculator = calculator,

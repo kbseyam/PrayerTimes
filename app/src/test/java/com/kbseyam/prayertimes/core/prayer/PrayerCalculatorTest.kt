@@ -14,18 +14,11 @@ import org.junit.Test
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoUnit
 
 class PrayerCalculatorTest {
 
-    private val fakeHijriOffsetProvider = object : HijriOffsetProvider {
-        override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
-            return HijrahDate.from(localDate.plusDays(offsetDays.toLong()))
-        }
-    }
-
-    private val calculator = PrayerCalculator(fakeHijriOffsetProvider)
+    private val calculator = PrayerCalculator(HijriOffsetProvider())
 
     @Test
     fun `calculateSchedule populates nextDayFajr when date is today`() {

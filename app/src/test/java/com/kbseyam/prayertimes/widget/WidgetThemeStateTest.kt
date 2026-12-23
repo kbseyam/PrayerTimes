@@ -33,17 +33,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.chrono.HijrahChronology
-import java.time.chrono.HijrahDate
 
 class WidgetThemeStateTest {
 
     private val testCalculator = PrayerCalculator(
-        hijriOffsetProvider = object : HijriOffsetProvider {
-            override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
-                return HijrahChronology.INSTANCE.date(localDate.plusDays(offsetDays.toLong()))
-            }
-        },
+        hijriOffsetProvider = HijriOffsetProvider(),
     )
 
     @Test

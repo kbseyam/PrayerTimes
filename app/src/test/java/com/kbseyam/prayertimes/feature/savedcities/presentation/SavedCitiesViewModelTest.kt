@@ -36,7 +36,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.chrono.HijrahDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedCitiesViewModelTest {
@@ -86,11 +85,7 @@ class SavedCitiesViewModelTest {
         population = 11624219,
     )
 
-    private val fakeHijriOffsetProvider = object : HijriOffsetProvider {
-        override fun getHijrahDate(localDate: LocalDate, offsetDays: Int): HijrahDate {
-            return HijrahDate.from(localDate.plusDays(offsetDays.toLong()))
-        }
-    }
+    private val hijriOffsetProvider = HijriOffsetProvider()
 
     private lateinit var fakeRepository: FakeSavedCitiesRepository
     private lateinit var viewModel: SavedCitiesViewModel
@@ -107,7 +102,7 @@ class SavedCitiesViewModelTest {
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ): SavedCitiesViewModel {
-        val prayerCalculator = PrayerCalculator(fakeHijriOffsetProvider)
+        val prayerCalculator = PrayerCalculator(hijriOffsetProvider)
         return SavedCitiesViewModel(
             savedStateHandle = savedStateHandle,
             observeSavedCitiesSchedulesUseCase = ObserveSavedCitiesSchedulesUseCase(

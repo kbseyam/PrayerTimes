@@ -1,6 +1,5 @@
 package com.kbseyam.prayertimes.core.prayer
 
-import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -10,17 +9,9 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-abstract class PrayerModule {
+object PrayerModule {
 
-    @Binds
+    @Provides
     @Singleton
-    abstract fun bindHijriOffsetProvider(
-        impl: HijriOffsetProviderImpl
-    ): HijriOffsetProvider
-
-    companion object {
-        @Provides
-        @Singleton
-        fun provideClock(): Clock = Clock.systemUTC()
-    }
+    fun provideClock(): Clock = Clock.systemUTC()
 }
