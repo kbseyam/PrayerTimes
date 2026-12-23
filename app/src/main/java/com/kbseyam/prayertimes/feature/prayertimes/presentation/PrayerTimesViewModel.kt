@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.di.MainDispatcher
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -16,7 +17,6 @@ import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.CalculateNextP
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.FetchLocationUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetInitialPrayerScheduleUseCase
 import com.kbseyam.prayertimes.feature.prayertimes.domain.usecase.GetPrayerTimesUseCase
-import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,7 +52,7 @@ class PrayerTimesViewModel @Inject constructor(
     private val fetchLocationUseCase: FetchLocationUseCase,
     private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
     private val prayerTimesRepository: PrayerTimesRepository,
-    private val widgetUpdater: PrayerTimesWidgetUpdater,
+    private val widgetUpdater: WidgetRefresher,
     private val clock: Clock,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,

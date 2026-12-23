@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.feature.settings.data.repository
 
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmScheduler
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.location.LocationTracker
@@ -13,7 +14,6 @@ import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.settings.domain.repository.SettingsRepository
-import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -32,7 +32,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val locationTracker: LocationTracker,
     private val prayerAlarmScheduler: PrayerAlarmScheduler,
     private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
-    private val widgetUpdater: PrayerTimesWidgetUpdater,
+    private val widgetUpdater: WidgetRefresher,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : SettingsRepository {
 

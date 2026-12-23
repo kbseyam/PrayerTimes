@@ -5,13 +5,13 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import com.kbseyam.prayertimes.core.alarm.PrayerAlarmSynchronizer
+import com.kbseyam.prayertimes.core.data.WidgetRefresher
 import com.kbseyam.prayertimes.core.database.dao.CityDao
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.datastore.DataStoreManager
 import com.kbseyam.prayertimes.core.di.IoDispatcher
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 import com.kbseyam.prayertimes.feature.citysearch.domain.repository.CitySearchRepository
-import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -37,7 +37,7 @@ class CitySearchRepositoryImpl @Inject constructor(
     private val cityDao: CityDao,
     private val dataStoreManager: DataStoreManager,
     private val prayerAlarmSynchronizer: PrayerAlarmSynchronizer,
-    private val widgetUpdater: PrayerTimesWidgetUpdater,
+    private val widgetUpdater: WidgetRefresher,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CitySearchRepository {
 

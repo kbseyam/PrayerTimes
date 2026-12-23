@@ -1,13 +1,8 @@
 package com.kbseyam.prayertimes.feature.widgetconfig.presentation
 
 import android.appwidget.AppWidgetManager
-import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.DpSize
-import androidx.datastore.preferences.core.Preferences
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kbseyam.prayertimes.core.data.repository.SavedCitiesRepository
@@ -19,10 +14,8 @@ import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.widget.PrayerTimesWidgetUpdater
 import com.kbseyam.prayertimes.widget.WidgetThemeMode
-import com.kbseyam.prayertimes.widget.WidgetThemeState
 import com.kbseyam.prayertimes.widget.calculateWidgetSchedule
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -63,7 +56,6 @@ sealed interface WidgetConfigEvent {
 
 @HiltViewModel
 class WidgetConfigViewModel @Inject constructor(
-    @ApplicationContext private val appContext: Context,
     dataStoreManager: DataStoreManager,
     savedCitiesRepository: SavedCitiesRepository,
     private val prayerCalculator: PrayerCalculator,
@@ -84,13 +76,6 @@ class WidgetConfigViewModel @Inject constructor(
         val hasLoadedInitialConfig: Boolean,
         val widgetSizes: ImmutableList<DpSize>,
         val isSaving: Boolean,
-    )
-
-    private data class LoadedWidgetConfig(
-        val mode: WidgetThemeMode,
-        val cityId: Int?,
-        val displayOptions: DisplayOptions,
-        val sizes: ImmutableList<DpSize>,
     )
 
     private val selectedModeFlow = MutableStateFlow(WidgetThemeMode.SYSTEM)
@@ -161,33 +146,17 @@ class WidgetConfigViewModel @Inject constructor(
         val shouldLoadSelection = (loadedWidgetId != appWidgetId) && !hasLoadedInitialConfigFlow.value
         loadedWidgetId = appWidgetId
         viewModelScope.launch(ioDispatcher) {
-            runCatching {
-                val manager = GlanceAppWidgetManager(appContext)
-                val glanceId = manager.getGlanceIdBy(appWidgetId)
-                val prefs: Preferences = getAppWidgetState(
-                    context = appContext,
-                    definition = PreferencesGlanceStateDefinition,
-                    glanceId = glanceId,
+            val loaded = widgetUpdater.loadWidgetConfig(appWidgetId) ?: return@launch
+            if (shouldLoadSelection && !hasLoadedInitialConfigFlow.value) {
+                selectedModeFlow.value = loaded.mode
+                selectedCityIdFlow.value = loaded.cityId
+                displayOptionsFlow.value = DisplayOptions(
+                    showCityName = loaded.showCityName,
+                    showRefreshButton = loaded.showRefreshButton,
                 )
-                val sizes = manager.getAppWidgetSizes(glanceId)
-                LoadedWidgetConfig(
-                    mode = WidgetThemeState.readThemeMode(prefs),
-                    cityId = WidgetThemeState.readSelectedCityId(prefs),
-                    displayOptions = DisplayOptions(
-                        showCityName = WidgetThemeState.readShowCityName(prefs),
-                        showRefreshButton = WidgetThemeState.readShowRefreshButton(prefs),
-                    ),
-                    sizes = sizes.toImmutableList(),
-                )
-            }.onSuccess { loaded ->
-                if (shouldLoadSelection && !hasLoadedInitialConfigFlow.value) {
-                    selectedModeFlow.value = loaded.mode
-                    selectedCityIdFlow.value = loaded.cityId
-                    displayOptionsFlow.value = loaded.displayOptions
-                    hasLoadedInitialConfigFlow.value = true
-                }
-                widgetSizesFlow.value = loaded.sizes
+                hasLoadedInitialConfigFlow.value = true
             }
+            widgetSizesFlow.value = loaded.sizes.toImmutableList()
         }
     }
 

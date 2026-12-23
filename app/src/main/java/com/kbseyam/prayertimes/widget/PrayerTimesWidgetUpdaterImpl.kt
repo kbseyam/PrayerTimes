@@ -2,8 +2,11 @@ package com.kbseyam.prayertimes.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -124,6 +127,27 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
 ) : PrayerTimesWidgetUpdater {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+
+    override suspend fun loadWidgetConfig(appWidgetId: Int): WidgetConfigSnapshot? {
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return null
+        return runCatching {
+            val manager = GlanceAppWidgetManager(context)
+            val glanceId = manager.getGlanceIdBy(appWidgetId)
+            val prefs: Preferences = getAppWidgetState(
+                context = context,
+                definition = PreferencesGlanceStateDefinition,
+                glanceId = glanceId,
+            )
+            val sizes = manager.getAppWidgetSizes(glanceId)
+            WidgetConfigSnapshot(
+                mode = WidgetThemeState.readThemeMode(prefs),
+                cityId = WidgetThemeState.readSelectedCityId(prefs),
+                showCityName = WidgetThemeState.readShowCityName(prefs),
+                showRefreshButton = WidgetThemeState.readShowRefreshButton(prefs),
+                sizes = sizes,
+            )
+        }.getOrNull()
+    }
 
     override suspend fun updateWidget() {
         val job = applicationScope.launch {
