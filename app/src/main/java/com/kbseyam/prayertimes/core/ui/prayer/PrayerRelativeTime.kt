@@ -3,6 +3,7 @@ package com.kbseyam.prayertimes.core.ui.prayer
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.kbseyam.prayertimes.R
 import java.time.Duration
@@ -79,54 +80,61 @@ inline fun formatPrayerRelativeTime(
     relativeTime: PrayerRelativeTime,
     locale: Locale,
     resolveString: (resId: Int, args: Array<out Any>) -> String,
+    resolvePlural: (resId: Int, quantity: Int, args: Array<out Any>) -> String,
 ): String {
     return when (relativeTime) {
         PrayerRelativeTime.Now -> resolveString(R.string.prayer_relative_now, emptyArray())
         is PrayerRelativeTime.HoursMinutes -> {
-            val resId = if (relativeTime.isUpcoming) {
-                R.string.prayer_relative_in_hours_minutes
-            } else {
-                R.string.prayer_relative_ago_hours_minutes
-            }
+            val hoursPart = resolvePlural(
+                R.plurals.prayer_relative_hours,
+                relativeTime.hours.toInt(),
+                arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.hours, locale))),
+            )
+            val minutesPart = resolvePlural(
+                R.plurals.prayer_relative_minutes,
+                relativeTime.minutes.toInt(),
+                arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))),
+            )
+            val pair = resolveString(
+                R.string.prayer_relative_hours_minutes_pair,
+                arrayOf(hoursPart, minutesPart),
+            )
             resolveString(
-                resId,
-                arrayOf(
-                    isolateLtr(formatLocalizedNumber(relativeTime.hours, locale)),
-                    isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale)),
-                ),
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                arrayOf(pair),
             )
         }
         is PrayerRelativeTime.Hours -> {
-            val resId = if (relativeTime.isUpcoming) {
-                R.string.prayer_relative_in_hours
-            } else {
-                R.string.prayer_relative_ago_hours
-            }
-            resolveString(
-                resId,
+            val hoursPart = resolvePlural(
+                R.plurals.prayer_relative_hours,
+                relativeTime.hours.toInt(),
                 arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.hours, locale))),
+            )
+            resolveString(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                arrayOf(hoursPart),
             )
         }
         is PrayerRelativeTime.Minutes -> {
-            val resId = if (relativeTime.isUpcoming) {
-                R.string.prayer_relative_in_minutes
-            } else {
-                R.string.prayer_relative_ago_minutes
-            }
-            resolveString(
-                resId,
+            val minutesPart = resolvePlural(
+                R.plurals.prayer_relative_minutes,
+                relativeTime.minutes.toInt(),
                 arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))),
+            )
+            resolveString(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                arrayOf(minutesPart),
             )
         }
         is PrayerRelativeTime.Seconds -> {
-            val resId = if (relativeTime.isUpcoming) {
-                R.string.prayer_relative_in_seconds
-            } else {
-                R.string.prayer_relative_ago_seconds
-            }
-            resolveString(
-                resId,
+            val secondsPart = resolvePlural(
+                R.plurals.prayer_relative_seconds,
+                relativeTime.seconds.toInt(),
                 arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.seconds, locale))),
+            )
+            resolveString(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                arrayOf(secondsPart),
             )
         }
     }
@@ -146,53 +154,66 @@ fun rememberFormattedPrayerRelativeTime(
             val minutesText = remember(relativeTime.minutes, locale) {
                 isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))
             }
-            stringResource(
-                if (relativeTime.isUpcoming) {
-                    R.string.prayer_relative_in_hours_minutes
-                } else {
-                    R.string.prayer_relative_ago_hours_minutes
-                },
+            val hoursPart = pluralStringResource(
+                R.plurals.prayer_relative_hours,
+                relativeTime.hours.toInt(),
                 hoursText,
+            )
+            val minutesPart = pluralStringResource(
+                R.plurals.prayer_relative_minutes,
+                relativeTime.minutes.toInt(),
                 minutesText,
+            )
+            val pair = stringResource(
+                R.string.prayer_relative_hours_minutes_pair,
+                hoursPart,
+                minutesPart,
+            )
+            stringResource(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                pair,
             )
         }
         is PrayerRelativeTime.Hours -> {
             val hoursText = remember(relativeTime.hours, locale) {
                 isolateLtr(formatLocalizedNumber(relativeTime.hours, locale))
             }
-            stringResource(
-                if (relativeTime.isUpcoming) {
-                    R.string.prayer_relative_in_hours
-                } else {
-                    R.string.prayer_relative_ago_hours
-                },
+            val hoursPart = pluralStringResource(
+                R.plurals.prayer_relative_hours,
+                relativeTime.hours.toInt(),
                 hoursText,
+            )
+            stringResource(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                hoursPart,
             )
         }
         is PrayerRelativeTime.Minutes -> {
             val minutesText = remember(relativeTime.minutes, locale) {
                 isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))
             }
-            stringResource(
-                if (relativeTime.isUpcoming) {
-                    R.string.prayer_relative_in_minutes
-                } else {
-                    R.string.prayer_relative_ago_minutes
-                },
+            val minutesPart = pluralStringResource(
+                R.plurals.prayer_relative_minutes,
+                relativeTime.minutes.toInt(),
                 minutesText,
+            )
+            stringResource(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                minutesPart,
             )
         }
         is PrayerRelativeTime.Seconds -> {
             val secondsText = remember(relativeTime.seconds, locale) {
                 isolateLtr(formatLocalizedNumber(relativeTime.seconds, locale))
             }
-            stringResource(
-                if (relativeTime.isUpcoming) {
-                    R.string.prayer_relative_in_seconds
-                } else {
-                    R.string.prayer_relative_ago_seconds
-                },
+            val secondsPart = pluralStringResource(
+                R.plurals.prayer_relative_seconds,
+                relativeTime.seconds.toInt(),
                 secondsText,
+            )
+            stringResource(
+                if (relativeTime.isUpcoming) R.string.prayer_relative_in else R.string.prayer_relative_ago,
+                secondsPart,
             )
         }
     }

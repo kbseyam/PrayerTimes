@@ -104,14 +104,33 @@
     <string name="auto_configure_icon_desc">تحسين الإعداد التلقائي</string>
     <string name="selected_icon_desc">محدد</string>
     <string name="prayer_relative_now">الآن</string>
-    <string name="prayer_relative_in_hours_minutes">بعد %1$s س %2$s د</string>
-    <string name="prayer_relative_in_hours">بعد %1$s س</string>
-    <string name="prayer_relative_in_minutes">بعد %1$s د</string>
-    <string name="prayer_relative_in_seconds">بعد %1$s ث</string>
-    <string name="prayer_relative_ago_hours_minutes">منذ %1$s س %2$s د</string>
-    <string name="prayer_relative_ago_hours">منذ %1$s س</string>
-    <string name="prayer_relative_ago_minutes">منذ %1$s د</string>
-    <string name="prayer_relative_ago_seconds">منذ %1$s ث</string>
+    <string name="prayer_relative_in">بعد %1$s</string>
+    <string name="prayer_relative_ago">منذ %1$s</string>
+    <string name="prayer_relative_hours_minutes_pair">%1$s و%2$s</string>
+    <plurals name="prayer_relative_hours">
+        <item quantity="zero">%1$s ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتين</item>
+        <item quantity="few">%1$s ساعات</item>
+        <item quantity="many">%1$s ساعة</item>
+        <item quantity="other">%1$s ساعة</item>
+    </plurals>
+    <plurals name="prayer_relative_minutes">
+        <item quantity="zero">%1$s دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%1$s دقائق</item>
+        <item quantity="many">%1$s دقيقة</item>
+        <item quantity="other">%1$s دقيقة</item>
+    </plurals>
+    <plurals name="prayer_relative_seconds">
+        <item quantity="zero">%1$s ثانية</item>
+        <item quantity="one">ثانية</item>
+        <item quantity="two">ثانيتين</item>
+        <item quantity="few">%1$s ثوانٍ</item>
+        <item quantity="many">%1$s ثانية</item>
+        <item quantity="other">%1$s ثانية</item>
+    </plurals>
     <string name="prayer_card_expand_action">عرض الوقت المتبقي أو المنقضي</string>
     <string name="prayer_card_collapse_action">إخفاء الوقت المتبقي أو المنقضي</string>
 

@@ -65,72 +65,112 @@ class PrayerRelativeTimeTest {
 
     @Test
     fun `formatPrayerRelativeTime formats English and Arabic-Indic numerals cleanly`() {
-        val englishResolver: (Int, Array<out Any>) -> String = { resId, args ->
+        val englishStringResolver: (Int, Array<out Any>) -> String = { resId, args ->
             when (resId) {
                 R.string.prayer_relative_now -> "Now"
-                R.string.prayer_relative_in_hours_minutes -> "in ${args[0]}h ${args[1]}m"
-                R.string.prayer_relative_in_hours -> "in ${args[0]}h"
-                R.string.prayer_relative_in_minutes -> "in ${args[0]}m"
-                R.string.prayer_relative_in_seconds -> "in ${args[0]}s"
-                R.string.prayer_relative_ago_hours_minutes -> "${args[0]}h ${args[1]}m ago"
-                R.string.prayer_relative_ago_hours -> "${args[0]}h ago"
-                R.string.prayer_relative_ago_minutes -> "${args[0]}m ago"
-                R.string.prayer_relative_ago_seconds -> "${args[0]}s ago"
+                R.string.prayer_relative_in -> "in ${args[0]}"
+                R.string.prayer_relative_ago -> "${args[0]} ago"
+                R.string.prayer_relative_hours_minutes_pair -> "${args[0]} ${args[1]}"
+                else -> ""
+            }
+        }
+        val englishPluralResolver: (Int, Int, Array<out Any>) -> String = { resId, quantity, args ->
+            when (resId) {
+                R.plurals.prayer_relative_hours -> if (quantity == 1) "${args[0]} hour" else "${args[0]} hours"
+                R.plurals.prayer_relative_minutes -> if (quantity == 1) "${args[0]} minute" else "${args[0]} minutes"
+                R.plurals.prayer_relative_seconds -> if (quantity == 1) "${args[0]} second" else "${args[0]} seconds"
                 else -> ""
             }
         }
 
         assertEquals(
             "Now",
-            formatPrayerRelativeTime(PrayerRelativeTime.Now, Locale.US, englishResolver),
+            formatPrayerRelativeTime(
+                PrayerRelativeTime.Now,
+                Locale.US,
+                englishStringResolver,
+                englishPluralResolver,
+            ),
         )
         assertEquals(
-            "in \u20662\u2069h \u206615\u2069m",
+            "in \u20662\u2069 hours \u206615\u2069 minutes",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.HoursMinutes(isUpcoming = true, hours = 2L, minutes = 15L),
                 Locale.US,
-                englishResolver,
+                englishStringResolver,
+                englishPluralResolver,
             ),
         )
         assertEquals(
-            "\u206645\u2069m ago",
+            "\u20661\u2069 hour ago",
+            formatPrayerRelativeTime(
+                PrayerRelativeTime.Hours(isUpcoming = false, hours = 1L),
+                Locale.US,
+                englishStringResolver,
+                englishPluralResolver,
+            ),
+        )
+        assertEquals(
+            "\u206645\u2069 minutes ago",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.Minutes(isUpcoming = false, minutes = 45L),
                 Locale.US,
-                englishResolver,
+                englishStringResolver,
+                englishPluralResolver,
             ),
         )
         assertEquals(
-            "in \u206630\u2069s",
+            "in \u206630\u2069 seconds",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.Seconds(isUpcoming = true, seconds = 30L),
                 Locale.US,
-                englishResolver,
+                englishStringResolver,
+                englishPluralResolver,
             ),
         )
 
         val arabicIndicLocale = Locale.forLanguageTag("ar-EG-u-nu-arab")
-        val arabicResolver: (Int, Array<out Any>) -> String = { resId, args ->
+        val arabicStringResolver: (Int, Array<out Any>) -> String = { resId, args ->
             when (resId) {
-                R.string.prayer_relative_in_hours_minutes -> "بعد ${args[0]} س ${args[1]} د"
-                R.string.prayer_relative_ago_minutes -> "منذ ${args[0]} د"
+                R.string.prayer_relative_in -> "بعد ${args[0]}"
+                R.string.prayer_relative_ago -> "منذ ${args[0]}"
+                R.string.prayer_relative_hours_minutes_pair -> "${args[0]} و${args[1]}"
+                else -> ""
+            }
+        }
+        val arabicPluralResolver: (Int, Int, Array<out Any>) -> String = { resId, quantity, args ->
+            when (resId) {
+                R.plurals.prayer_relative_hours -> when (quantity) {
+                    1 -> "ساعة"
+                    2 -> "ساعتين"
+                    in 3..10 -> "${args[0]} ساعات"
+                    else -> "${args[0]} ساعة"
+                }
+                R.plurals.prayer_relative_minutes -> when (quantity) {
+                    1 -> "دقيقة"
+                    2 -> "دقيقتين"
+                    in 3..10 -> "${args[0]} دقائق"
+                    else -> "${args[0]} دقيقة"
+                }
                 else -> ""
             }
         }
         assertEquals(
-            "بعد \u2066٢\u2069 س \u2066١٥\u2069 د",
+            "بعد ساعتين و\u2066١٥\u2069 دقيقة",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.HoursMinutes(isUpcoming = true, hours = 2L, minutes = 15L),
                 arabicIndicLocale,
-                arabicResolver,
+                arabicStringResolver,
+                arabicPluralResolver,
             ),
         )
         assertEquals(
-            "منذ \u2066٤٥\u2069 د",
+            "منذ \u2066٤٥\u2069 دقيقة",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.Minutes(isUpcoming = false, minutes = 45L),
                 arabicIndicLocale,
-                arabicResolver,
+                arabicStringResolver,
+                arabicPluralResolver,
             ),
         )
     }

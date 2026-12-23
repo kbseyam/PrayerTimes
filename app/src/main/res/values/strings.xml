@@ -104,14 +104,21 @@
     <string name="auto_configure_icon_desc">Preset optimization</string>
     <string name="selected_icon_desc">Selected</string>
     <string name="prayer_relative_now">Now</string>
-    <string name="prayer_relative_in_hours_minutes">in %1$sh %2$sm</string>
-    <string name="prayer_relative_in_hours">in %1$sh</string>
-    <string name="prayer_relative_in_minutes">in %1$sm</string>
-    <string name="prayer_relative_in_seconds">in %1$ss</string>
-    <string name="prayer_relative_ago_hours_minutes">%1$sh %2$sm ago</string>
-    <string name="prayer_relative_ago_hours">%1$sh ago</string>
-    <string name="prayer_relative_ago_minutes">%1$sm ago</string>
-    <string name="prayer_relative_ago_seconds">%1$ss ago</string>
+    <string name="prayer_relative_in">in %1$s</string>
+    <string name="prayer_relative_ago">%1$s ago</string>
+    <string name="prayer_relative_hours_minutes_pair">%1$s %2$s</string>
+    <plurals name="prayer_relative_hours">
+        <item quantity="one">%1$s hour</item>
+        <item quantity="other">%1$s hours</item>
+    </plurals>
+    <plurals name="prayer_relative_minutes">
+        <item quantity="one">%1$s minute</item>
+        <item quantity="other">%1$s minutes</item>
+    </plurals>
+    <plurals name="prayer_relative_seconds">
+        <item quantity="one">%1$s second</item>
+        <item quantity="other">%1$s seconds</item>
+    </plurals>
     <string name="prayer_card_expand_action">Show time to prayer</string>
     <string name="prayer_card_collapse_action">Hide time to prayer</string>
 
