@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
@@ -248,6 +249,8 @@ fun AlarmSettingsScreen(
         },
     ) { innerPadding ->
         val scrollState = rememberScrollState()
+        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -270,8 +273,10 @@ fun AlarmSettingsScreen(
             ) {
                 AnimatedVisibility(
                     visible = !uiState.hasNotificationPermission,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
+                    enter = fadeIn(animationSpec = effectsFloatSpec) +
+                        expandVertically(animationSpec = spatialSizeSpec),
+                    exit = fadeOut(animationSpec = effectsFloatSpec) +
+                        shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
                         NotificationPermissionCard(
@@ -293,8 +298,10 @@ fun AlarmSettingsScreen(
 
                 AnimatedVisibility(
                     visible = uiState.hasNotificationPermission && uiState.isNotificationChannelBlocked,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
+                    enter = fadeIn(animationSpec = effectsFloatSpec) +
+                        expandVertically(animationSpec = spatialSizeSpec),
+                    exit = fadeOut(animationSpec = effectsFloatSpec) +
+                        shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
                         NotificationChannelBlockedCard(
@@ -311,8 +318,10 @@ fun AlarmSettingsScreen(
 
                 AnimatedVisibility(
                     visible = uiState.hasNotificationPermission && !uiState.canScheduleExactAlarms,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
+                    enter = fadeIn(animationSpec = effectsFloatSpec) +
+                        expandVertically(animationSpec = spatialSizeSpec),
+                    exit = fadeOut(animationSpec = effectsFloatSpec) +
+                        shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
                         ExactAlarmPermissionCard(
@@ -333,8 +342,10 @@ fun AlarmSettingsScreen(
 
                 AnimatedVisibility(
                     visible = uiState.hasNotificationPermission && !uiState.isIgnoringBatteryOptimizations,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
+                    enter = fadeIn(animationSpec = effectsFloatSpec) +
+                        expandVertically(animationSpec = spatialSizeSpec),
+                    exit = fadeOut(animationSpec = effectsFloatSpec) +
+                        shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
                         BatteryOptimizationCard(

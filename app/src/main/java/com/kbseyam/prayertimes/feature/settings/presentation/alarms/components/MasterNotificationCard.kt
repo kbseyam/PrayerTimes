@@ -2,8 +2,6 @@ package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +52,7 @@ fun MasterNotificationCard(
     haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
     val effectiveChecked = isEnabled && enabled
+    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
 
     val containerColorState = animateColorAsState(
         targetValue = if (effectiveChecked) {
@@ -61,7 +60,7 @@ fun MasterNotificationCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "MasterContainerColorAnimation",
     )
 
@@ -71,7 +70,7 @@ fun MasterNotificationCard(
             isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
             else -> MaterialTheme.colorScheme.onSurface
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "MasterContentColorAnimation",
     )
 
@@ -81,7 +80,7 @@ fun MasterNotificationCard(
             isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "MasterDescriptionColorAnimation",
     )
 
@@ -91,7 +90,7 @@ fun MasterNotificationCard(
             isEnabled -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.surfaceContainerHighest
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "MasterIconContainerColorAnimation",
     )
 
@@ -101,7 +100,7 @@ fun MasterNotificationCard(
             isEnabled -> MaterialTheme.colorScheme.onPrimary
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = colorAnimationSpec,
         label = "MasterIconContentColorAnimation",
     )
 
