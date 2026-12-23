@@ -9,9 +9,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,8 +41,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -71,6 +73,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -401,37 +404,49 @@ fun SavedCityDetailPane(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        AdaptiveGrid(
-            minCellWidth = 280.dp,
-            rowGap = 12.dp,
-            columnGap = 12.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            schedule.prayers.forEach { prayerItem ->
-                key(prayerItem.type) {
-                    DetailPrayerRow(
-                        prayerItem = prayerItem,
-                        date = schedule.date,
-                        use24HourFormat = use24HourFormat,
-                        locale = activeLocale,
-                        isExpanded = isToday && (expandedPrayerType == prayerItem.type),
-                        isExpandable = isToday,
-                        onToggleExpand = {
-                            expandedPrayerType = if (expandedPrayerType == prayerItem.type) {
-                                null
-                            } else {
-                                prayerItem.type
-                            }
-                        },
-                        nowProvider = nowProvider,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                val scale = itemScaleProvider()
-                                scaleX = scale
-                                scaleY = scale
+        val minCellWidth = 280.dp
+        val columnGap = 12.dp
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columnCount = ((maxWidth + columnGap) / (minCellWidth + columnGap))
+                .toInt()
+                .coerceAtLeast(1)
+            val isSingleColumn = columnCount == 1
+            val prayerCount = schedule.prayers.size
+
+            AdaptiveGrid(
+                minCellWidth = minCellWidth,
+                rowGap = if (isSingleColumn) ListItemDefaults.SegmentedGap else 12.dp,
+                columnGap = columnGap,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                schedule.prayers.forEachIndexed { index, prayerItem ->
+                    key(prayerItem.type) {
+                        DetailPrayerRow(
+                            prayerItem = prayerItem,
+                            date = schedule.date,
+                            use24HourFormat = use24HourFormat,
+                            locale = activeLocale,
+                            segmentIndex = if (isSingleColumn) index else 0,
+                            segmentCount = if (isSingleColumn) prayerCount else 1,
+                            isExpanded = isToday && (expandedPrayerType == prayerItem.type),
+                            isExpandable = isToday,
+                            onToggleExpand = {
+                                expandedPrayerType = if (expandedPrayerType == prayerItem.type) {
+                                    null
+                                } else {
+                                    prayerItem.type
+                                }
                             },
-                    )
+                            nowProvider = nowProvider,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .graphicsLayer {
+                                    val scale = itemScaleProvider()
+                                    scaleX = scale
+                                    scaleY = scale
+                                },
+                        )
+                    }
                 }
             }
         }
@@ -608,9 +623,11 @@ private fun DetailPrayerRow(
     onToggleExpand: () -> Unit,
     nowProvider: () -> Instant,
     modifier: Modifier = Modifier,
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
 ) {
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val containerColorState = animateColorAsState(
+    val containerColor by animateColorAsState(
         targetValue = when {
             prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
             prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -640,30 +657,16 @@ private fun DetailPrayerRow(
     }
 
     val haptic = LocalHapticFeedback.current
-    val clickActionLabel = stringResource(
-        if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+    val shapes = ListItemDefaults.segmentedShapes(
+        index = segmentIndex,
+        count = segmentCount,
     )
-    val interactionModifier = if (isExpandable) {
-        Modifier
-            .pointerHoverIcon(PointerIcon.Hand)
-            .clickable(
-                onClickLabel = clickActionLabel,
-            ) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onToggleExpand()
-            }
-    } else {
-        Modifier
-    }
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .drawBehind {
-                drawRect(containerColorState.value)
-            }
-            .then(interactionModifier)
-            .semantics(mergeDescendants = true) {},
-    ) {
+    val listItemColors = ListItemDefaults.segmentedColors(
+        containerColor = containerColor,
+        contentColor = contentColor,
+    )
+
+    val rowContent: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -744,6 +747,39 @@ private fun DetailPrayerRow(
                 },
             )
         }
+    }
+
+    if (isExpandable) {
+        val clickActionLabel = stringResource(
+            if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
+        )
+        SegmentedListItem(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggleExpand()
+            },
+            shapes = shapes,
+            colors = listItemColors,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics(mergeDescendants = true) {
+                    onClick(label = clickActionLabel) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleExpand()
+                        true
+                    }
+                },
+            content = rowContent,
+        )
+    } else {
+        SegmentedListItem(
+            shapes = shapes,
+            colors = listItemColors,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier.semantics(mergeDescendants = true) {},
+            content = rowContent,
+        )
     }
 }
 
