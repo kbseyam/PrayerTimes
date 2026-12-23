@@ -110,6 +110,8 @@ import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
+import com.kbseyam.prayertimes.core.ui.prayer.formatLocalizedNumber
+import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCitiesEmptyState
@@ -123,6 +125,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import kotlin.math.abs
 
 @Composable
 fun SavedCitiesRoute(
@@ -562,6 +565,7 @@ private fun DayComparisonBar(
     onToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activeLocale = LocalConfiguration.current.locales[0]
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -607,8 +611,14 @@ private fun DayComparisonBar(
                     val label = when {
                         offset == 1L -> stringResource(R.string.tomorrow)
                         offset == -1L -> stringResource(R.string.saved_cities_day_yesterday)
-                        offset > 0L -> stringResource(R.string.saved_cities_day_offset_ahead, offset.toInt())
-                        else -> stringResource(R.string.saved_cities_day_offset_behind, offset.toInt())
+                        offset > 0L -> stringResource(
+                            R.string.saved_cities_day_offset_ahead,
+                            isolateLtr("+${formatLocalizedNumber(offset, activeLocale)}"),
+                        )
+                        else -> stringResource(
+                            R.string.saved_cities_day_offset_behind,
+                            isolateLtr("-${formatLocalizedNumber(abs(offset), activeLocale)}"),
+                        )
                     }
                     FilledTonalButton(
                         onClick = onToday,

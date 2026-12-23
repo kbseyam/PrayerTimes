@@ -17,10 +17,10 @@
     <string name="calc_method_umm_al_qura">جامعة أم القرى، مكة المكرمة</string>
     <string name="calc_method_dubai">دبي (الإمارات العربية المتحدة)</string>
     <string name="calc_method_moonsighting">لجنة تحري الهلال العالمية</string>
-    <string name="calc_method_isna">الجمعية الإسلامية لأمريكا الشمالية (ISNA)</string>
+    <string name="calc_method_isna">الجمعية الإسلامية لأمريكا الشمالية (&#x2066;ISNA&#x2069;)</string>
     <string name="calc_method_kuwait">الكويت</string>
     <string name="calc_method_qatar">قطر</string>
-    <string name="calc_method_singapore">المجلس الإسلامي السنغافوري (MUIS)</string>
+    <string name="calc_method_singapore">المجلس الإسلامي السنغافوري (&#x2066;MUIS&#x2069;)</string>
     <string name="calc_method_tehran">معهد الجيوفيزياء بجامعة طهران</string>
     <string name="calc_method_turkey">رئاسة الشؤون الدينية، تركيا</string>
     <string name="calc_method_other">مخصص / أخرى</string>
@@ -148,10 +148,7 @@
     <!-- Hijri Settings -->
     <string name="settings_section_hijri">التقويم الهجري</string>
     <string name="settings_hijri_offset_label">تعديل التاريخ الهجري</string>
-    <string name="settings_hijri_offset_desc">تعديل التاريخ الهجري من -2 إلى +2 يوم</string>
-    <string name="settings_hijri_offset_days_zero">%1$d أيام (مطابق تماماً)</string>
-    <string name="settings_hijri_offset_days_plus">+%1$d يوم (مقدم)</string>
-    <string name="settings_hijri_offset_days_minus">%1$d يوم (مؤخر)</string>
+    <string name="settings_hijri_offset_desc">تعديل التاريخ الهجري من &#x2066;-2&#x2069; إلى &#x2066;+2&#x2069; يوم</string>
     <string name="settings_hijri_offset_short_zero">%1$d</string>
     <string name="settings_hijri_offset_short_plus">+%1$d</string>
     <string name="settings_hijri_offset_short_minus">%1$d</string>
@@ -205,8 +202,8 @@
     <string name="saved_cities_method_format">%1$s • %2$s</string>
     <string name="saved_cities_select_detail_prompt">اختر مدينة لعرض جدول مواقيتها الكامل</string>
     <string name="saved_cities_next_prefix">%1$s: %2$s</string>
-    <string name="saved_cities_day_offset_ahead">+%1$d ي</string>
-    <string name="saved_cities_day_offset_behind">%1$d ي</string>
+    <string name="saved_cities_day_offset_ahead">%1$s ي</string>
+    <string name="saved_cities_day_offset_behind">%1$s ي</string>
     <string name="saved_cities_bullet_format">%1$s • %2$s</string>
     <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
@@ -360,23 +357,23 @@
     <!-- Qibla Calibration Sheet -->
     <string name="qibla_calibration_sheet_title">معايرة البوصلة</string>
     <string name="qibla_calibration_sheet_subtitle">تحسين دقة الاتجاه وتقليل التداخل المغناطيسي</string>
-    <string name="qibla_calibration_step_1_title">١. ابتعد عن المعادن والمغناطيس</string>
+    <string name="qibla_calibration_step_1_title">1. ابتعد عن المعادن والمغناطيس</string>
     <string name="qibla_calibration_step_1_desc">أغطية الهاتف المغناطيسية والسماعات والأسطح المعدنية تؤثر على قراءة المستشعر.</string>
-    <string name="qibla_calibration_step_2_title">٢. حرّك الهاتف على شكل رقم 8</string>
+    <string name="qibla_calibration_step_2_title">2. حرّك الهاتف على شكل رقم 8</string>
     <string name="qibla_calibration_step_2_desc">امسك هاتفك وحرّكه بسلاسة في الهواء على شكل رقم 8 عدة مرات.</string>
-    <string name="qibla_calibration_step_3_title">٣. اجعل الهاتف مستوياً</string>
+    <string name="qibla_calibration_step_3_title">3. اجعل الهاتف مستوياً</string>
     <string name="qibla_calibration_step_3_desc">حافظ على الهاتف موازياً للأرض للحصول على أدق تثبيت للاتجاه.</string>
     <string name="qibla_calibration_done">حسناً</string>
 
     <!-- Saved Cities Detail & Desktop Shortcuts -->
     <string name="saved_cities_detail_title">مواقيت المدينة</string>
     <string name="saved_cities_detail_back">الرجوع إلى المدن</string>
-    <string name="saved_cities_add_city_tooltip">إضافة مدينة (Ctrl+N)</string>
-    <string name="refresh_location_tooltip">تحديث الموقع (Ctrl+R)</string>
-    <string name="city_search_clear_tooltip">مسح البحث (Esc)</string>
-    <string name="saved_cities_done_tooltip">تم (Esc)</string>
-    <string name="widget_config_cancel_tooltip">إلغاء (Esc)</string>
-    <string name="widget_config_save_tooltip">حفظ (Ctrl+S)</string>
+    <string name="saved_cities_add_city_tooltip">إضافة مدينة (&#x2066;Ctrl+N&#x2069;)</string>
+    <string name="refresh_location_tooltip">تحديث الموقع (&#x2066;Ctrl+R&#x2069;)</string>
+    <string name="city_search_clear_tooltip">مسح البحث (&#x2066;Esc&#x2069;)</string>
+    <string name="saved_cities_done_tooltip">تم (&#x2066;Esc&#x2069;)</string>
+    <string name="widget_config_cancel_tooltip">إلغاء (&#x2066;Esc&#x2069;)</string>
+    <string name="widget_config_save_tooltip">حفظ (&#x2066;Ctrl+S&#x2069;)</string>
     <string name="shortcut_group_navigation">التنقل</string>
     <string name="shortcut_group_actions">الإجراءات</string>
     <string name="shortcut_refresh_location">تحديث الموقع</string>

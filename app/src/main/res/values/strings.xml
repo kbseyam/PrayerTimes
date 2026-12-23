@@ -137,9 +137,6 @@
     <string name="settings_section_hijri">Hijri Calendar</string>
     <string name="settings_hijri_offset_label">Hijri Date Offset</string>
     <string name="settings_hijri_offset_desc">Adjust Hijri date by -2 to +2 days</string>
-    <string name="settings_hijri_offset_days_zero">%1$d Days (Exact)</string>
-    <string name="settings_hijri_offset_days_plus">+%1$d Day (Ahead)</string>
-    <string name="settings_hijri_offset_days_minus">%1$d Day (Behind)</string>
     <string name="settings_hijri_offset_short_zero">%1$d</string>
     <string name="settings_hijri_offset_short_plus">+%1$d</string>
     <string name="settings_hijri_offset_short_minus">%1$d</string>
@@ -193,8 +190,8 @@
     <string name="saved_cities_method_format">%1$s • %2$s</string>
     <string name="saved_cities_select_detail_prompt">Select a city to view its full daily prayer schedule</string>
     <string name="saved_cities_next_prefix">%1$s: %2$s</string>
-    <string name="saved_cities_day_offset_ahead">+%1$d d</string>
-    <string name="saved_cities_day_offset_behind">%1$d d</string>
+    <string name="saved_cities_day_offset_ahead">%1$s d</string>
+    <string name="saved_cities_day_offset_behind">%1$s d</string>
     <string name="saved_cities_bullet_format">%1$s • %2$s</string>
     <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
