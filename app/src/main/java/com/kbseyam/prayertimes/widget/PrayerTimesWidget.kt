@@ -703,7 +703,7 @@ internal fun WidgetHorizontalScheduleContent(
                         Spacer(modifier = GlanceModifier.width(6.dp))
                     }
                     val nextName = context.getString(nextTarget.nameResId)
-                    val nextTime = nextTarget.localTime.format(headerTimeFormatter)
+                    val nextTime = "\u2066${nextTarget.localTime.format(headerTimeFormatter)}\u2069"
                     val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
                     Box(
                         modifier = GlanceModifier
@@ -861,7 +861,7 @@ internal fun WidgetStandardOrCompactVerticalContent(
     Column(modifier = GlanceModifier.fillMaxSize()) {
         if (showSummaryBanner && (nextTarget != null)) {
             val nextPrayerName = context.getString(nextTarget.nameResId)
-            val nextPrayerTime = nextTarget.localTime.format(summaryTimeFormatter)
+            val nextPrayerTime = "\u2066${nextTarget.localTime.format(summaryTimeFormatter)}\u2069"
             val bannerResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
             Row(
                 modifier = GlanceModifier

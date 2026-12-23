@@ -9,6 +9,12 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 
+private const val LTR_ISOLATE_START = '\u2066'
+private const val POP_DIRECTIONAL_ISOLATE = '\u2069'
+
+@PublishedApi
+internal fun isolateLtr(value: String): String = "$LTR_ISOLATE_START$value$POP_DIRECTIONAL_ISOLATE"
+
 sealed interface PrayerRelativeTime {
     data object Now : PrayerRelativeTime
 
@@ -86,8 +92,8 @@ inline fun formatPrayerRelativeTime(
             resolveString(
                 resId,
                 arrayOf(
-                    formatLocalizedNumber(relativeTime.hours, locale),
-                    formatLocalizedNumber(relativeTime.minutes, locale),
+                    isolateLtr(formatLocalizedNumber(relativeTime.hours, locale)),
+                    isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale)),
                 ),
             )
         }
@@ -99,7 +105,7 @@ inline fun formatPrayerRelativeTime(
             }
             resolveString(
                 resId,
-                arrayOf(formatLocalizedNumber(relativeTime.hours, locale)),
+                arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.hours, locale))),
             )
         }
         is PrayerRelativeTime.Minutes -> {
@@ -110,7 +116,7 @@ inline fun formatPrayerRelativeTime(
             }
             resolveString(
                 resId,
-                arrayOf(formatLocalizedNumber(relativeTime.minutes, locale)),
+                arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))),
             )
         }
         is PrayerRelativeTime.Seconds -> {
@@ -121,7 +127,7 @@ inline fun formatPrayerRelativeTime(
             }
             resolveString(
                 resId,
-                arrayOf(formatLocalizedNumber(relativeTime.seconds, locale)),
+                arrayOf(isolateLtr(formatLocalizedNumber(relativeTime.seconds, locale))),
             )
         }
     }
@@ -136,10 +142,10 @@ fun rememberFormattedPrayerRelativeTime(
         PrayerRelativeTime.Now -> stringResource(R.string.prayer_relative_now)
         is PrayerRelativeTime.HoursMinutes -> {
             val hoursText = remember(relativeTime.hours, locale) {
-                formatLocalizedNumber(relativeTime.hours, locale)
+                isolateLtr(formatLocalizedNumber(relativeTime.hours, locale))
             }
             val minutesText = remember(relativeTime.minutes, locale) {
-                formatLocalizedNumber(relativeTime.minutes, locale)
+                isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))
             }
             stringResource(
                 if (relativeTime.isUpcoming) {
@@ -153,7 +159,7 @@ fun rememberFormattedPrayerRelativeTime(
         }
         is PrayerRelativeTime.Hours -> {
             val hoursText = remember(relativeTime.hours, locale) {
-                formatLocalizedNumber(relativeTime.hours, locale)
+                isolateLtr(formatLocalizedNumber(relativeTime.hours, locale))
             }
             stringResource(
                 if (relativeTime.isUpcoming) {
@@ -166,7 +172,7 @@ fun rememberFormattedPrayerRelativeTime(
         }
         is PrayerRelativeTime.Minutes -> {
             val minutesText = remember(relativeTime.minutes, locale) {
-                formatLocalizedNumber(relativeTime.minutes, locale)
+                isolateLtr(formatLocalizedNumber(relativeTime.minutes, locale))
             }
             stringResource(
                 if (relativeTime.isUpcoming) {
@@ -179,7 +185,7 @@ fun rememberFormattedPrayerRelativeTime(
         }
         is PrayerRelativeTime.Seconds -> {
             val secondsText = remember(relativeTime.seconds, locale) {
-                formatLocalizedNumber(relativeTime.seconds, locale)
+                isolateLtr(formatLocalizedNumber(relativeTime.seconds, locale))
             }
             stringResource(
                 if (relativeTime.isUpcoming) {

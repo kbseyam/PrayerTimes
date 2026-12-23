@@ -85,7 +85,7 @@ class PrayerRelativeTimeTest {
             formatPrayerRelativeTime(PrayerRelativeTime.Now, Locale.US, englishResolver),
         )
         assertEquals(
-            "in 2h 15m",
+            "in \u20662\u2069h \u206615\u2069m",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.HoursMinutes(isUpcoming = true, hours = 2L, minutes = 15L),
                 Locale.US,
@@ -93,7 +93,7 @@ class PrayerRelativeTimeTest {
             ),
         )
         assertEquals(
-            "45m ago",
+            "\u206645\u2069m ago",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.Minutes(isUpcoming = false, minutes = 45L),
                 Locale.US,
@@ -101,7 +101,7 @@ class PrayerRelativeTimeTest {
             ),
         )
         assertEquals(
-            "in 30s",
+            "in \u206630\u2069s",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.Seconds(isUpcoming = true, seconds = 30L),
                 Locale.US,
@@ -118,7 +118,7 @@ class PrayerRelativeTimeTest {
             }
         }
         assertEquals(
-            "بعد ٢ س ١٥ د",
+            "بعد \u2066٢\u2069 س \u2066١٥\u2069 د",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.HoursMinutes(isUpcoming = true, hours = 2L, minutes = 15L),
                 arabicIndicLocale,
@@ -126,7 +126,7 @@ class PrayerRelativeTimeTest {
             ),
         )
         assertEquals(
-            "منذ ٤٥ د",
+            "منذ \u2066٤٥\u2069 د",
             formatPrayerRelativeTime(
                 PrayerRelativeTime.Minutes(isUpcoming = false, minutes = 45L),
                 arabicIndicLocale,
