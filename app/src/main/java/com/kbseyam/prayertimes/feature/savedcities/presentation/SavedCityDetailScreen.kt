@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -184,7 +183,7 @@ fun SavedCityDetailScreen(
                 onSetAsPrimary = { onSetAsPrimaryCity(it.city) },
                 onRemove = { onRemoveCity(it.city) },
                 contentPadding = innerPadding,
-                modifier = Modifier.widthIn(max = 840.dp),
+                maxContentWidth = 840.dp,
             )
 
             StatusBarProtection(

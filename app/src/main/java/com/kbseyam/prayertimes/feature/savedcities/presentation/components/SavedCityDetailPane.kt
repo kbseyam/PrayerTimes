@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -74,6 +75,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -155,6 +157,7 @@ fun SavedCityDetailPane(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     itemScaleProvider: () -> Float = { 1f },
+    maxContentWidth: Dp = Dp.Unspecified,
 ) {
     if (citySchedule == null) {
         SavedCityDetailPlaceholder(
@@ -193,20 +196,32 @@ fun SavedCityDetailPane(
     val cityDisplayName = remember(city, activeLocale) { city.getLocalizedName(activeLocale) }
     val countryDisplayName = remember(city, activeLocale) { city.getLocalizedCountryName(activeLocale) }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .consumeWindowInsets(contentPadding)
-            .verticalScroll(scrollState)
-            .padding(
-                contentPadding + PaddingValues(
-                    start = if (isMultiPane) 0.dp else horizontalPadding,
-                    end = horizontalPadding,
-                    top = 16.dp,
-                    bottom = 96.dp,
-                ),
-            ),
+            .verticalScroll(scrollState),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (maxContentWidth != Dp.Unspecified) {
+                        Modifier.widthIn(max = maxContentWidth)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(
+                    contentPadding + PaddingValues(
+                        start = if (isMultiPane) 0.dp else horizontalPadding,
+                        end = horizontalPadding,
+                        top = 16.dp,
+                        bottom = 96.dp,
+                    ),
+                ),
+        ) {
         ElevatedCard(
             modifier = Modifier.graphicsLayer {
                 val scale = itemScaleProvider()
@@ -411,6 +426,7 @@ fun SavedCityDetailPane(
                     )
                 }
             }
+        }
         }
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -415,7 +415,6 @@ fun SavedCitiesScreen(
                         onRemoveCity = onRemoveCity,
                         onMoveCityUp = onMoveCityUp,
                         onMoveCityDown = onMoveCityDown,
-                        modifier = if (isMultiPane) Modifier else Modifier.widthIn(max = 840.dp),
                     )
                 }
             }
@@ -486,21 +485,27 @@ private fun SavedCitiesListContent(
     val activeLocale = remember(configuration) { configuration.locales[0] }
     val haptic = LocalHapticFeedback.current
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(340.dp),
-        state = gridState,
-        modifier = modifier
-            .fillMaxSize()
-            .consumeWindowInsets(contentPadding),
-        contentPadding = contentPadding + PaddingValues(
-            start = horizontalPadding,
-            end = if (isMultiPane) 0.dp else horizontalPadding,
-            top = 8.dp,
-            bottom = 96.dp,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val extraHorizontalPadding = if (isMultiPane) {
+            0.dp
+        } else {
+            ((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp)
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(340.dp),
+            state = gridState,
+            modifier = Modifier
+                .fillMaxSize()
+                .consumeWindowInsets(contentPadding),
+            contentPadding = contentPadding + PaddingValues(
+                start = horizontalPadding + extraHorizontalPadding,
+                end = if (isMultiPane) 0.dp else horizontalPadding + extraHorizontalPadding,
+                top = 8.dp,
+                bottom = 96.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         item(
             key = "day_comparison_bar",
             span = { GridItemSpan(maxLineSpan) },
@@ -554,6 +559,7 @@ private fun SavedCitiesListContent(
                     },
             )
         }
+    }
     }
 }
 
