@@ -78,11 +78,11 @@ fun BatteryOptimizationCard(
 
             FilledTonalButton(
                 onClick = onRequestDisableOptimization,
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
-                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {
                 Text(

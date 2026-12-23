@@ -81,11 +81,11 @@ fun NotificationChannelBlockedCard(
 
             FilledTonalButton(
                 onClick = onOpenChannelSettings,
+                shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
-                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
             ) {
                 Text(
