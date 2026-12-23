@@ -49,7 +49,7 @@ fun CountryPresetDialog(
         icon = {
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
-                contentDescription = stringResource(R.string.auto_configure_icon_desc),
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
         },
