@@ -352,6 +352,11 @@ fun PrayerTimesNavHost(
                     label = {
                         Text(
                             text = stringResource(destination.titleTextId),
+                            style = if (isSelected) {
+                                MaterialTheme.typography.labelMediumEmphasized
+                            } else {
+                                MaterialTheme.typography.labelMedium
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

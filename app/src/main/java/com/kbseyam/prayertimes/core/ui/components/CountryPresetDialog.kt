@@ -56,7 +56,7 @@ fun CountryPresetDialog(
         title = {
             Text(
                 text = stringResource(R.string.preset_prompt_dialog_title, countryName),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         },
