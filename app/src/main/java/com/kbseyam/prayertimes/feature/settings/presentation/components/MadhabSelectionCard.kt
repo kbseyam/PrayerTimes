@@ -1,18 +1,23 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -25,10 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.AsrJuristic
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
-import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
-import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 
 @Composable
@@ -64,46 +65,69 @@ fun MadhabSelectionCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap),
+            val buttonItems = entries.mapIndexed { index, madhab ->
+                val label = stringResource(madhab.displayNameResId)
+                val shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                }
+                Triple(madhab, label, shapes)
+            }
+
+            ButtonGroup(
+                overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                entries.forEachIndexed { index, madhab ->
+                buttonItems.forEach { item ->
+                    val madhab = item.first
+                    val label = item.second
+                    val buttonShapes = item.third
                     val isSelected = madhab == selectedMadhab
-                    ExpressiveSegmentedListItem(
-                        selected = isSelected,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectMadhab(madhab)
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            ToggleButton(
+                                checked = isSelected,
+                                onCheckedChange = {
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectMadhab(madhab)
+                                    }
+                                },
+                                shapes = buttonShapes,
+                                interactionSource = interactionSource,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(
+                                        interactionSource = interactionSource,
+                                        compressionLimit = 8.dp,
+                                    )
+                                    .pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         },
-                        shapes = rememberExpressiveSegmentedShapes(
-                            index = index,
-                            count = entries.size,
-                        ),
-                        colors = expressiveSegmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
-                        leadingContent = {
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = null,
+                        menuContent = { menuState ->
+                            DropdownMenuItem(
+                                text = { Text(text = label) },
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectMadhab(madhab)
+                                    }
+                                    menuState.dismiss()
+                                },
                             )
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Text(
-                            text = stringResource(madhab.displayNameResId),
-                            style = MaterialTheme.typography.bodyLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    )
                 }
             }
         }

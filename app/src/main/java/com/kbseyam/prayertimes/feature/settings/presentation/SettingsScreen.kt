@@ -24,11 +24,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -294,7 +294,7 @@ fun SettingsScreen(
                 }
 
                 SectionHeader(
-                    icon = Icons.Default.Notifications,
+                    icon = Icons.Rounded.Notifications,
                     title = stringResource(R.string.settings_alarms_title),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -308,7 +308,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SectionHeader(
-                    icon = Icons.Default.Tune,
+                    icon = Icons.Rounded.Tune,
                     title = stringResource(R.string.settings_section_calculation),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -341,7 +341,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SectionHeader(
-                    icon = Icons.Default.CalendarMonth,
+                    icon = Icons.Rounded.CalendarMonth,
                     title = stringResource(R.string.settings_section_hijri),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -356,7 +356,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SectionHeader(
-                    icon = Icons.Default.LocationOn,
+                    icon = Icons.Rounded.LocationOn,
                     title = stringResource(R.string.settings_section_location),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -380,7 +380,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 SectionHeader(
-                    icon = Icons.Default.Contrast,
+                    icon = Icons.Rounded.Contrast,
                     title = stringResource(R.string.settings_section_appearance),
                     modifier = Modifier.fillMaxWidth(),
                 )
