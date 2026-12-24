@@ -88,6 +88,8 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
+import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
+import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
@@ -225,7 +227,7 @@ fun SavedCityDetailPane(
                         start = if (isMultiPane) 0.dp else horizontalPadding,
                         end = horizontalPadding,
                         top = 16.dp,
-                        bottom = 96.dp,
+                        bottom = 16.dp,
                     ),
                 ),
         ) {
@@ -263,14 +265,14 @@ fun SavedCityDetailPane(
                             cityDisplayName,
                             countryDisplayName,
                         ),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                        shape = MaterialTheme.shapes.small,
+                        shape = MaterialTheme.shapes.full,
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ) {
@@ -407,9 +409,11 @@ fun SavedCityDetailPane(
         val minCellWidth = 280.dp
         val columnGap = 12.dp
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val columnCount = ((maxWidth + columnGap) / (minCellWidth + columnGap))
-                .toInt()
-                .coerceAtLeast(1)
+            val columnCount = calculateAdaptiveColumnCount(
+                availableWidth = maxWidth,
+                minCellWidth = minCellWidth,
+                columnGap = columnGap,
+            )
             val isSingleColumn = columnCount == 1
             val prayerCount = schedule.prayers.size
 
@@ -498,7 +502,7 @@ private fun DetailHeroCard(
     val nextLabelRes = if (nextPrayer.type.isActualPrayer) R.string.next_prayer else R.string.next_time
 
     ElevatedCard(
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -520,7 +524,7 @@ private fun DetailHeroCard(
             Spacer(modifier = Modifier.height(4.dp))
             AnimatedRollingText(
                 text = prayerName,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -535,7 +539,7 @@ private fun DetailHeroCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Surface(
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.full,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
@@ -576,7 +580,7 @@ private fun DetailCountdownDigits(
     val seconds = totalSec % 60
 
     val zeroDigit = getCachedDecimalStyle(locale).zeroDigit
-    val digitStyle = MaterialTheme.typography.displaySmall.withTabularFigures()
+    val digitStyle = MaterialTheme.typography.displaySmallEmphasized.withTabularFigures()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -627,7 +631,7 @@ private fun DetailPrayerRow(
     segmentCount: Int = 1,
 ) {
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = when {
             prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
             prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -657,17 +661,25 @@ private fun DetailPrayerRow(
     }
 
     val haptic = LocalHapticFeedback.current
+    val nextBadgeShape = rememberSunnyBadgeShape()
+    val iconBadgeShape = if (prayerItem.isNext) nextBadgeShape else CircleShape
     val shapes = ListItemDefaults.segmentedShapes(
         index = segmentIndex,
         count = segmentCount,
     )
     val listItemColors = ListItemDefaults.segmentedColors(
-        containerColor = containerColor,
+        containerColor = Color.Transparent,
         contentColor = contentColor,
     )
 
     val rowContent: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                },
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -677,7 +689,7 @@ private fun DetailPrayerRow(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
+                        .clip(iconBadgeShape)
                         .drawBehind {
                             drawRect(iconContainerColorState.value)
                         },

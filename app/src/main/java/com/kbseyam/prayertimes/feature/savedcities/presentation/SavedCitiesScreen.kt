@@ -11,11 +11,11 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -41,6 +41,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -583,99 +586,167 @@ private fun DayComparisonBar(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Row(
+        val prevLabel = stringResource(R.string.nav_previous_day)
+        val nextLabel = stringResource(R.string.nav_next_day)
+        val todayLabel = stringResource(R.string.nav_today)
+        val prevInteractionSource = remember { MutableInteractionSource() }
+        val todayInteractionSource = remember { MutableInteractionSource() }
+        val nextInteractionSource = remember { MutableInteractionSource() }
+        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+
+        ButtonGroup(
+            overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val prevLabel = stringResource(R.string.nav_previous_day)
-            TooltipIconButton(
-                tooltipText = prevLabel,
-                onClick = onPreviousDay,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = prevLabel,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-
-            val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-            val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-            AnimatedContent(
-                targetState = dayOffset,
-                transitionSpec = {
-                    (
-                        fadeIn(animationSpec = effectsFloatSpec) +
-                            scaleIn(initialScale = 0.9f, animationSpec = spatialFloatSpec)
-                        )
-                        .togetherWith(
-                            fadeOut(animationSpec = effectsFloatSpec) +
-                                scaleOut(targetScale = 0.9f, animationSpec = spatialFloatSpec),
-                        )
-                },
-                label = "DayOffsetComparisonLabel",
-            ) { offset ->
-                if (offset == 0L) {
-                    Text(
-                        text = stringResource(R.string.today),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else {
-                    val label = when {
-                        offset == 1L -> stringResource(R.string.tomorrow)
-                        offset == -1L -> stringResource(R.string.saved_cities_day_yesterday)
-                        offset > 0L -> stringResource(
-                            R.string.saved_cities_day_offset_ahead,
-                            isolateLtr("+${formatLocalizedNumber(offset, activeLocale)}"),
-                        )
-                        else -> stringResource(
-                            R.string.saved_cities_day_offset_behind,
-                            isolateLtr("-${formatLocalizedNumber(abs(offset), activeLocale)}"),
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = onToday,
-                        shapes = ButtonDefaults.shapes(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            customItem(
+                buttonGroupContent = {
+                    TooltipIconButton(
+                        tooltipText = prevLabel,
+                        onClick = onPreviousDay,
+                        interactionSource = prevInteractionSource,
+                        modifier = Modifier.animateWidth(
+                            interactionSource = prevInteractionSource,
+                            compressionLimit = 8.dp,
+                        ),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Today,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.saved_cities_bullet_format,
-                                label,
-                                stringResource(R.string.nav_today),
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = prevLabel,
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
-                }
-            }
+                },
+                menuContent = { menuState ->
+                    DropdownMenuItem(
+                        text = { Text(prevLabel) },
+                        onClick = {
+                            menuState.dismiss()
+                            onPreviousDay()
+                        },
+                    )
+                },
+            )
 
-            val nextLabel = stringResource(R.string.nav_next_day)
-            TooltipIconButton(
-                tooltipText = nextLabel,
-                onClick = onNextDay,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = nextLabel,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
+            customItem(
+                buttonGroupContent = {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateWidth(
+                                interactionSource = todayInteractionSource,
+                                compressionLimit = 16.dp,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AnimatedContent(
+                            targetState = dayOffset,
+                            transitionSpec = {
+                                (
+                                    fadeIn(animationSpec = effectsFloatSpec) +
+                                        scaleIn(initialScale = 0.9f, animationSpec = spatialFloatSpec)
+                                    )
+                                    .togetherWith(
+                                        fadeOut(animationSpec = effectsFloatSpec) +
+                                            scaleOut(targetScale = 0.9f, animationSpec = spatialFloatSpec),
+                                    )
+                            },
+                            label = "DayOffsetComparisonLabel",
+                        ) { offset ->
+                            if (offset == 0L) {
+                                Text(
+                                    text = stringResource(R.string.today),
+                                    style = MaterialTheme.typography.titleSmallEmphasized,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            } else {
+                                val label = when {
+                                    offset == 1L -> stringResource(R.string.tomorrow)
+                                    offset == -1L -> stringResource(R.string.saved_cities_day_yesterday)
+                                    offset > 0L -> stringResource(
+                                        R.string.saved_cities_day_offset_ahead,
+                                        isolateLtr("+${formatLocalizedNumber(offset, activeLocale)}"),
+                                    )
+                                    else -> stringResource(
+                                        R.string.saved_cities_day_offset_behind,
+                                        isolateLtr("-${formatLocalizedNumber(abs(offset), activeLocale)}"),
+                                    )
+                                }
+                                FilledTonalButton(
+                                    onClick = onToday,
+                                    interactionSource = todayInteractionSource,
+                                    shapes = ButtonDefaults.shapes(),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Today,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(
+                                            R.string.saved_cities_bullet_format,
+                                            label,
+                                            todayLabel,
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                menuContent = { menuState ->
+                    if (dayOffset != 0L) {
+                        DropdownMenuItem(
+                            text = { Text(todayLabel) },
+                            onClick = {
+                                menuState.dismiss()
+                                onToday()
+                            },
+                        )
+                    }
+                },
+            )
+
+            customItem(
+                buttonGroupContent = {
+                    TooltipIconButton(
+                        tooltipText = nextLabel,
+                        onClick = onNextDay,
+                        interactionSource = nextInteractionSource,
+                        modifier = Modifier.animateWidth(
+                            interactionSource = nextInteractionSource,
+                            compressionLimit = 8.dp,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = nextLabel,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                },
+                menuContent = { menuState ->
+                    DropdownMenuItem(
+                        text = { Text(nextLabel) },
+                        onClick = {
+                            menuState.dismiss()
+                            onNextDay()
+                        },
+                    )
+                },
+            )
         }
     }
 }

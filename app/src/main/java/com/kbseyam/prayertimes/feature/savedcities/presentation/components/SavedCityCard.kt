@@ -218,7 +218,7 @@ fun SavedCityCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
-                            shape = MaterialTheme.shapes.small,
+                            shape = MaterialTheme.shapes.full,
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
