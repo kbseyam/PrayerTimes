@@ -169,7 +169,9 @@ fun SavedCityCard(
 
     ElevatedCard(
         onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (!isEditMode) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
             onCardClick()
         },
         modifier = modifier

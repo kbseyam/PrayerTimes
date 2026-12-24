@@ -2,12 +2,14 @@ package com.kbseyam.prayertimes.feature.savedcities.presentation
 
 import android.content.res.Configuration
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +46,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -313,19 +316,37 @@ fun SavedCitiesScreen(
                             actionLabel
                         }
                         AdaptivePlainTooltip(tooltipText = tooltipText) {
-                            FilledTonalIconButton(
-                                onClick = onToggleEditMode,
-                                shapes = IconButtonDefaults.shapes(),
+                            FilledTonalIconToggleButton(
+                                checked = uiState.isEditMode,
+                                onCheckedChange = { onToggleEditMode() },
+                                shapes = IconButtonDefaults.toggleableShapes(),
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {
-                                Icon(
-                                    imageVector = if (uiState.isEditMode) {
-                                        Icons.Rounded.Check
-                                    } else {
-                                        Icons.Rounded.Edit
+                                AnimatedContent(
+                                    targetState = uiState.isEditMode,
+                                    transitionSpec = {
+                                        (fadeIn(animationSpec = actionEffectsSpec) +
+                                            scaleIn(initialScale = 0.8f, animationSpec = actionSpatialSpec)) togetherWith
+                                            (fadeOut(animationSpec = actionEffectsSpec) +
+                                                scaleOut(targetScale = 0.8f, animationSpec = actionSpatialSpec))
                                     },
-                                    contentDescription = actionLabel,
-                                )
+                                    label = "SavedCitiesEditToggleIcon",
+                                ) { isEditing ->
+                                    Icon(
+                                        imageVector = if (isEditing) {
+                                            Icons.Rounded.Check
+                                        } else {
+                                            Icons.Rounded.Edit
+                                        },
+                                        contentDescription = stringResource(
+                                            if (isEditing) {
+                                                R.string.saved_cities_done
+                                            } else {
+                                                R.string.saved_cities_edit
+                                            },
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }
