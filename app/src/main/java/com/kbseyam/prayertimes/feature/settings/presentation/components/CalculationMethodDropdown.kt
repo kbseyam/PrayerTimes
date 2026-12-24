@@ -99,6 +99,7 @@ fun CalculationMethodDropdown(
                 DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier.exposedDropdownSize(),
                 ) {
                     CalculationMethod.entries.forEach { method ->

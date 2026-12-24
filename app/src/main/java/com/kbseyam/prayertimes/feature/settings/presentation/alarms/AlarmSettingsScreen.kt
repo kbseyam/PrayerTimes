@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -27,8 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -77,6 +74,7 @@ import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.evaluateNotificationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.launchIntentSafely
@@ -91,6 +89,7 @@ import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.M
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationChannelBlockedCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.PrayerAlarmCard
+import com.kbseyam.prayertimes.feature.settings.presentation.components.SectionHeader
 import kotlinx.coroutines.launch
 
 @Composable
@@ -143,8 +142,8 @@ fun AlarmSettingsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
-    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val isMediumOrLarger = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
 
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -269,7 +268,7 @@ fun AlarmSettingsScreen(
                             start = horizontalPadding,
                             top = 16.dp,
                             end = horizontalPadding,
-                            bottom = 80.dp,
+                            bottom = 16.dp,
                         ),
                     ),
             ) {
@@ -367,34 +366,22 @@ fun AlarmSettingsScreen(
                     }
                 }
 
-                Row(
+                SectionHeader(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.alarm_settings_prayers_section),
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.alarm_settings_prayers_section),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                )
                 Spacer(modifier = Modifier.height(16.dp))
 
                 val minCellWidth = 300.dp
                 val columnGap = 12.dp
                 val totalAlarmItems = PrayerType.entries.size + 1
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val columnCount = ((maxWidth + columnGap) / (minCellWidth + columnGap))
-                        .toInt()
-                        .coerceAtLeast(1)
+                    val columnCount = calculateAdaptiveColumnCount(
+                        availableWidth = maxWidth,
+                        minCellWidth = minCellWidth,
+                        columnGap = columnGap,
+                    )
                     val isSingleColumn = columnCount == 1
                     var currentIndex = 0
 

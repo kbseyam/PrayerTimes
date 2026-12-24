@@ -61,7 +61,7 @@ fun NotificationPermissionCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.notification_permission_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

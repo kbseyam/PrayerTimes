@@ -146,8 +146,8 @@ fun SettingsScreen(
         calculatePaneScaffoldDirective(windowAdaptiveInfo)
     }
     val isMultiPane = directive.maxHorizontalPartitions > 1
-    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val isMediumOrLarger = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
 
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -266,7 +266,7 @@ fun SettingsScreen(
                             start = horizontalPadding,
                             top = 16.dp,
                             end = horizontalPadding,
-                            bottom = 80.dp,
+                            bottom = 16.dp,
                         ),
                     ),
             ) {

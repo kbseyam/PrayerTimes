@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -21,7 +20,6 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,12 +60,13 @@ fun PrayerAlarmCard(
     val effectiveEnabled = isPrayerEnabled && isMasterEnabled
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
 
-    val containerColor by animateColorAsState(
-        targetValue = if (effectiveEnabled) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
+    val targetContainerColor = if (effectiveEnabled) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val containerColorState = animateColorAsState(
+        targetValue = targetContainerColor,
         animationSpec = colorAnimationSpec,
         label = "PrayerAlarmContainerColor",
     )
@@ -119,9 +118,9 @@ fun PrayerAlarmCard(
             count = segmentCount,
         ),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = containerColor,
+            containerColor = Color.Transparent,
             contentColor = contentColor,
-            disabledContainerColor = containerColor,
+            disabledContainerColor = Color.Transparent,
             disabledContentColor = contentColor,
         ),
         contentPadding = PaddingValues(0.dp),
@@ -135,13 +134,16 @@ fun PrayerAlarmCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(MaterialTheme.shapes.full)
                     .drawBehind {
                         drawRect(iconCircleColorState.value)
                     },
@@ -160,7 +162,11 @@ fun PrayerAlarmCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(titleResId),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = if (effectiveEnabled) {
+                        MaterialTheme.typography.titleMediumEmphasized
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    },
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

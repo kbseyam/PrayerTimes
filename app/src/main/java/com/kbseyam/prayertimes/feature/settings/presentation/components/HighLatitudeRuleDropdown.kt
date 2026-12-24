@@ -99,6 +99,7 @@ fun HighLatitudeRuleDropdown(
                 DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
+                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier.exposedDropdownSize(),
                 ) {
                     HighLatitudeRule.entries.forEach { rule ->

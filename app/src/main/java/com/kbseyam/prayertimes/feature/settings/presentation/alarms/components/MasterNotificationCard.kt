@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
@@ -119,7 +118,7 @@ fun MasterNotificationCard(
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggle(!isEnabled)
             },
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.elevatedCardColors(
             containerColor = Color.Transparent,
         ),
@@ -127,7 +126,7 @@ fun MasterNotificationCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
+                .clip(MaterialTheme.shapes.extraLarge)
                 .drawBehind {
                     drawRect(containerColorState.value)
                 }
@@ -137,7 +136,7 @@ fun MasterNotificationCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(MaterialTheme.shapes.full)
                     .drawBehind {
                         drawRect(iconContainerColorState.value)
                     },
@@ -156,7 +155,7 @@ fun MasterNotificationCard(
             Column(modifier = Modifier.weight(1f)) {
                 BasicText(
                     text = stringResource(R.string.alarm_settings_master_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = { contentColorState.value },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
