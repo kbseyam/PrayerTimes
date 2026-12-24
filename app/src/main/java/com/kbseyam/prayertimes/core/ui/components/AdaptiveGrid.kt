@@ -33,6 +33,7 @@ fun AdaptiveGrid(
     modifier: Modifier = Modifier,
     rowGap: Dp = 0.dp,
     columnGap: Dp = 0.dp,
+    equalizeRowHeights: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Layout(
@@ -83,19 +84,48 @@ fun AdaptiveGrid(
             Constraints.Infinity
         }
 
-        measurables.forEachIndexed { index, measurable ->
-            val col = index % columnCount
-            val row = index / columnCount
-            val childConstraints = Constraints(
-                minWidth = 0,
-                maxWidth = columnWidths[col],
-                minHeight = 0,
-                maxHeight = childMaxHeight,
-            )
-            val placeable = measurable.measure(childConstraints)
-            placeables[index] = placeable
-            if (placeable.height > rowHeights[row]) {
-                rowHeights[row] = placeable.height
+        if (equalizeRowHeights && (columnCount > 1)) {
+            val rowIntrinsicHeights = IntArray(rowCount)
+            measurables.forEachIndexed { index, measurable ->
+                val col = index % columnCount
+                val row = index / columnCount
+                val intrinsicHeight = measurable.maxIntrinsicHeight(columnWidths[col])
+                if (intrinsicHeight > rowIntrinsicHeights[row]) {
+                    rowIntrinsicHeights[row] = intrinsicHeight
+                }
+            }
+            measurables.forEachIndexed { index, measurable ->
+                val col = index % columnCount
+                val row = index / columnCount
+                val targetHeight = rowIntrinsicHeights[row].coerceAtMost(childMaxHeight)
+                val placeable = measurable.measure(
+                    Constraints(
+                        minWidth = 0,
+                        maxWidth = columnWidths[col],
+                        minHeight = targetHeight,
+                        maxHeight = childMaxHeight,
+                    ),
+                )
+                placeables[index] = placeable
+                if (placeable.height > rowHeights[row]) {
+                    rowHeights[row] = placeable.height
+                }
+            }
+        } else {
+            measurables.forEachIndexed { index, measurable ->
+                val col = index % columnCount
+                val row = index / columnCount
+                val childConstraints = Constraints(
+                    minWidth = 0,
+                    maxWidth = columnWidths[col],
+                    minHeight = 0,
+                    maxHeight = childMaxHeight,
+                )
+                val placeable = measurable.measure(childConstraints)
+                placeables[index] = placeable
+                if (placeable.height > rowHeights[row]) {
+                    rowHeights[row] = placeable.height
+                }
             }
         }
 
