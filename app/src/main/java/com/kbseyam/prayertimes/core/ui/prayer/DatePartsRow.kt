@@ -18,6 +18,7 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.rememberIsCountingDown
+import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import java.time.LocalDate
 import java.time.format.TextStyle as JavaTextStyle
 import java.time.temporal.ChronoField
@@ -32,6 +33,7 @@ fun GregorianDatePartsRow(
     locale: Locale = LocalConfiguration.current.locales[0],
 ) {
     val countDown = rememberIsCountingDown(date)
+    val tabularStyle = style.withTabularFigures()
     val dateBundle = remember(locale) { getDateFormatterBundle(locale) }
     val dayOfWeek = remember(date, locale) {
         date.dayOfWeek.getDisplayName(JavaTextStyle.FULL, locale)
@@ -102,14 +104,14 @@ fun GregorianDatePartsRow(
 
             NumberDigitRow(
                 numberString = dayStr,
-                style = style,
+                style = tabularStyle,
                 color = color,
                 countDown = countDown,
             )
         } else {
             NumberDigitRow(
                 numberString = dayStr,
-                style = style,
+                style = tabularStyle,
                 color = color,
                 countDown = countDown,
             )
@@ -137,7 +139,7 @@ fun GregorianDatePartsRow(
 
         NumberDigitRow(
             numberString = yearStr,
-            style = style,
+            style = tabularStyle,
             color = color,
             countDown = countDown,
         )
@@ -155,6 +157,7 @@ fun HijriDatePartsRow(
     val hijrahDate = schedule.hijrahDate ?: return
 
     val countDown = rememberIsCountingDown(hijrahDate.toEpochDay())
+    val tabularStyle = style.withTabularFigures()
     val dateBundle = remember(locale) { getDateFormatterBundle(locale) }
     val hijriDay = hijrahDate[ChronoField.DAY_OF_MONTH]
     val hijriMonth = remember(hijrahDate, dateBundle) {
@@ -178,7 +181,7 @@ fun HijriDatePartsRow(
     ) {
         NumberDigitRow(
             numberString = dayStr,
-            style = style,
+            style = tabularStyle,
             color = color,
             countDown = countDown,
         )
@@ -205,7 +208,7 @@ fun HijriDatePartsRow(
 
         NumberDigitRow(
             numberString = yearStr,
-            style = style,
+            style = tabularStyle,
             color = color,
             countDown = countDown,
         )
