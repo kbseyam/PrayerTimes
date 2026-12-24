@@ -2,8 +2,8 @@ package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveMorphingCircleSunnyBadge
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 
 @Composable
@@ -105,6 +106,12 @@ fun MasterNotificationCard(
         label = "MasterIconContentColorAnimation",
     )
 
+    val badgeMorphProgressState = animateFloatAsState(
+        targetValue = if (effectiveChecked) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "MasterIconBadgeMorph",
+    )
+
     ElevatedCard(
         modifier = modifier
             .semantics(mergeDescendants = true) {
@@ -133,17 +140,13 @@ fun MasterNotificationCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(MaterialTheme.shapes.full)
-                    .drawBehind {
-                        drawRect(iconContainerColorState.value)
-                    },
-                contentAlignment = Alignment.Center,
+            ExpressiveMorphingCircleSunnyBadge(
+                progress = { badgeMorphProgressState.value },
+                color = { iconContainerColorState.value },
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
-                    painter = rememberVectorPainter(Icons.Default.Notifications),
+                    painter = rememberVectorPainter(Icons.Rounded.Notifications),
                     tint = { iconContentColorState.value },
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),

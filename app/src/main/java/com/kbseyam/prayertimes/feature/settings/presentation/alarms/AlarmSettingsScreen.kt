@@ -31,7 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -374,7 +374,7 @@ fun AlarmSettingsScreen(
                 }
 
                 SectionHeader(
-                    icon = Icons.Default.Notifications,
+                    icon = Icons.Rounded.Notifications,
                     title = stringResource(R.string.alarm_settings_prayers_section),
                     modifier = Modifier.fillMaxWidth(),
                 )
