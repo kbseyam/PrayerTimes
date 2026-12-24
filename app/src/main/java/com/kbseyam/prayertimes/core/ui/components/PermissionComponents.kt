@@ -257,14 +257,12 @@ fun rememberNotificationPermissionController(
     var hasAttemptedWithoutRationale by rememberSaveable { mutableStateOf(value = false) }
 
     val shouldShowNotificationRationale: () -> Boolean = {
-        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) && (activity != null)) {
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) &&
+            (activity != null) &&
             ActivityCompat.shouldShowRequestPermissionRationale(
                 activity,
                 Manifest.permission.POST_NOTIFICATIONS,
             )
-        } else {
-            false
-        }
     }
 
     val launcher = rememberLauncherForActivityResult(
@@ -423,6 +421,22 @@ private fun PermissionRationaleDialogPreviewLight() {
 @Composable
 private fun PermissionRationaleDialogPreviewDark() {
     PrayerTimesTheme(darkTheme = true) {
+        PermissionRationaleDialog(
+            title = stringResource(R.string.location_permission_rationale_title),
+            description = stringResource(R.string.location_permission_rationale_desc),
+            confirmLabel = stringResource(R.string.location_permission_rationale_confirm),
+            dismissLabel = stringResource(R.string.location_permission_rationale_dismiss),
+            icon = Icons.Rounded.LocationOn,
+            onConfirm = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@Preview(name = "Permission Rationale Dialog Arabic RTL", locale = "ar", showBackground = true)
+@Composable
+private fun PermissionRationaleDialogPreviewArabicRtl() {
+    PrayerTimesTheme(darkTheme = false) {
         PermissionRationaleDialog(
             title = stringResource(R.string.location_permission_rationale_title),
             description = stringResource(R.string.location_permission_rationale_desc),

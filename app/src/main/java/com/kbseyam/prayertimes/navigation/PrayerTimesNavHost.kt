@@ -121,8 +121,8 @@ fun PrayerTimesNavHost(
         initialValue = SavedCitiesNavFlags(isEditMode = false, isLoading = true),
     )
     var refreshShortcutTick by rememberSaveable { mutableIntStateOf(0) }
-    var hasCitySearchQuery by rememberSaveable { mutableStateOf(false) }
-    var isQiblaModalOpen by rememberSaveable { mutableStateOf(false) }
+    var hasCitySearchQuery by rememberSaveable { mutableStateOf(value = false) }
+    var isQiblaModalOpen by rememberSaveable { mutableStateOf(value = false) }
 
     val navigationState = rememberNavigationState(
         startRoute = PrayerTimesDestination,
@@ -275,8 +275,8 @@ fun PrayerTimesNavHost(
 
     val isTopLevelScreen = navigationState.currentRoute in TOP_LEVEL_ROUTES
     val isMultiPaneDetailOrSupporting = isExpandedMultiPane && (
-        navigationState.currentRoute is SavedCityDetailDestination ||
-            navigationState.currentRoute is AlarmSettingsDestination
+        (navigationState.currentRoute is SavedCityDetailDestination) ||
+            (navigationState.currentRoute is AlarmSettingsDestination)
         )
     val shouldShowNavBar = isTopLevelScreen || isMultiPaneDetailOrSupporting
     val isOnSavedCitiesScreen = (navigationState.currentRoute == SavedCitiesDestination) ||

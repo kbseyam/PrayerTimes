@@ -155,3 +155,16 @@ private fun CountryPresetDialogPreviewDark() {
         )
     }
 }
+
+@Preview(name = "Arabic RTL", locale = "ar", showBackground = true)
+@Composable
+private fun CountryPresetDialogPreviewArabicRtl() {
+    PrayerTimesTheme(darkTheme = false) {
+        CountryPresetDialog(
+            countryName = "باكستان",
+            recommendedPreset = CountryPreset(CalculationMethod.KARACHI, AsrJuristic.HANAFI),
+            onApply = {},
+            onDismiss = {},
+        )
+    }
+}
