@@ -1,12 +1,6 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.Context
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,23 +16,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -110,7 +103,7 @@ fun LocationHeaderCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.LocationOn,
+                            imageVector = Icons.Rounded.LocationOn,
                             contentDescription = stringResource(R.string.location_icon_desc),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp),
@@ -175,7 +168,7 @@ fun LocationHeaderCard(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Refresh,
+                                imageVector = Icons.Rounded.Refresh,
                                 contentDescription = refreshLabel,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
@@ -193,15 +186,16 @@ fun LocationHeaderCard(
             val previousDayLabel = stringResource(R.string.nav_previous_day)
             val nextDayLabel = stringResource(R.string.nav_next_day)
             val todayLabel = stringResource(R.string.nav_today)
+            val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+            val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+            val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
             val prevInteractionSource = remember { MutableInteractionSource() }
             val todayInteractionSource = remember { MutableInteractionSource() }
             val nextInteractionSource = remember { MutableInteractionSource() }
-            val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-            val fastSpatialFloatSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 
             ButtonGroup(
                 overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -216,7 +210,10 @@ fun LocationHeaderCard(
                         ) {
                             FilledTonalIconButton(
                                 onClick = onPreviousDay,
-                                shapes = IconButtonDefaults.shapes(),
+                                shapes = IconButtonDefaults.shapes(
+                                    shape = leadingShapes.shape,
+                                    pressedShape = leadingShapes.pressedShape,
+                                ),
                                 interactionSource = prevInteractionSource,
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {
@@ -241,64 +238,36 @@ fun LocationHeaderCard(
 
                 customItem(
                     buttonGroupContent = {
-                        Box(
+                        ToggleButton(
+                            checked = isCurrentDay,
+                            onCheckedChange = {
+                                if (!isCurrentDay) {
+                                    onToday()
+                                }
+                            },
+                            shapes = middleShapes,
+                            interactionSource = todayInteractionSource,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .animateWidth(
                                     interactionSource = todayInteractionSource,
                                     compressionLimit = 16.dp,
-                                ),
-                            contentAlignment = Alignment.Center,
+                                )
+                                .pointerHoverIcon(PointerIcon.Hand),
                         ) {
-                            AnimatedContent(
-                                targetState = isCurrentDay,
-                                transitionSpec = {
-                                    (
-                                        fadeIn(animationSpec = effectsFloatSpec) +
-                                            scaleIn(
-                                                initialScale = 0.85f,
-                                                animationSpec = fastSpatialFloatSpec,
-                                            )
-                                        )
-                                        .togetherWith(
-                                            fadeOut(animationSpec = effectsFloatSpec) +
-                                                scaleOut(
-                                                    targetScale = 0.85f,
-                                                    animationSpec = fastSpatialFloatSpec,
-                                                ),
-                                        )
-                                },
-                                label = "TodayButtonAnimation",
-                            ) { isToday ->
-                                if (!isToday) {
-                                    FilledTonalButton(
-                                        onClick = onToday,
-                                        interactionSource = todayInteractionSource,
-                                        shapes = ButtonDefaults.shapes(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Today,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text(
-                                            text = todayLabel,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        text = stringResource(R.string.today),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Today,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isCurrentDay) stringResource(R.string.today) else todayLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     },
                     menuContent = { menuState ->
@@ -325,7 +294,10 @@ fun LocationHeaderCard(
                         ) {
                             FilledTonalIconButton(
                                 onClick = onNextDay,
-                                shapes = IconButtonDefaults.shapes(),
+                                shapes = IconButtonDefaults.shapes(
+                                    shape = trailingShapes.shape,
+                                    pressedShape = trailingShapes.pressedShape,
+                                ),
                                 interactionSource = nextInteractionSource,
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {
@@ -382,7 +354,7 @@ private fun CityLocalTimeRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Default.Schedule,
+                imageVector = Icons.Rounded.Schedule,
                 contentDescription = stringResource(R.string.city_local_time_icon_desc),
                 tint = timeContentColor,
                 modifier = Modifier.size(16.dp),

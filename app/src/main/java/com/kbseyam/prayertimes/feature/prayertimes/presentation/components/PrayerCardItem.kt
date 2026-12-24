@@ -2,12 +2,12 @@ package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,14 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -43,10 +41,10 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveMorphingCircleSunnyBadge
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
-import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -126,8 +124,11 @@ fun PrayerCardItem(
         containerColor = Color.Transparent,
         contentColor = targetContentColor,
     )
-    val nextBadgeShape = rememberSunnyBadgeShape()
-    val iconBadgeShape = if (prayerItem.isNext) nextBadgeShape else CircleShape
+    val badgeMorphProgressState = animateFloatAsState(
+        targetValue = if (prayerItem.isNext) 1f else 0f,
+        animationSpec = effectsFloatSpec,
+        label = "PrayerBadgeMorphProgress",
+    )
 
     val cardContent: @Composable () -> Unit = {
         Column(
@@ -143,14 +144,10 @@ fun PrayerCardItem(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(iconBadgeShape)
-                        .drawBehind {
-                            drawRect(iconContainerColorState.value)
-                        },
-                    contentAlignment = Alignment.Center,
+                ExpressiveMorphingCircleSunnyBadge(
+                    progress = { badgeMorphProgressState.value },
+                    color = { iconContainerColorState.value },
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         painter = rememberVectorPainter(getPrayerIcon(prayerItem.type)),
