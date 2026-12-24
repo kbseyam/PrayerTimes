@@ -43,15 +43,15 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.LocationCity
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -142,6 +142,7 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
@@ -324,7 +325,7 @@ fun WidgetConfigScreen(
                             ),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = cancelLabel,
                             )
                         }
@@ -862,7 +863,7 @@ private fun WidgetLivePreviewSection(
                                     ) {
                                         if (showCityName) {
                                             Icon(
-                                                painter = rememberVectorPainter(Icons.Default.LocationOn),
+                                                painter = rememberVectorPainter(Icons.Rounded.LocationOn),
                                                 tint = { titleIconColorState.value },
                                                 contentDescription = null,
                                                 modifier = Modifier.size(12.dp),
@@ -909,7 +910,7 @@ private fun WidgetLivePreviewSection(
                                         if (showRefreshButton) {
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Icon(
-                                                painter = rememberVectorPainter(Icons.Default.Refresh),
+                                                painter = rememberVectorPainter(Icons.Rounded.Refresh),
                                                 tint = { passedContentColorState.value },
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
@@ -1356,7 +1357,7 @@ private fun PreviewWidgetTitleBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            painter = rememberVectorPainter(Icons.Default.LocationOn),
+            painter = rememberVectorPainter(Icons.Rounded.LocationOn),
             tint = { titleIconColorState.value },
             contentDescription = null,
             modifier = Modifier.size(16.dp),
@@ -1371,7 +1372,7 @@ private fun PreviewWidgetTitleBar(
         )
         if (showRefreshButton) {
             Icon(
-                painter = rememberVectorPainter(Icons.Default.Refresh),
+                painter = rememberVectorPainter(Icons.Rounded.Refresh),
                 tint = { refreshIconColorState.value },
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
@@ -1399,7 +1400,7 @@ private fun PreviewCompactRefreshRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = rememberVectorPainter(Icons.Default.Refresh),
+                painter = rememberVectorPainter(Icons.Rounded.Refresh),
                 tint = { refreshIconColorState.value },
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
@@ -1729,9 +1730,9 @@ private fun WidgetOptionMiniPreview(
     modifier: Modifier = Modifier,
 ) {
     val icon: ImageVector = when (mode) {
-        WidgetThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
-        WidgetThemeMode.LIGHT -> Icons.Default.LightMode
-        WidgetThemeMode.DARK -> Icons.Default.DarkMode
+        WidgetThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+        WidgetThemeMode.LIGHT -> Icons.Rounded.LightMode
+        WidgetThemeMode.DARK -> Icons.Rounded.DarkMode
     }
 
     Box(modifier = modifier.clip(MaterialTheme.shapes.small)) {
@@ -1791,14 +1792,14 @@ private fun WidgetOptionMiniPreview(
                 .padding(4.dp),
         ) {
             Surface(
-                shape = MaterialTheme.shapes.full,
+                shape = rememberCookie9SidedBadgeShape(),
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(20.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
                     )
@@ -1883,7 +1884,7 @@ private fun WidgetDisplayOptionsCard(
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_city_title),
                     subtitle = stringResource(R.string.widget_config_show_city_desc),
-                    icon = Icons.Default.LocationOn,
+                    icon = Icons.Rounded.LocationOn,
                     checked = showCityName,
                     onCheckedChange = { checked ->
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -1895,7 +1896,7 @@ private fun WidgetDisplayOptionsCard(
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_refresh_title),
                     subtitle = stringResource(R.string.widget_config_show_refresh_desc),
-                    icon = Icons.Default.Refresh,
+                    icon = Icons.Rounded.Refresh,
                     checked = showRefreshButton,
                     onCheckedChange = { checked ->
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -2072,7 +2073,7 @@ private fun WidgetCitySelectorCard(
                     WidgetCityOptionRow(
                         title = stringResource(R.string.widget_config_city_primary),
                         subtitle = stringResource(R.string.widget_config_city_primary_desc, resolvedPrimaryLabel),
-                        icon = Icons.Default.MyLocation,
+                        icon = Icons.Rounded.MyLocation,
                         isSelected = isPrimarySelected,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -2087,7 +2088,7 @@ private fun WidgetCitySelectorCard(
                         WidgetCityOptionRow(
                             title = city.name,
                             subtitle = city.countryName,
-                            icon = Icons.Default.LocationCity,
+                            icon = Icons.Rounded.LocationCity,
                             isSelected = selectedCityId == city.id,
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
