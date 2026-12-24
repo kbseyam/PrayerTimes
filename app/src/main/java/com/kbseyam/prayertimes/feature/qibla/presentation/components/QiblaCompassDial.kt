@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.extendedColors
 import com.kbseyam.prayertimes.feature.qibla.domain.model.QiblaInfo
@@ -426,8 +427,9 @@ fun QiblaCompassDial(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
+                    val kaabaBadgeShape = rememberCookie9SidedBadgeShape()
                     Surface(
-                        shape = CircleShape,
+                        shape = kaabaBadgeShape,
                         color = MaterialTheme.extendedColors.success,
                         contentColor = MaterialTheme.extendedColors.onSuccess,
                         modifier = Modifier.size(64.dp),
@@ -757,7 +759,7 @@ private fun CompassStatusPill(
                         DialStatus.TURN_LEFT -> stringResource(R.string.qibla_turn_left)
                     },
                     style = if (isStateHighlighted) {
-                        MaterialTheme.typography.titleMedium
+                        MaterialTheme.typography.titleMediumEmphasized
                     } else {
                         MaterialTheme.typography.labelLarge
                     },

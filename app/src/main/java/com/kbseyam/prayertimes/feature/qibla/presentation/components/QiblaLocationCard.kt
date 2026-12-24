@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
@@ -214,7 +213,7 @@ fun QiblaLocationCard(
                                 modifier = Modifier.size(AssistChipDefaults.IconSize),
                             )
                         },
-                        shape = CircleShape,
+                        shape = MaterialTheme.shapes.full,
                         border = null,
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = badgeContainerColor,

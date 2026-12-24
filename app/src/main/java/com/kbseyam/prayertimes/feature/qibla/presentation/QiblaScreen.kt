@@ -327,7 +327,7 @@ fun QiblaScreen(
                 start = horizontalPadding,
                 end = horizontalPadding,
                 top = 16.dp,
-                bottom = 96.dp,
+                bottom = 16.dp,
             )
             Box(
                 modifier = Modifier
