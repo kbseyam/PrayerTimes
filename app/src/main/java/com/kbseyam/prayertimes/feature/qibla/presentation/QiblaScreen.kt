@@ -29,8 +29,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CompassCalibration
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -39,8 +42,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
@@ -85,8 +88,8 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
@@ -242,7 +245,7 @@ fun QiblaScreen(
     )
     val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
     val twoPaneSpacing = directive.horizontalPartitionSpacerSize.coerceAtLeast(24.dp)
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val scrollState = rememberScrollState()
     val screenFocusRequester = remember { FocusRequester() }
     var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
@@ -292,7 +295,7 @@ fun QiblaScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.qibla_title),
@@ -300,18 +303,26 @@ fun QiblaScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
                 actions = {
                     if (uiState.hasCompassSensor) {
                         val calibrateLabel = stringResource(R.string.qibla_calibrate_action)
-                        TooltipIconButton(
-                            tooltipText = calibrateLabel,
-                            onClick = onCalibrationClick,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CompassCalibration,
-                                contentDescription = calibrateLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+                        AdaptivePlainTooltip(tooltipText = calibrateLabel) {
+                            FilledTonalIconButton(
+                                onClick = onCalibrationClick,
+                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CompassCalibration,
+                                    contentDescription = calibrateLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 },
@@ -339,8 +350,8 @@ fun QiblaScreen(
                 if (isExpandedTwoPane) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
                             .widthIn(max = 1040.dp)
+                            .fillMaxWidth()
                             .padding(contentInsetPadding),
                         horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
                         verticalAlignment = Alignment.CenterVertically,
@@ -377,8 +388,8 @@ fun QiblaScreen(
                 } else {
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
                             .widthIn(max = 600.dp)
+                            .fillMaxWidth()
                             .padding(contentInsetPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -554,6 +565,24 @@ private fun QiblaScreenPreviewFontScaled() {
                 hasCompassSensor = true,
             ),
             azimuthDegrees = MutableStateFlow(180.0f),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Arabic RTL - Phone", showBackground = true, locale = "ar")
+@Composable
+private fun QiblaScreenPreviewArabicRtl() {
+    PrayerTimesTheme(darkTheme = false) {
+        QiblaScreen(
+            uiState = QiblaUiState(
+                locationData = previewLocation,
+                qiblaInfo = previewInfo,
+                sensorAccuracy = CompassAccuracy.HIGH,
+                hasCompassSensor = true,
+            ),
+            azimuthDegrees = MutableStateFlow(228.0f),
             onRefreshLocation = {},
             onClearError = {},
         )

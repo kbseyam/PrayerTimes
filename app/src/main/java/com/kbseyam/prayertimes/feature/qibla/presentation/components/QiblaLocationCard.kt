@@ -20,8 +20,10 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,7 +47,6 @@ import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
@@ -145,27 +146,31 @@ fun QiblaLocationCard(
                 val refreshTooltip = stringResource(
                     if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
                 )
-                TooltipIconButton(
-                    tooltipText = refreshTooltip,
-                    onClick = onRefreshLocation,
-                    enabled = !isLoadingLocation,
-                    pointerIcon = if (isLoadingLocation) {
-                        PointerIcon(android.view.PointerIcon.TYPE_WAIT)
-                    } else {
-                        PointerIcon.Hand
-                    },
-                ) {
-                    if (isLoadingLocation) {
-                        ExpressiveLoadingIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = refreshLabel,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                AdaptivePlainTooltip(tooltipText = refreshTooltip) {
+                    FilledTonalIconButton(
+                        onClick = onRefreshLocation,
+                        enabled = !isLoadingLocation,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.pointerHoverIcon(
+                            if (isLoadingLocation) {
+                                PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                            } else {
+                                PointerIcon.Hand
+                            },
+                        ),
+                    ) {
+                        if (isLoadingLocation) {
+                            ExpressiveLoadingIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = refreshLabel,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
