@@ -336,6 +336,7 @@ fun PrayerTimesScreen(
                                     schedule = schedule,
                                     use24HourFormat = use24HourFormat,
                                     countdownRemaining = countdownRemaining,
+                                    currentInstant = currentInstant,
                                     locale = activeLocale,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
@@ -465,6 +466,8 @@ private fun PrayerType.toAccordionKey(): PrayerAccordionKey = when (this) {
 
 private val previewCityDate = LocalDate.now(ZoneId.of("Asia/Riyadh"))
 
+private val previewNow = Instant.now()
+
 private val sampleSchedule = DailyPrayerSchedule(
     date = previewCityDate,
     hijrahDate = null,
@@ -476,17 +479,17 @@ private val sampleSchedule = DailyPrayerSchedule(
         timeZoneId = "Asia/Riyadh",
     ),
     prayers = listOf(
-        PrayerItem(type = PrayerType.FAJR, instant = Instant.now(), localTime = LocalTime.of(5, 0), isCurrent = false, isNext = false),
-        PrayerItem(type = PrayerType.SUNRISE, instant = Instant.now(), localTime = LocalTime.of(6, 20), isCurrent = false, isNext = false),
-        PrayerItem(type = PrayerType.DHUHR, instant = Instant.now(), localTime = LocalTime.of(12, 15), isCurrent = true, isNext = false),
-        PrayerItem(type = PrayerType.ASR, instant = Instant.now(), localTime = LocalTime.of(15, 30), isCurrent = false, isNext = true),
-        PrayerItem(type = PrayerType.MAGHRIB, instant = Instant.now(), localTime = LocalTime.of(18, 10), isCurrent = false, isNext = false),
-        PrayerItem(type = PrayerType.ISHA, instant = Instant.now(), localTime = LocalTime.of(19, 40), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.FAJR, instant = previewNow.minusSeconds(26100), localTime = LocalTime.of(5, 0), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.SUNRISE, instant = previewNow.minusSeconds(21300), localTime = LocalTime.of(6, 20), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.DHUHR, instant = previewNow.minusSeconds(3600), localTime = LocalTime.of(12, 15), isCurrent = true, isNext = false),
+        PrayerItem(type = PrayerType.ASR, instant = previewNow.plusSeconds(2700), localTime = LocalTime.of(15, 30), isCurrent = false, isNext = true),
+        PrayerItem(type = PrayerType.MAGHRIB, instant = previewNow.plusSeconds(12300), localTime = LocalTime.of(18, 10), isCurrent = false, isNext = false),
+        PrayerItem(type = PrayerType.ISHA, instant = previewNow.plusSeconds(17700), localTime = LocalTime.of(19, 40), isCurrent = false, isNext = false),
     ),
-    currentPrayer = PrayerItem(type = PrayerType.DHUHR, instant = Instant.now(), localTime = LocalTime.of(12, 15), isCurrent = true, isNext = false),
-    nextPrayer = PrayerItem(type = PrayerType.ASR, instant = Instant.now(), localTime = LocalTime.of(15, 30), isCurrent = false, isNext = true),
+    currentPrayer = PrayerItem(type = PrayerType.DHUHR, instant = previewNow.minusSeconds(3600), localTime = LocalTime.of(12, 15), isCurrent = true, isNext = false),
+    nextPrayer = PrayerItem(type = PrayerType.ASR, instant = previewNow.plusSeconds(2700), localTime = LocalTime.of(15, 30), isCurrent = false, isNext = true),
     timeRemainingToNext = Duration.ofMinutes(45),
-    nextDayFajr = PrayerItem(type = PrayerType.FAJR, instant = Instant.now(), localTime = LocalTime.of(5, 1), isCurrent = false, isNext = false),
+    nextDayFajr = PrayerItem(type = PrayerType.FAJR, instant = previewNow.plusSeconds(60300), localTime = LocalTime.of(5, 1), isCurrent = false, isNext = false),
 )
 
 @Preview(name = "Light Theme - Phone", showBackground = true)
