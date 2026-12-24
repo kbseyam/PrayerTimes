@@ -298,19 +298,18 @@ suspend fun updatePrayerTimesWidgets(
     }
 
     if (rescheduleTransition && hasWidgets) {
-        if (awaitTransitionScheduling) {
-            WidgetUpdateWorker.scheduleNextTransitionUpdate(
-                context = context,
-                workPolicy = transitionWorkPolicy,
-            )
-        } else {
-            val scope = transitionScheduleScope ?: CoroutineScope(SupervisorJob() + ioDispatcher)
-            scope.launch {
+        if (!awaitTransitionScheduling && (transitionScheduleScope != null)) {
+            transitionScheduleScope.launch {
                 WidgetUpdateWorker.scheduleNextTransitionUpdate(
                     context = context,
                     workPolicy = transitionWorkPolicy,
                 )
             }
+        } else {
+            WidgetUpdateWorker.scheduleNextTransitionUpdate(
+                context = context,
+                workPolicy = transitionWorkPolicy,
+            )
         }
     }
 }

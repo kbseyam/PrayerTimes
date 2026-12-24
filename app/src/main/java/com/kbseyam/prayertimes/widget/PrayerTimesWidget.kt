@@ -79,6 +79,7 @@ import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.prayer.formatHijriDate
+import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -232,7 +233,9 @@ class PrayerTimesWidget : GlanceAppWidget() {
             val localizedContext = remember(activeLocale) {
                 getLocalizedContext(context, activeLocale)
             }
-            val use24HourFormat = DateFormat.is24HourFormat(context)
+            val use24HourFormat = remember(context, revision) {
+                DateFormat.is24HourFormat(context)
+            }
             val currentPrefs = remember {
                 entryPoint.dataStoreManager().userPreferencesFlow
             }.collectAsState(initial = initialPrefs).value
@@ -496,7 +499,7 @@ private fun PrayerTimesWidgetScaffoldContent(
                         hasCompactRefreshBar -> size.height - COMPACT_REFRESH_HEADER_HEIGHT - 6.dp - verticalPadding
                         else -> size.height - (verticalPadding * 2)
                     }
-                    val heroContent: @Composable (GlanceModifier) -> Unit = { _ ->
+                    val heroContent: @Composable () -> Unit = {
                         WidgetWideHeroSplitContent(
                             context = localizedContext,
                             activeLocale = activeLocale,
@@ -511,11 +514,11 @@ private fun PrayerTimesWidgetScaffoldContent(
                         Column(modifier = GlanceModifier.fillMaxSize()) {
                             WidgetCompactRefreshHeaderRow(context = localizedContext)
                             Box(modifier = GlanceModifier.defaultWeight().fillMaxWidth()) {
-                                heroContent(GlanceModifier)
+                                heroContent()
                             }
                         }
                     } else {
-                        heroContent(GlanceModifier)
+                        heroContent()
                     }
                 }
                 else -> {
@@ -652,18 +655,22 @@ internal fun WidgetHorizontalScheduleContent(
         else -> 11.sp
     }
 
-    val cellTimePattern = resolveWidgetTimePattern(
-        isHorizontal = true,
-        use24HourFormat = use24HourFormat,
-    )
+    val cellTimePattern = remember(use24HourFormat) {
+        resolveWidgetTimePattern(
+            isHorizontal = true,
+            use24HourFormat = use24HourFormat,
+        )
+    }
     val cellTimeFormatter = remember(cellTimePattern, activeLocale) {
         DateTimeFormatter.ofPattern(cellTimePattern, activeLocale)
             .withDecimalStyle(DecimalStyle.of(activeLocale))
     }
-    val headerTimePattern = resolveWidgetTimePattern(
-        isHorizontal = false,
-        use24HourFormat = use24HourFormat,
-    )
+    val headerTimePattern = remember(use24HourFormat) {
+        resolveWidgetTimePattern(
+            isHorizontal = false,
+            use24HourFormat = use24HourFormat,
+        )
+    }
     val headerTimeFormatter = remember(headerTimePattern, activeLocale) {
         DateTimeFormatter.ofPattern(headerTimePattern, activeLocale)
             .withDecimalStyle(DecimalStyle.of(activeLocale))
@@ -703,7 +710,7 @@ internal fun WidgetHorizontalScheduleContent(
                         Spacer(modifier = GlanceModifier.width(6.dp))
                     }
                     val nextName = context.getString(nextTarget.nameResId)
-                    val nextTime = "\u2066${nextTarget.localTime.format(headerTimeFormatter)}\u2069"
+                    val nextTime = isolateLtr(nextTarget.localTime.format(headerTimeFormatter))
                     val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
                     Box(
                         modifier = GlanceModifier
@@ -794,7 +801,7 @@ private fun PrayerGlanceCardHorizontal(
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val prayerName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
-    val prayerTime = prayer.localTime.format(timeFormatter)
+    val prayerTime = isolateLtr(prayer.localTime.format(timeFormatter))
     val tokens = resolveRowStyleTokens(visualState)
 
     Box(
@@ -861,7 +868,7 @@ internal fun WidgetStandardOrCompactVerticalContent(
     Column(modifier = GlanceModifier.fillMaxSize()) {
         if (showSummaryBanner && (nextTarget != null)) {
             val nextPrayerName = context.getString(nextTarget.nameResId)
-            val nextPrayerTime = "\u2066${nextTarget.localTime.format(summaryTimeFormatter)}\u2069"
+            val nextPrayerTime = isolateLtr(nextTarget.localTime.format(summaryTimeFormatter))
             val bannerResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
             Row(
                 modifier = GlanceModifier
@@ -909,10 +916,12 @@ internal fun WidgetWideHeroSplitContent(
     val heroWidth = (totalWidth * 0.41f).coerceIn(108.dp, 184.dp)
     val listWidth = (totalWidth - heroWidth - 8.dp).coerceAtLeast(100.dp)
     val nextTarget = remember(schedule) { resolveWidgetNextPrayerTarget(schedule) }
-    val timePattern = resolveWidgetTimePattern(
-        isHorizontal = false,
-        use24HourFormat = use24HourFormat,
-    )
+    val timePattern = remember(use24HourFormat) {
+        resolveWidgetTimePattern(
+            isHorizontal = false,
+            use24HourFormat = use24HourFormat,
+        )
+    }
     val timeFormatter = remember(timePattern, activeLocale) {
         DateTimeFormatter.ofPattern(timePattern, activeLocale)
             .withDecimalStyle(DecimalStyle.of(activeLocale))
@@ -959,7 +968,7 @@ internal fun WidgetWideHeroSplitContent(
                 )
                 Spacer(modifier = GlanceModifier.height(2.dp))
                 Text(
-                    text = nextTarget.localTime.format(timeFormatter),
+                    text = isolateLtr(nextTarget.localTime.format(timeFormatter)),
                     style = TextStyle(
                         color = GlanceTheme.colors.onPrimaryContainer,
                         fontSize = if (availableHeight >= 180.dp) 16.sp else 14.sp,
@@ -969,7 +978,9 @@ internal fun WidgetWideHeroSplitContent(
                 )
             }
 
-            val formattedHijri = formatHijriDate(context, schedule.hijrahDate)
+            val formattedHijri = remember(context, schedule.hijrahDate) {
+                formatHijriDate(context, schedule.hijrahDate)
+            }
             if (showCityInHero || (formattedHijri.isNotBlank() && (availableHeight >= 165.dp))) {
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 if (showCityInHero) {
@@ -1183,7 +1194,7 @@ private fun PrayerGlanceRowVertical(
     modifier: GlanceModifier = GlanceModifier,
 ) {
     val prayerName = context.getString(resolveWidgetPrayerNameResId(prayer.type, scheduleDate))
-    val prayerTime = prayer.localTime.format(timeFormatter)
+    val prayerTime = isolateLtr(prayer.localTime.format(timeFormatter))
     val tokens = resolveRowStyleTokens(visualState)
     val rowModifier = if (fillHeight) {
         GlanceModifier.fillMaxSize()

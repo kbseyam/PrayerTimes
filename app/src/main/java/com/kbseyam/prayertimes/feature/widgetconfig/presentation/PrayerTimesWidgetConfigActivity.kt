@@ -21,6 +21,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
@@ -111,7 +112,7 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 window.isNavigationBarContrastEnforced = false
             }
 
-            SideEffect(appWidgetId, viewModel) {
+            LaunchedEffect(appWidgetId, viewModel) {
                 viewModel.loadInitialConfig(appWidgetId)
             }
 
@@ -135,7 +136,8 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                 }
             }
 
-            val activeLocale = remember(resources.configuration) {
+            val configuration = LocalConfiguration.current
+            val activeLocale = remember(configuration) {
                 getActiveWidgetLocale(this@PrayerTimesWidgetConfigActivity)
             }
             val primaryLocationName = remember(userPreferences, activeLocale) {
