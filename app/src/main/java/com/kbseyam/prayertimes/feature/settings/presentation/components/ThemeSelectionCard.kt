@@ -2,16 +2,16 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -22,33 +22,32 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -59,11 +58,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
@@ -110,23 +109,91 @@ fun ThemeSelectionCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
+            val outerCorner = 16.dp
+            val innerCorner = 6.dp
+            val pressedCorner = 10.dp
+            val checkedShape = MaterialTheme.shapes.large
+            val pressedShape = RoundedCornerShape(pressedCorner)
+            val themeItems = themes.mapIndexed { index, theme ->
+                val fullName = stringResource(theme.displayNameResId)
+                val shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+                        shape = RoundedCornerShape(
+                            topStart = outerCorner,
+                            bottomStart = outerCorner,
+                            topEnd = innerCorner,
+                            bottomEnd = innerCorner,
+                        ),
+                        pressedShape = pressedShape,
+                        checkedShape = checkedShape,
+                    )
+                    themes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+                        shape = RoundedCornerShape(
+                            topStart = innerCorner,
+                            bottomStart = innerCorner,
+                            topEnd = outerCorner,
+                            bottomEnd = outerCorner,
+                        ),
+                        pressedShape = pressedShape,
+                        checkedShape = checkedShape,
+                    )
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+                        shape = RoundedCornerShape(innerCorner),
+                        pressedShape = pressedShape,
+                        checkedShape = checkedShape,
+                    )
+                }
+                Triple(theme, fullName, shapes)
+            }
+
+            ButtonGroup(
+                overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                themes.forEach { theme ->
-                    ThemeOptionCard(
-                        theme = theme,
-                        isSelected = theme == selectedTheme,
-                        lightPreviewScheme = lightPreviewScheme,
-                        darkPreviewScheme = darkPreviewScheme,
-                        onSelect = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectTheme(theme)
+                themeItems.forEach { item ->
+                    val theme = item.first
+                    val fullName = item.second
+                    val buttonShapes = item.third
+                    val isSelected = theme == selectedTheme
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            ThemeOptionCard(
+                                theme = theme,
+                                isSelected = isSelected,
+                                shapes = buttonShapes,
+                                interactionSource = interactionSource,
+                                lightPreviewScheme = lightPreviewScheme,
+                                darkPreviewScheme = darkPreviewScheme,
+                                onSelect = {
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectTheme(theme)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(
+                                        interactionSource = interactionSource,
+                                        compressionLimit = 8.dp,
+                                    ),
+                            )
                         },
-                        modifier = Modifier.weight(1f),
+                        menuContent = { menuState ->
+                            DropdownMenuItem(
+                                text = { Text(text = fullName) },
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectTheme(theme)
+                                    }
+                                    menuState.dismiss()
+                                },
+                            )
+                        },
                     )
                 }
             }
@@ -138,6 +205,8 @@ fun ThemeSelectionCard(
 private fun ThemeOptionCard(
     theme: DarkThemeConfig,
     isSelected: Boolean,
+    shapes: ToggleButtonShapes,
+    interactionSource: MutableInteractionSource,
     lightPreviewScheme: ColorScheme,
     darkPreviewScheme: ColorScheme,
     onSelect: () -> Unit,
@@ -146,77 +215,28 @@ private fun ThemeOptionCard(
     val fullName = stringResource(theme.displayNameResId)
     val shortName = stringResource(theme.shortNameResId)
 
-    val effectsColorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val containerColorState = animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        animationSpec = effectsColorSpec,
-        label = "ThemeOptionContainerColor",
-    )
-
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    val borderColorState = animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
-        animationSpec = effectsColorSpec,
-        label = "ThemeOptionBorderColor",
-    )
-
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isSelected) 16.dp else 12.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
-        label = "ThemeOptionCornerRadius",
-    )
-    val optionShape = RoundedCornerShape(cornerRadius)
-
-    Box(
+    ToggleButton(
+        checked = isSelected,
+        onCheckedChange = { onSelect() },
+        shapes = shapes,
+        interactionSource = interactionSource,
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        contentPadding = PaddingValues(8.dp),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(optionShape)
-            .drawWithCache {
-                val strokePx = 2.dp.toPx()
-                val halfStroke = strokePx / 2f
-                val radiusPx = (cornerRadius.toPx() - halfStroke).coerceAtLeast(0f)
-                val borderTopLeft = Offset(halfStroke, halfStroke)
-                val borderSize = Size(size.width - strokePx, size.height - strokePx)
-                val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
-                val borderStroke = Stroke(width = strokePx)
-                onDrawBehind {
-                    drawRect(containerColorState.value)
-                    drawRoundRect(
-                        color = borderColorState.value,
-                        topLeft = borderTopLeft,
-                        size = borderSize,
-                        cornerRadius = borderCornerRadius,
-                        style = borderStroke,
-                    )
-                }
-            }
             .pointerHoverIcon(PointerIcon.Hand)
-            .selectable(
-                selected = isSelected,
-                onClick = onSelect,
-                role = Role.RadioButton,
-            )
             .semantics {
                 contentDescription = fullName
+                role = Role.RadioButton
             },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ThemeMiniPreview(
@@ -232,7 +252,6 @@ private fun ThemeOptionCard(
             Text(
                 text = shortName,
                 style = MaterialTheme.typography.labelLarge,
-                color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -253,9 +272,9 @@ private fun ThemeMiniPreview(
     modifier: Modifier = Modifier,
 ) {
     val themeIcon = when (theme) {
-        DarkThemeConfig.SYSTEM -> Icons.Default.BrightnessAuto
-        DarkThemeConfig.LIGHT -> Icons.Default.LightMode
-        DarkThemeConfig.DARK -> Icons.Default.DarkMode
+        DarkThemeConfig.SYSTEM -> Icons.Rounded.BrightnessAuto
+        DarkThemeConfig.LIGHT -> Icons.Rounded.LightMode
+        DarkThemeConfig.DARK -> Icons.Rounded.DarkMode
     }
 
     Box(
@@ -321,7 +340,7 @@ private fun ThemeMiniPreview(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
                     )
@@ -340,19 +359,19 @@ private fun MiniScreenMockup(
         modifier = modifier
             .background(colorScheme.surface)
             .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(12.dp)
+                .weight(1.3f)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.primaryContainer),
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .weight(0.9f)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.surfaceContainerHigh)
                 .padding(horizontal = 4.dp),
@@ -376,7 +395,7 @@ private fun MiniScreenMockup(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .weight(0.9f)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.surfaceContainerHigh),
         )
