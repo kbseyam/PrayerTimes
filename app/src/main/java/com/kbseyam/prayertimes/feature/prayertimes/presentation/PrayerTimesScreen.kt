@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -75,6 +74,7 @@ import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
@@ -295,8 +295,8 @@ fun PrayerTimesScreen(
                 ) {
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
                             .widthIn(max = 840.dp)
+                            .fillMaxWidth()
                             .padding(
                                 innerPadding + PaddingValues(
                                     start = horizontalPadding,
@@ -357,7 +357,7 @@ fun PrayerTimesScreen(
 
                             AdaptiveGrid(
                                 minCellWidth = minCellWidth,
-                                rowGap = if (isSingleColumn) ListItemDefaults.SegmentedGap else 8.dp,
+                                rowGap = if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp,
                                 columnGap = columnGap,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -567,6 +567,22 @@ private fun PrayerTimesScreenPreviewOtherDay() {
                     nextDayFajr = null,
                 ),
                 selectedDate = previewCityDate.plusDays(1),
+                cityToday = previewCityDate,
+            ),
+            onRefreshLocation = {},
+            onClearError = {},
+        )
+    }
+}
+
+@Preview(name = "Arabic RTL - Phone", showBackground = true, locale = "ar")
+@Composable
+private fun PrayerTimesScreenPreviewArabicRtl() {
+    PrayerTimesTheme(darkTheme = false) {
+        PrayerTimesScreen(
+            uiState = PrayerTimesUiState(
+                schedule = sampleSchedule,
+                selectedDate = previewCityDate,
                 cityToday = previewCityDate,
             ),
             onRefreshLocation = {},

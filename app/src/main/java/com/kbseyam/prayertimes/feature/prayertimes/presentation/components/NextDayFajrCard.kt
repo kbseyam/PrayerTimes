@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +34,9 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,8 +62,8 @@ fun NextDayFajrCard(
         fraction = 0.45f,
     )
     val haptic = LocalHapticFeedback.current
-    val shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1)
-    val colors = ListItemDefaults.segmentedColors(
+    val shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1)
+    val colors = expressiveSegmentedColors(
         containerColor = subtleContainerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
     )
@@ -135,7 +136,7 @@ fun NextDayFajrCard(
         val clickActionLabel = stringResource(
             if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
         )
-        SegmentedListItem(
+        ExpressiveSegmentedListItem(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggleExpand()
@@ -155,7 +156,7 @@ fun NextDayFajrCard(
             content = cardContent,
         )
     } else {
-        SegmentedListItem(
+        ExpressiveSegmentedListItem(
             shapes = shapes,
             colors = colors,
             contentPadding = PaddingValues(0.dp),

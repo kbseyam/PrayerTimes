@@ -19,12 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +43,9 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,7 +77,7 @@ fun PrayerCardItem(
         prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
         else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = targetContainerColor,
         animationSpec = colorAnimationSpec,
         label = "PrayerCardContainerColor",
@@ -118,19 +118,25 @@ fun PrayerCardItem(
 
     val nameResId = getPrayerDisplayNameResId(prayerItem.type, date)
     val haptic = LocalHapticFeedback.current
-    val shapes = ListItemDefaults.segmentedShapes(
+    val shapes = rememberExpressiveSegmentedShapes(
         index = segmentIndex,
         count = segmentCount,
     )
-    val listItemColors = ListItemDefaults.segmentedColors(
-        containerColor = containerColor,
+    val listItemColors = expressiveSegmentedColors(
+        containerColor = Color.Transparent,
         contentColor = targetContentColor,
     )
     val nextBadgeShape = rememberSunnyBadgeShape()
     val iconBadgeShape = if (prayerItem.isNext) nextBadgeShape else CircleShape
 
     val cardContent: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                },
+        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -259,7 +265,7 @@ fun PrayerCardItem(
         val clickActionLabel = stringResource(
             if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
         )
-        SegmentedListItem(
+        ExpressiveSegmentedListItem(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggleExpand()
@@ -279,7 +285,7 @@ fun PrayerCardItem(
             content = cardContent,
         )
     } else {
-        SegmentedListItem(
+        ExpressiveSegmentedListItem(
             shapes = shapes,
             colors = listItemColors,
             contentPadding = PaddingValues(0.dp),

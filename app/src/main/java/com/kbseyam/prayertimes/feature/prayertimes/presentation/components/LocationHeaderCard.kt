@@ -33,8 +33,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,10 +57,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
@@ -152,27 +154,32 @@ fun LocationHeaderCard(
                 val refreshTooltip = stringResource(
                     if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
                 )
-                TooltipIconButton(
-                    tooltipText = refreshTooltip,
-                    onClick = onRefreshLocation,
-                    enabled = !isLoadingLocation,
-                    pointerIcon = if (isLoadingLocation) {
-                        PointerIcon(android.view.PointerIcon.TYPE_WAIT)
-                    } else {
-                        PointerIcon.Hand
-                    },
-                ) {
-                    if (isLoadingLocation) {
-                        ExpressiveLoadingIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = refreshLabel,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                Spacer(modifier = Modifier.width(8.dp))
+                AdaptivePlainTooltip(tooltipText = refreshTooltip) {
+                    FilledTonalIconButton(
+                        onClick = onRefreshLocation,
+                        enabled = !isLoadingLocation,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.pointerHoverIcon(
+                            if (isLoadingLocation) {
+                                PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                            } else {
+                                PointerIcon.Hand
+                            },
+                        ),
+                    ) {
+                        if (isLoadingLocation) {
+                            ExpressiveLoadingIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = refreshLabel,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                     }
                 }
             }
@@ -200,20 +207,25 @@ fun LocationHeaderCard(
             ) {
                 customItem(
                     buttonGroupContent = {
-                        TooltipIconButton(
+                        AdaptivePlainTooltip(
                             tooltipText = previousDayLabel,
-                            onClick = onPreviousDay,
-                            interactionSource = prevInteractionSource,
                             modifier = Modifier.animateWidth(
                                 interactionSource = prevInteractionSource,
                                 compressionLimit = 8.dp,
                             ),
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                contentDescription = previousDayLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+                            FilledTonalIconButton(
+                                onClick = onPreviousDay,
+                                shapes = IconButtonDefaults.shapes(),
+                                interactionSource = prevInteractionSource,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                    contentDescription = previousDayLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     },
                     menuContent = { menuState ->
@@ -304,20 +316,25 @@ fun LocationHeaderCard(
 
                 customItem(
                     buttonGroupContent = {
-                        TooltipIconButton(
+                        AdaptivePlainTooltip(
                             tooltipText = nextDayLabel,
-                            onClick = onNextDay,
-                            interactionSource = nextInteractionSource,
                             modifier = Modifier.animateWidth(
                                 interactionSource = nextInteractionSource,
                                 compressionLimit = 8.dp,
                             ),
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = nextDayLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+                            FilledTonalIconButton(
+                                onClick = onNextDay,
+                                shapes = IconButtonDefaults.shapes(),
+                                interactionSource = nextInteractionSource,
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = nextDayLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     },
                     menuContent = { menuState ->
