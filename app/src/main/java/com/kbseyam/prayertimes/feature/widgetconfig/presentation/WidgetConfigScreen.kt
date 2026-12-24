@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -145,6 +144,7 @@ import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.prayer.formatHijriDate
+import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
@@ -203,11 +203,11 @@ fun WidgetConfigScreen(
     val directive = remember(windowAdaptiveInfo) {
         calculatePaneScaffoldDirective(windowAdaptiveInfo)
     }
-    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
+    val isMediumOrLarger = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
     val isDesktop = rememberIsDesktopEnvironment()
-    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
     val twoPaneSpacing = directive.horizontalPartitionSpacerSize.coerceAtLeast(16.dp)
     val haptic = LocalHapticFeedback.current
 
@@ -295,7 +295,7 @@ fun WidgetConfigScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.widget_config_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -438,7 +438,7 @@ fun WidgetConfigScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            if (isExpanded) {
+            if (isMediumOrLarger) {
                 val layoutDirection = LocalLayoutDirection.current
                 Row(
                     modifier = Modifier
@@ -737,7 +737,7 @@ private fun WidgetLivePreviewSection(
 
     Card(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -877,11 +877,11 @@ private fun WidgetLivePreviewSection(
                                                 Spacer(modifier = Modifier.width(4.dp))
                                             }
                                             val nextName = stringResource(nextTarget.nameResId)
-                                            val nextTime = nextTarget.localTime.format(verticalTimeFormatter)
+                                            val nextTime = isolateLtr(nextTarget.localTime.format(verticalTimeFormatter))
                                             val badgeResId = resolveNextPrayerBannerTextResId(nextTarget.isTomorrow)
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(MaterialTheme.shapes.small)
+                                                    .clip(MaterialTheme.shapes.full)
                                                     .drawBehind {
                                                         drawRect(nextContainerColorState.value)
                                                     },
@@ -1212,7 +1212,7 @@ private fun WidgetLivePreviewSection(
                                 }
                                 if (summaryTarget != null) {
                                     val nextName = stringResource(summaryTarget.nameResId)
-                                    val nextTime = summaryTarget.localTime.format(verticalTimeFormatter)
+                                    val nextTime = isolateLtr(summaryTarget.localTime.format(verticalTimeFormatter))
                                     val bannerResId = resolveNextPrayerBannerTextResId(summaryTarget.isTomorrow)
                                     BasicText(
                                         text = stringResource(
@@ -1220,7 +1220,7 @@ private fun WidgetLivePreviewSection(
                                             nextName,
                                             nextTime,
                                         ),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelMedium.withTabularFigures(),
                                         color = { titleIconColorState.value },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -1563,7 +1563,7 @@ private fun WidgetThemeSelectorCard(
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Text(
                     text = stringResource(R.string.widget_config_theme_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1758,7 +1758,7 @@ private fun WidgetOptionMiniPreview(
                 .align(Alignment.BottomStart)
                 .padding(4.dp)
                 .size(24.dp),
-            shape = CircleShape,
+            shape = MaterialTheme.shapes.full,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
@@ -1784,7 +1784,7 @@ private fun WidgetOptionMiniPreview(
                 .padding(4.dp),
         ) {
             Surface(
-                shape = CircleShape,
+                shape = MaterialTheme.shapes.full,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(16.dp),
@@ -1858,7 +1858,7 @@ private fun WidgetDisplayOptionsCard(
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Text(
                     text = stringResource(R.string.widget_config_display_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1913,7 +1913,7 @@ private fun WidgetDisplayToggleRow(
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (checked) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -1940,7 +1940,7 @@ private fun WidgetDisplayToggleRow(
             count = segmentCount,
         ),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = containerColor,
+            containerColor = Color.Transparent,
             contentColor = contentColor,
         ),
         contentPadding = PaddingValues(0.dp),
@@ -1956,6 +1956,9 @@ private fun WidgetDisplayToggleRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                }
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1973,7 +1976,7 @@ private fun WidgetDisplayToggleRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2018,7 +2021,7 @@ private fun WidgetCitySelectorCard(
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Text(
                     text = stringResource(R.string.widget_config_city_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2112,7 +2115,7 @@ private fun WidgetCityOptionRow(
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -2140,9 +2143,9 @@ private fun WidgetCityOptionRow(
             count = segmentCount,
         ),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = containerColor,
+            containerColor = Color.Transparent,
             contentColor = contentColor,
-            selectedContainerColor = containerColor,
+            selectedContainerColor = Color.Transparent,
             selectedContentColor = contentColor,
         ),
         contentPadding = PaddingValues(0.dp),
@@ -2153,6 +2156,9 @@ private fun WidgetCityOptionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .drawBehind {
+                    drawRect(containerColorState.value)
+                }
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -2166,7 +2172,7 @@ private fun WidgetCityOptionRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
