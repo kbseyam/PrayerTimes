@@ -11,13 +11,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -41,8 +45,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityDetailPane
@@ -82,7 +86,7 @@ fun SavedCityDetailRoute(
     }
 
     LaunchedEffect(uiState.isLoading, citySchedule) {
-        if (!uiState.isLoading && citySchedule == null) {
+        if ((!uiState.isLoading) && (citySchedule == null)) {
             onNavigateBack()
         }
     }
@@ -101,7 +105,6 @@ fun SavedCityDetailRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedCityDetailScreen(
     citySchedule: SavedCitySchedule?,
@@ -116,7 +119,7 @@ fun SavedCityDetailScreen(
     val configuration = LocalConfiguration.current
     val activeLocale = remember(configuration) { configuration.locales[0] }
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val screenFocusRequester = remember { FocusRequester() }
 
     SideEffect(showBackButton) {
@@ -140,11 +143,10 @@ fun SavedCityDetailScreen(
             WindowInsets.safeDrawing
         },
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         text = titleText,
-                        style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -154,17 +156,26 @@ fun SavedCityDetailScreen(
                 } else {
                     TopAppBarDefaults.windowInsets
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
                 navigationIcon = {
                     if (showBackButton) {
                         val backLabel = stringResource(R.string.saved_cities_detail_back)
-                        TooltipIconButton(
-                            tooltipText = backLabel,
-                            onClick = onNavigateBack,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = backLabel,
-                            )
+                        AdaptivePlainTooltip(tooltipText = backLabel) {
+                            FilledTonalIconButton(
+                                onClick = onNavigateBack,
+                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = backLabel,
+                                )
+                            }
                         }
                     }
                 },
@@ -216,6 +227,21 @@ private fun SavedCityDetailScreenMultiPaneDarkPreview() {
             citySchedule = sampleSavedCitySchedule,
             currentInstant = MutableStateFlow(Instant.now()),
             showBackButton = false,
+            onSetAsPrimaryCity = {},
+            onRemoveCity = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Arabic RTL - Compact", showBackground = true, locale = "ar")
+@Composable
+private fun SavedCityDetailScreenArabicRtlPreview() {
+    PrayerTimesTheme(darkTheme = false) {
+        SavedCityDetailScreen(
+            citySchedule = sampleSavedCitySchedule,
+            currentInstant = MutableStateFlow(Instant.now()),
+            showBackButton = true,
             onSetAsPrimaryCity = {},
             onRemoveCity = {},
             onNavigateBack = {},

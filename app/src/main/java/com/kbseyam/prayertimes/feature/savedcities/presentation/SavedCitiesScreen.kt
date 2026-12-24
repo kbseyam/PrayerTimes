@@ -47,13 +47,16 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
@@ -226,7 +229,7 @@ fun SavedCitiesScreen(
     val isDesktop = rememberIsDesktopEnvironment()
     val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val gridState = rememberLazyGridState()
     val isFabExpanded by remember(gridState) {
         computedStateOf {
@@ -273,7 +276,7 @@ fun SavedCitiesScreen(
             WindowInsets.safeDrawing
         },
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.saved_cities_title),
@@ -286,6 +289,11 @@ fun SavedCitiesScreen(
                 } else {
                     TopAppBarDefaults.windowInsets
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
                 actions = {
                     val actionEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     val actionSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -308,18 +316,21 @@ fun SavedCitiesScreen(
                         } else {
                             actionLabel
                         }
-                        TooltipIconButton(
-                            tooltipText = tooltipText,
-                            onClick = onToggleEditMode,
-                        ) {
-                            Icon(
-                                imageVector = if (uiState.isEditMode) {
-                                    Icons.Rounded.Check
-                                } else {
-                                    Icons.Rounded.Edit
-                                },
-                                contentDescription = actionLabel,
-                            )
+                        AdaptivePlainTooltip(tooltipText = tooltipText) {
+                            FilledTonalIconButton(
+                                onClick = onToggleEditMode,
+                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.isEditMode) {
+                                        Icons.Rounded.Check
+                                    } else {
+                                        Icons.Rounded.Edit
+                                    },
+                                    contentDescription = actionLabel,
+                                )
+                            }
                         }
                     }
                 },
@@ -901,6 +912,30 @@ private fun SavedCitiesScreenEmptyPreview() {
         SavedCitiesScreen(
             uiState = SavedCitiesUiState(
                 cities = persistentListOf(),
+                isLoading = false,
+            ),
+            currentInstant = MutableStateFlow(Instant.now()),
+            onAddCityClick = {},
+            onToggleEditMode = {},
+            onPreviousDay = {},
+            onNextDay = {},
+            onToday = {},
+            onOpenCityDetail = {},
+            onSetAsPrimaryCity = {},
+            onRemoveCity = {},
+            onMoveCityUp = {},
+            onMoveCityDown = {},
+        )
+    }
+}
+
+@Preview(name = "Arabic RTL - Phone", showBackground = true, locale = "ar")
+@Composable
+private fun SavedCitiesScreenArabicRtlPreview() {
+    PrayerTimesTheme(darkTheme = false) {
+        SavedCitiesScreen(
+            uiState = SavedCitiesUiState(
+                cities = persistentListOf(sampleSavedCitySchedule, previewTokyoCitySchedule),
                 isLoading = false,
             ),
             currentInstant = MutableStateFlow(Instant.now()),

@@ -9,9 +9,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.Row
@@ -35,11 +37,16 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,10 +89,10 @@ import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
@@ -324,53 +331,178 @@ fun SavedCityCard(
                 exit = fadeOut(animationSpec = effectsFloatSpec) +
                     shrinkVertically(animationSpec = spatialSizeSpec),
             ) {
-                Row(
+                val moveUpLabel = stringResource(R.string.saved_cities_move_up)
+                val moveDownLabel = stringResource(R.string.saved_cities_move_down)
+                val removeLabel = stringResource(R.string.saved_cities_remove)
+                val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+                val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+                val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+                val moveUpInteraction = remember { MutableInteractionSource() }
+                val moveDownInteraction = remember { MutableInteractionSource() }
+                val removeInteraction = remember { MutableInteractionSource() }
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                    contentAlignment = Alignment.CenterEnd,
                 ) {
-                    val moveUpLabel = stringResource(R.string.saved_cities_move_up)
-                    TooltipIconButton(
-                        tooltipText = moveUpLabel,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onMoveUp()
-                        },
-                        enabled = canMoveUp,
+                    ButtonGroup(
+                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowUp,
-                            contentDescription = moveUpLabel,
+                        customItem(
+                            buttonGroupContent = {
+                                AdaptivePlainTooltip(
+                                    tooltipText = moveUpLabel,
+                                    modifier = Modifier.animateWidth(
+                                        interactionSource = moveUpInteraction,
+                                        compressionLimit = 8.dp,
+                                    ),
+                                ) {
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onMoveUp()
+                                        },
+                                        enabled = canMoveUp,
+                                        shapes = IconButtonDefaults.shapes(
+                                            shape = leadingShapes.shape,
+                                            pressedShape = leadingShapes.pressedShape,
+                                        ),
+                                        interactionSource = moveUpInteraction,
+                                        modifier = Modifier.pointerHoverIcon(
+                                            if (canMoveUp) PointerIcon.Hand else PointerIcon.Default,
+                                        ),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                                            contentDescription = moveUpLabel,
+                                        )
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = { Text(moveUpLabel) },
+                                    enabled = canMoveUp,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onMoveUp()
+                                        menuState.dismiss()
+                                    },
+                                )
+                            },
                         )
-                    }
-                    val moveDownLabel = stringResource(R.string.saved_cities_move_down)
-                    TooltipIconButton(
-                        tooltipText = moveDownLabel,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onMoveDown()
-                        },
-                        enabled = canMoveDown,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = moveDownLabel,
+                        customItem(
+                            buttonGroupContent = {
+                                AdaptivePlainTooltip(
+                                    tooltipText = moveDownLabel,
+                                    modifier = Modifier.animateWidth(
+                                        interactionSource = moveDownInteraction,
+                                        compressionLimit = 8.dp,
+                                    ),
+                                ) {
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onMoveDown()
+                                        },
+                                        enabled = canMoveDown,
+                                        shapes = IconButtonDefaults.shapes(
+                                            shape = middleShapes.shape,
+                                            pressedShape = middleShapes.pressedShape,
+                                        ),
+                                        interactionSource = moveDownInteraction,
+                                        modifier = Modifier.pointerHoverIcon(
+                                            if (canMoveDown) PointerIcon.Hand else PointerIcon.Default,
+                                        ),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = moveDownLabel,
+                                        )
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = { Text(moveDownLabel) },
+                                    enabled = canMoveDown,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onMoveDown()
+                                        menuState.dismiss()
+                                    },
+                                )
+                            },
                         )
-                    }
-                    val removeLabel = stringResource(R.string.saved_cities_remove)
-                    TooltipIconButton(
-                        tooltipText = removeLabel,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onRemove()
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = removeLabel,
-                            tint = MaterialTheme.colorScheme.error,
+                        customItem(
+                            buttonGroupContent = {
+                                AdaptivePlainTooltip(
+                                    tooltipText = removeLabel,
+                                    modifier = Modifier.animateWidth(
+                                        interactionSource = removeInteraction,
+                                        compressionLimit = 8.dp,
+                                    ),
+                                ) {
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            onRemove()
+                                        },
+                                        shapes = IconButtonDefaults.shapes(
+                                            shape = trailingShapes.shape,
+                                            pressedShape = trailingShapes.pressedShape,
+                                        ),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        ),
+                                        interactionSource = removeInteraction,
+                                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = removeLabel,
+                                        )
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = removeLabel,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onRemove()
+                                        menuState.dismiss()
+                                    },
+                                )
+                            },
                         )
                     }
                 }
@@ -439,10 +571,11 @@ fun SavedCityCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         AnimatedVisibility(
                             visible = !citySchedule.isPrimaryCity,
@@ -473,7 +606,6 @@ fun SavedCityCard(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                         TextButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -591,7 +723,7 @@ private fun CityNextPrayerStrip(
             Spacer(modifier = Modifier.width(8.dp))
 
             Surface(
-                shape = MaterialTheme.shapes.small,
+                shape = MaterialTheme.shapes.full,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {

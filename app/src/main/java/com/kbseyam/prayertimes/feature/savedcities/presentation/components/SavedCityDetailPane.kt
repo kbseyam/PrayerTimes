@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,10 +42,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -88,7 +87,11 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
@@ -317,9 +320,10 @@ fun SavedCityDetailPane(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AnimatedVisibility(
                         visible = !citySchedule.isPrimaryCity,
@@ -419,7 +423,7 @@ fun SavedCityDetailPane(
 
             AdaptiveGrid(
                 minCellWidth = minCellWidth,
-                rowGap = if (isSingleColumn) ListItemDefaults.SegmentedGap else 12.dp,
+                rowGap = if (isSingleColumn) ExpressiveSegmentedListGap else 12.dp,
                 columnGap = columnGap,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -663,11 +667,11 @@ private fun DetailPrayerRow(
     val haptic = LocalHapticFeedback.current
     val nextBadgeShape = rememberSunnyBadgeShape()
     val iconBadgeShape = if (prayerItem.isNext) nextBadgeShape else CircleShape
-    val shapes = ListItemDefaults.segmentedShapes(
+    val shapes = rememberExpressiveSegmentedShapes(
         index = segmentIndex,
         count = segmentCount,
     )
-    val listItemColors = ListItemDefaults.segmentedColors(
+    val listItemColors = expressiveSegmentedColors(
         containerColor = Color.Transparent,
         contentColor = contentColor,
     )
@@ -765,7 +769,7 @@ private fun DetailPrayerRow(
         val clickActionLabel = stringResource(
             if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
         )
-        SegmentedListItem(
+        ExpressiveSegmentedListItem(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onToggleExpand()
@@ -785,7 +789,7 @@ private fun DetailPrayerRow(
             content = rowContent,
         )
     } else {
-        SegmentedListItem(
+        ExpressiveSegmentedListItem(
             shapes = shapes,
             colors = listItemColors,
             contentPadding = PaddingValues(0.dp),
@@ -819,6 +823,22 @@ private fun SavedCityDetailPaneDarkPreview() {
             SavedCityDetailPane(
                 citySchedule = sampleSavedCitySchedule,
                 use24HourFormat = true,
+                currentInstant = MutableStateFlow(Instant.now()),
+                onSetAsPrimary = {},
+                onRemove = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Arabic RTL", showBackground = true, locale = "ar")
+@Composable
+private fun SavedCityDetailPaneArabicRtlPreview() {
+    PrayerTimesTheme(darkTheme = false) {
+        Surface {
+            SavedCityDetailPane(
+                citySchedule = sampleSavedCitySchedule,
+                use24HourFormat = false,
                 currentInstant = MutableStateFlow(Instant.now()),
                 onSetAsPrimary = {},
                 onRemove = {},
