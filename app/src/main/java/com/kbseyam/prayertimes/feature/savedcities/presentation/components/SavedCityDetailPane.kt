@@ -3,6 +3,7 @@ package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -50,7 +50,6 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
@@ -61,7 +60,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -70,7 +68,6 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -79,7 +76,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -87,25 +83,23 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
+import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveMorphingCircleSunnyBadge
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
-import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
-import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
-import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
-import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
-import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
-import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
-import com.kbseyam.prayertimes.core.ui.prayer.getCachedDecimalStyle
+import com.kbseyam.prayertimes.core.ui.prayer.PrayerCountdownHeroCard
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
+import com.kbseyam.prayertimes.core.ui.prayer.resolvePrayerWindowStart
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
@@ -395,14 +389,26 @@ fun SavedCityDetailPane(
                 shrinkVertically(animationSpec = spatialSizeSpec),
         ) {
             if (nextPrayer != null) {
+                val windowStartInstant = remember(schedule, nextPrayer) {
+                    resolvePrayerWindowStart(schedule = schedule, nextPrayer = nextPrayer)
+                }
+                val countdownRemainingProvider = remember(nextPrayer.instant, nowProvider) {
+                    {
+                        val raw = Duration.between(nowProvider(), nextPrayer.instant)
+                        if (raw.isNegative) Duration.ZERO else raw
+                    }
+                }
                 Column {
                     Spacer(modifier = Modifier.height(12.dp))
-                    DetailHeroCard(
+                    PrayerCountdownHeroCard(
                         nextPrayer = nextPrayer,
                         scheduleDate = schedule.date,
                         use24HourFormat = use24HourFormat,
+                        countdownRemainingProvider = countdownRemainingProvider,
+                        windowStartInstant = windowStartInstant,
                         nowProvider = nowProvider,
                         locale = activeLocale,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -495,132 +501,6 @@ private fun DetailLiveClockRow(
 }
 
 @Composable
-private fun DetailHeroCard(
-    nextPrayer: PrayerItem,
-    scheduleDate: LocalDate,
-    use24HourFormat: Boolean,
-    nowProvider: () -> Instant,
-    locale: Locale,
-) {
-    val prayerName = stringResource(getPrayerDisplayNameResId(nextPrayer.type, scheduleDate))
-    val nextLabelRes = if (nextPrayer.type.isActualPrayer) R.string.next_prayer else R.string.next_time
-
-    ElevatedCard(
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(nextLabelRes),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            AnimatedRollingText(
-                text = prayerName,
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            AnimatedTimeRow(
-                localTime = nextPrayer.localTime,
-                use24HourFormat = use24HourFormat,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                locale = locale,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Surface(
-                shape = MaterialTheme.shapes.full,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = stringResource(R.string.time_icon_desc),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    DetailCountdownDigits(
-                        targetInstant = nextPrayer.instant,
-                        nowProvider = nowProvider,
-                        locale = locale,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailCountdownDigits(
-    targetInstant: Instant,
-    nowProvider: () -> Instant,
-    locale: Locale,
-) {
-    val now = nowProvider()
-    val raw = Duration.between(now, targetInstant)
-    val duration = if (raw.isNegative) Duration.ZERO else raw
-    val totalSec = duration.seconds
-    val hours = totalSec / 3600
-    val minutes = (totalSec % 3600) / 60
-    val seconds = totalSec % 60
-
-    val zeroDigit = getCachedDecimalStyle(locale).zeroDigit
-    val digitStyle = MaterialTheme.typography.displaySmallEmphasized.withTabularFigures()
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            NumberDigitRow(
-                numberString = formatTwoDigits(hours, zeroDigit),
-                style = digitStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                countDown = true,
-            )
-            Text(
-                text = stringResource(R.string.time_separator),
-                style = digitStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            NumberDigitRow(
-                numberString = formatTwoDigits(minutes, zeroDigit),
-                style = digitStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                countDown = true,
-            )
-            Text(
-                text = stringResource(R.string.time_separator),
-                style = digitStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            NumberDigitRow(
-                numberString = formatTwoDigits(seconds, zeroDigit),
-                style = digitStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                countDown = true,
-            )
-        }
-    }
-}
-
-@Composable
 private fun DetailPrayerRow(
     prayerItem: PrayerItem,
     date: LocalDate,
@@ -665,8 +545,12 @@ private fun DetailPrayerRow(
     }
 
     val haptic = LocalHapticFeedback.current
-    val nextBadgeShape = rememberSunnyBadgeShape()
-    val iconBadgeShape = if (prayerItem.isNext) nextBadgeShape else CircleShape
+    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val badgeMorphProgressState = animateFloatAsState(
+        targetValue = if (prayerItem.isNext) 1f else 0f,
+        animationSpec = effectsFloatSpec,
+        label = "DetailPrayerBadgeMorph",
+    )
     val shapes = rememberExpressiveSegmentedShapes(
         index = segmentIndex,
         count = segmentCount,
@@ -690,14 +574,10 @@ private fun DetailPrayerRow(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(iconBadgeShape)
-                        .drawBehind {
-                            drawRect(iconContainerColorState.value)
-                        },
-                    contentAlignment = Alignment.Center,
+                ExpressiveMorphingCircleSunnyBadge(
+                    progress = { badgeMorphProgressState.value },
+                    color = { iconContainerColorState.value },
+                    modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
                         imageVector = getPrayerIcon(prayerItem.type),
