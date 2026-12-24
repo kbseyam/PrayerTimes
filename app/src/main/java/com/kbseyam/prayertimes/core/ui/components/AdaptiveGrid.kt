@@ -10,6 +10,18 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 
+fun calculateAdaptiveColumnCount(
+    availableWidth: Dp,
+    minCellWidth: Dp,
+    columnGap: Dp = 0.dp,
+): Int {
+    val safeMinCellWidth = minCellWidth.coerceAtLeast(1.dp)
+    val safeColumnGap = columnGap.coerceAtLeast(0.dp)
+    return ((availableWidth + safeColumnGap) / (safeMinCellWidth + safeColumnGap))
+        .toInt()
+        .coerceAtLeast(1)
+}
+
 /**
  * Eager, non-lazy adaptive grid layout matching `GridCells.Adaptive(minCellWidth)` column sizing
  * without nested lazy-scrolling overhead. Measures children directly so animated height changes
