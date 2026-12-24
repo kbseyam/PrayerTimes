@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -30,16 +30,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,16 +52,20 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
@@ -72,6 +74,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -91,14 +97,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -136,6 +137,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveHorizontalFloatingToolbar
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
@@ -340,108 +342,83 @@ fun WidgetConfigScreen(
                 ),
             )
         },
-        bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
+        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = {
+            ExpressiveHorizontalFloatingToolbar(
+                expanded = true,
+                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                    toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(
-                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
-                            ),
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
+                val cancelButton: @Composable () -> Unit = {
+                    TextButton(
+                        onClick = onCancel,
+                        enabled = !isSaving,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
-                            .widthIn(max = 652.dp + (horizontalPadding * 2))
-                            .fillMaxWidth()
-                            .padding(horizontal = horizontalPadding, vertical = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .defaultMinSize(minHeight = 48.dp)
+                            .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
                     ) {
-                        val cancelButton: @Composable () -> Unit = {
-                            OutlinedButton(
-                                onClick = onCancel,
-                                enabled = !isSaving,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.widget_config_cancel),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            propagateMinConstraints = true,
-                        ) {
-                            if (isDesktop && !isSaving) {
-                                AdaptivePlainTooltip(
-                                    tooltipText = stringResource(R.string.widget_config_cancel_tooltip),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    content = cancelButton,
-                                )
-                            } else {
-                                cancelButton()
-                            }
-                        }
-
-                        val saveButton: @Composable () -> Unit = {
-                            Button(
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSave()
-                                },
-                                enabled = !isSaving,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
-                            ) {
-                                if (isSaving) {
-                                    ExpressiveLoadingIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        color = LocalContentColor.current,
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                }
-                                Text(
-                                    text = stringResource(R.string.widget_config_save),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier.weight(1f),
-                            propagateMinConstraints = true,
-                        ) {
-                            if (isDesktop && !isSaving) {
-                                AdaptivePlainTooltip(
-                                    tooltipText = stringResource(R.string.widget_config_save_tooltip),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    content = saveButton,
-                                )
-                            } else {
-                                saveButton()
-                            }
-                        }
+                        Text(
+                            text = stringResource(R.string.widget_config_cancel),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
+                }
+                if (isDesktop && !isSaving) {
+                    AdaptivePlainTooltip(
+                        tooltipText = stringResource(R.string.widget_config_cancel_tooltip),
+                        content = cancelButton,
+                    )
+                } else {
+                    cancelButton()
+                }
+
+                Spacer(modifier = Modifier.width(4.dp))
+
+                val saveButton: @Composable () -> Unit = {
+                    Button(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSave()
+                        },
+                        enabled = !isSaving,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
+                    ) {
+                        if (isSaving) {
+                            ExpressiveLoadingIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = LocalContentColor.current,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = stringResource(R.string.widget_config_save),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (isDesktop && !isSaving) {
+                    AdaptivePlainTooltip(
+                        tooltipText = stringResource(R.string.widget_config_save_tooltip),
+                        content = saveButton,
+                    )
+                } else {
+                    saveButton()
                 }
             }
         },
     ) { innerPadding ->
+        val floatingToolbarClearance = 88.dp
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
@@ -472,7 +449,7 @@ fun WidgetConfigScreen(
                             .verticalScroll(previewScrollState)
                             .padding(
                                 top = innerPadding.calculateTopPadding() + 16.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                                bottom = innerPadding.calculateBottomPadding() + floatingToolbarClearance,
                             ),
                     )
 
@@ -482,7 +459,7 @@ fun WidgetConfigScreen(
                             .verticalScroll(optionsScrollState)
                             .padding(
                                 top = innerPadding.calculateTopPadding() + 16.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+                                bottom = innerPadding.calculateBottomPadding() + floatingToolbarClearance,
                             ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -523,8 +500,10 @@ fun WidgetConfigScreen(
                             .fillMaxWidth()
                             .padding(
                                 innerPadding + PaddingValues(
-                                    horizontal = horizontalPadding,
-                                    vertical = 16.dp,
+                                    start = horizontalPadding,
+                                    top = 16.dp,
+                                    end = horizontalPadding,
+                                    bottom = floatingToolbarClearance,
                                 ),
                             ),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -670,7 +649,9 @@ private fun WidgetLivePreviewSection(
             )
     }
     val previewCityName = schedule?.locationData?.getLocalizedCityName(context) ?: fallbackCityName
-    val previewHijriDate = formatHijriDate(context, schedule?.hijrahDate)
+    val previewHijriDate = remember(context, schedule?.hijrahDate, activeLocale) {
+        formatHijriDate(context, schedule?.hijrahDate, activeLocale)
+    }
 
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val widgetBackgroundState = animateColorAsState(
@@ -1585,23 +1566,91 @@ private fun WidgetThemeSelectorCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
+            val entries = WidgetThemeMode.entries
+            val outerCorner = 16.dp
+            val innerCorner = 6.dp
+            val pressedCorner = 10.dp
+            val checkedShape = MaterialTheme.shapes.large
+            val pressedShape = RoundedCornerShape(pressedCorner)
+            val themeItems = entries.mapIndexed { index, mode ->
+                val fullName = stringResource(mode.displayNameResId)
+                val shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes(
+                        shape = RoundedCornerShape(
+                            topStart = outerCorner,
+                            bottomStart = outerCorner,
+                            topEnd = innerCorner,
+                            bottomEnd = innerCorner,
+                        ),
+                        pressedShape = pressedShape,
+                        checkedShape = checkedShape,
+                    )
+                    entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes(
+                        shape = RoundedCornerShape(
+                            topStart = innerCorner,
+                            bottomStart = innerCorner,
+                            topEnd = outerCorner,
+                            bottomEnd = outerCorner,
+                        ),
+                        pressedShape = pressedShape,
+                        checkedShape = checkedShape,
+                    )
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+                        shape = RoundedCornerShape(innerCorner),
+                        pressedShape = pressedShape,
+                        checkedShape = checkedShape,
+                    )
+                }
+                Triple(mode, fullName, shapes)
+            }
+            ButtonGroup(
+                overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                WidgetThemeMode.entries.forEach { mode ->
-                    WidgetThemeOptionCard(
-                        mode = mode,
-                        isSelected = mode == selectedMode,
-                        lightPreviewScheme = lightPreviewScheme,
-                        darkPreviewScheme = darkPreviewScheme,
-                        onSelect = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectMode(mode)
+                themeItems.forEach { item ->
+                    val mode = item.first
+                    val fullName = item.second
+                    val buttonShapes = item.third
+                    val isSelected = mode == selectedMode
+                    customItem(
+                        buttonGroupContent = {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            WidgetThemeOptionCard(
+                                mode = mode,
+                                isSelected = isSelected,
+                                shapes = buttonShapes,
+                                interactionSource = interactionSource,
+                                lightPreviewScheme = lightPreviewScheme,
+                                darkPreviewScheme = darkPreviewScheme,
+                                onSelect = {
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectMode(mode)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .animateWidth(
+                                        interactionSource = interactionSource,
+                                        compressionLimit = 8.dp,
+                                    ),
+                            )
                         },
-                        modifier = Modifier.weight(1f),
+                        menuContent = { menuState ->
+                            DropdownMenuItem(
+                                text = { Text(text = fullName) },
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSelectMode(mode)
+                                    }
+                                    menuState.dismiss()
+                                },
+                            )
+                        },
                     )
                 }
             }
@@ -1620,6 +1669,8 @@ private fun WidgetThemeSelectorCard(
 private fun WidgetThemeOptionCard(
     mode: WidgetThemeMode,
     isSelected: Boolean,
+    shapes: ToggleButtonShapes,
+    interactionSource: MutableInteractionSource,
     lightPreviewScheme: ColorScheme,
     darkPreviewScheme: ColorScheme,
     onSelect: () -> Unit,
@@ -1628,72 +1679,28 @@ private fun WidgetThemeOptionCard(
     val fullName = stringResource(mode.displayNameResId)
     val shortName = stringResource(mode.shortNameResId)
 
-    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val containerColorState = animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        animationSpec = colorAnimationSpec,
-        label = "WidgetThemeOptionContainer",
-    )
-
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-
-    val borderColorState = animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant
-        },
-        animationSpec = colorAnimationSpec,
-        label = "WidgetThemeOptionBorder",
-    )
-
-    val optionShape = MaterialTheme.shapes.medium
-
-    Box(
+    ToggleButton(
+        checked = isSelected,
+        onCheckedChange = { onSelect() },
+        shapes = shapes,
+        interactionSource = interactionSource,
+        colors = ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+        contentPadding = PaddingValues(8.dp),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(optionShape)
-            .drawWithCache {
-                val strokePx = 2.dp.toPx()
-                val halfStroke = strokePx / 2f
-                val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
-                val borderTopLeft = Offset(halfStroke, halfStroke)
-                val borderSize = Size(size.width - strokePx, size.height - strokePx)
-                val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
-                val borderStroke = Stroke(width = strokePx)
-                onDrawBehind {
-                    drawRect(containerColorState.value)
-                    drawRoundRect(
-                        color = borderColorState.value,
-                        topLeft = borderTopLeft,
-                        size = borderSize,
-                        cornerRadius = borderCornerRadius,
-                        style = borderStroke,
-                    )
-                }
-            }
             .pointerHoverIcon(PointerIcon.Hand)
-            .selectable(
-                selected = isSelected,
-                onClick = onSelect,
-                role = Role.RadioButton,
-            )
             .semantics {
                 contentDescription = fullName
+                role = Role.RadioButton
             },
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             WidgetOptionMiniPreview(
@@ -1709,7 +1716,6 @@ private fun WidgetThemeOptionCard(
             Text(
                 text = shortName,
                 style = MaterialTheme.typography.labelLarge,
-                color = contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1818,26 +1824,26 @@ private fun MiniSwatchBody(
         modifier = modifier
             .background(colorScheme.surface)
             .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(12.dp)
+                .weight(1.3f)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.primaryContainer),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .weight(0.9f)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.surfaceVariant),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .weight(0.9f)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .background(colorScheme.surfaceVariant),
         )
@@ -1921,26 +1927,6 @@ private fun WidgetDisplayToggleRow(
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
-    val containerColorState = animateColorAsState(
-        targetValue = if (checked) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "WidgetDisplayToggleContainer",
-    )
-    val contentColor = if (checked) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val subtitleColor = if (checked) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
     ExpressiveSegmentedListItem(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -1949,12 +1935,34 @@ private fun WidgetDisplayToggleRow(
             count = segmentCount,
         ),
         colors = expressiveSegmentedColors(
-            containerColor = Color.Transparent,
-            contentColor = contentColor,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = contentColor,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            leadingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingContentColor = MaterialTheme.colorScheme.primary,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
-        contentPadding = PaddingValues(0.dp),
+        leadingContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+            )
+        },
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
@@ -1963,46 +1971,12 @@ private fun WidgetDisplayToggleRow(
                 role = Role.Switch
             },
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawRect(containerColorState.value)
-                }
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (checked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = subtitleColor,
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -2125,26 +2099,6 @@ private fun WidgetCityOptionRow(
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
-    val containerColorState = animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
-        label = "WidgetCityOptionContainer",
-    )
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val subtitleColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
     ExpressiveSegmentedListItem(
         selected = isSelected,
         onClick = onClick,
@@ -2153,52 +2107,35 @@ private fun WidgetCityOptionRow(
             count = segmentCount,
         ),
         colors = expressiveSegmentedColors(
-            containerColor = Color.Transparent,
-            contentColor = contentColor,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = contentColor,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            leadingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedLeadingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        contentPadding = PaddingValues(0.dp),
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .pointerHoverIcon(PointerIcon.Hand),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawRect(containerColorState.value)
-                }
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        leadingContent = {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = contentColor,
                 modifier = Modifier.size(24.dp),
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        },
+        supportingContent = if (subtitle.isNotBlank()) {
+            {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = contentColor,
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (subtitle.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = subtitleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
-            Spacer(modifier = Modifier.width(8.dp))
+        } else {
+            null
+        },
+        trailingContent = {
             RadioButton(
                 selected = isSelected,
                 onClick = null,
@@ -2207,7 +2144,17 @@ private fun WidgetCityOptionRow(
                     unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
             )
-        }
+        },
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .pointerHoverIcon(PointerIcon.Hand),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
