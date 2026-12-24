@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +25,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.AsrJuristic
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 
 @Composable
@@ -66,21 +68,21 @@ fun MadhabSelectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap),
             ) {
                 entries.forEachIndexed { index, madhab ->
                     val isSelected = madhab == selectedMadhab
-                    SegmentedListItem(
+                    ExpressiveSegmentedListItem(
                         selected = isSelected,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelectMadhab(madhab)
                         },
-                        shapes = ListItemDefaults.segmentedShapes(
+                        shapes = rememberExpressiveSegmentedShapes(
                             index = index,
                             count = entries.size,
                         ),
-                        colors = ListItemDefaults.segmentedColors(
+                        colors = expressiveSegmentedColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer,
                             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                             selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,

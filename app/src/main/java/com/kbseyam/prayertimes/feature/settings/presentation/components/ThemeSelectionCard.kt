@@ -3,6 +3,7 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Check
@@ -37,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,9 +63,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DarkThemeConfig
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.model.shortNameResId
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -168,7 +173,12 @@ private fun ThemeOptionCard(
         label = "ThemeOptionBorderColor",
     )
 
-    val optionShape = MaterialTheme.shapes.medium
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isSelected) 16.dp else 12.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>(),
+        label = "ThemeOptionCornerRadius",
+    )
+    val optionShape = RoundedCornerShape(cornerRadius)
 
     Box(
         modifier = modifier
@@ -177,7 +187,7 @@ private fun ThemeOptionCard(
             .drawWithCache {
                 val strokePx = 2.dp.toPx()
                 val halfStroke = strokePx / 2f
-                val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
+                val radiusPx = (cornerRadius.toPx() - halfStroke).coerceAtLeast(0f)
                 val borderTopLeft = Offset(halfStroke, halfStroke)
                 val borderSize = Size(size.width - strokePx, size.height - strokePx)
                 val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
@@ -292,6 +302,7 @@ private fun ThemeMiniPreview(
 
         val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         val spatialFloatSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+        val checkBadgeShape = rememberCookie9SidedBadgeShape()
         AnimatedVisibility(
             visible = isSelected,
             enter = fadeIn(animationSpec = effectsFloatSpec) +
@@ -303,10 +314,10 @@ private fun ThemeMiniPreview(
                 .padding(4.dp),
         ) {
             Surface(
-                shape = CircleShape,
+                shape = checkBadgeShape,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

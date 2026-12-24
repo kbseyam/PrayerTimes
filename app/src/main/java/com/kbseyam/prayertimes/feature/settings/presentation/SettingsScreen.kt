@@ -259,8 +259,8 @@ fun SettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 840.dp)
+                    .fillMaxWidth()
                     .padding(
                         innerPadding + PaddingValues(
                             start = horizontalPadding,
@@ -318,6 +318,7 @@ fun SettingsScreen(
                     minCellWidth = 340.dp,
                     rowGap = 16.dp,
                     columnGap = 16.dp,
+                    equalizeRowHeights = true,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     CalculationMethodDropdown(
@@ -325,15 +326,15 @@ fun SettingsScreen(
                         onSelectMethod = onSelectCalculationMethod,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    HighLatitudeRuleDropdown(
+                        selectedRule = uiState.selectedHighLatitudeRule,
+                        onSelectRule = onSelectHighLatitudeRule,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     MadhabSelectionCard(
                         selectedMadhab = uiState.selectedMadhab,
                         onSelectMadhab = onSelectMadhab,
                         haptic = haptic,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    HighLatitudeRuleDropdown(
-                        selectedRule = uiState.selectedHighLatitudeRule,
-                        onSelectRule = onSelectHighLatitudeRule,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -467,6 +468,25 @@ private fun SettingsScreenPreviewTablet() {
 @Preview(name = "Font Scale 1.5x", showBackground = true, fontScale = 1.5f)
 @Composable
 private fun SettingsScreenPreviewFontScaled() {
+    PrayerTimesTheme {
+        SettingsScreen(
+            uiState = sampleSettingsUiState,
+            onSelectCalculationMethod = {},
+            onSelectMadhab = {},
+            onSelectHighLatitudeRule = {},
+            onUpdateHijriOffset = {},
+            onToggleLocationMode = {},
+            onSelectDarkTheme = {},
+            onAutoConfigureForCountry = {},
+            onNavigateToAlarmSettings = {},
+            onNavigateToCitySearch = {},
+        )
+    }
+}
+
+@Preview(name = "Arabic RTL - Phone", showBackground = true, locale = "ar")
+@Composable
+private fun SettingsScreenPreviewArabicRtl() {
     PrayerTimesTheme {
         SettingsScreen(
             uiState = sampleSettingsUiState,

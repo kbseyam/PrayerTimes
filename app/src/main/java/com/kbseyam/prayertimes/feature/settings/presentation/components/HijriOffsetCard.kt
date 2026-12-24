@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
+import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 
 @Composable
@@ -68,11 +69,12 @@ fun HijriOffsetCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             val offsetItems = offsets.mapIndexed { index, offset ->
-                val label = when {
+                val rawLabel = when {
                     offset == 0 -> stringResource(R.string.settings_hijri_offset_short_zero, 0)
                     offset > 0 -> stringResource(R.string.settings_hijri_offset_short_plus, offset)
                     else -> stringResource(R.string.settings_hijri_offset_short_minus, offset)
                 }
+                val label = isolateLtr(rawLabel)
                 val buttonShapes = when (index) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     offsets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

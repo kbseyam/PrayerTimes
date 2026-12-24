@@ -3,15 +3,13 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -29,19 +27,14 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -51,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,7 +54,11 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -124,7 +122,7 @@ fun LocationModeCard(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            val modeColors = ListItemDefaults.segmentedColors(
+            val modeColors = expressiveSegmentedColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                 selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -134,15 +132,15 @@ fun LocationModeCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap),
             ) {
-                SegmentedListItem(
+                ExpressiveSegmentedListItem(
                     selected = !isCustomLocation,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleLocationMode(false)
                     },
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                    shapes = rememberExpressiveSegmentedShapes(index = 0, count = 2),
                     colors = modeColors,
                     leadingContent = {
                         RadioButton(
@@ -172,13 +170,13 @@ fun LocationModeCard(
                     )
                 }
 
-                SegmentedListItem(
+                ExpressiveSegmentedListItem(
                     selected = isCustomLocation,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onToggleLocationMode(true)
                     },
-                    shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                    shapes = rememberExpressiveSegmentedShapes(index = 1, count = 2),
                     colors = modeColors,
                     leadingContent = {
                         RadioButton(
@@ -201,84 +199,68 @@ fun LocationModeCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            val manualCityText = if (savedManualCity != null) {
-                val cityName = remember(savedManualCity, activeLocale) {
-                    savedManualCity.getLocalizedCityName(activeLocale)
-                }
-                val countryName = remember(savedManualCity, activeLocale) {
-                    savedManualCity.getLocalizedCountryName(activeLocale)
-                }
-                if (countryName.isNotBlank()) {
-                    stringResource(R.string.location_city_country_format, cityName, countryName)
+            val manualCityName = remember(savedManualCity, activeLocale) {
+                savedManualCity?.getLocalizedCityName(activeLocale)
+            }
+            val manualCountryName = remember(savedManualCity, activeLocale) {
+                savedManualCity?.getLocalizedCountryName(activeLocale)
+            }
+            val manualCityText = if (manualCityName != null) {
+                if (!manualCountryName.isNullOrBlank()) {
+                    stringResource(R.string.location_city_country_format, manualCityName, manualCountryName)
                 } else {
-                    cityName
+                    manualCityName
                 }
             } else {
                 stringResource(R.string.settings_select_city)
             }
 
-            val effectsColorSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-            val selectorContainerColorState = animateColorAsState(
-                targetValue = if (isCustomLocation) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            ExpressiveSegmentedListItem(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectManualCityClick()
                 },
-                animationSpec = effectsColorSpec,
-                label = "LocationModeSelectorContainerColor",
-            )
-            val selectorContentColor = if (isCustomLocation) {
-                MaterialTheme.colorScheme.onSecondaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            }
-
-            Box(
+                enabled = isCustomLocation,
+                shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
+                colors = expressiveSegmentedColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    disabledLeadingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    disabledTrailingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = stringResource(R.string.settings_manual_city_desc),
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                trailingContent = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp)
                     .defaultMinSize(minHeight = 48.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .drawBehind {
-                        drawRect(selectorContainerColorState.value)
-                    }
                     .pointerHoverIcon(if (isCustomLocation) PointerIcon.Hand else PointerIcon.Default)
-                    .clickable(
-                        enabled = isCustomLocation,
-                        role = Role.Button,
-                    ) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectManualCityClick()
-                    }
-                    .semantics(mergeDescendants = true) {},
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Button
+                    },
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = stringResource(R.string.settings_manual_city_desc),
-                        tint = selectorContentColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = manualCityText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = selectorContentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = selectorContentColor,
-                    )
-                }
+                Text(
+                    text = manualCityText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()

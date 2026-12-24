@@ -32,8 +32,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
@@ -56,6 +57,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -73,7 +76,8 @@ import com.kbseyam.prayertimes.core.alarm.PrayerAlarmReceiver
 import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.evaluateNotificationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
@@ -228,14 +232,17 @@ fun AlarmSettingsScreen(
                 navigationIcon = {
                     if (showBackButton) {
                         val backLabel = stringResource(R.string.alarm_settings_back)
-                        TooltipIconButton(
-                            tooltipText = backLabel,
-                            onClick = onNavigateBack,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = backLabel,
-                            )
+                        AdaptivePlainTooltip(tooltipText = backLabel) {
+                            FilledTonalIconButton(
+                                onClick = onNavigateBack,
+                                shapes = IconButtonDefaults.shapes(),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = backLabel,
+                                )
+                            }
                         }
                     }
                 },
@@ -261,8 +268,8 @@ fun AlarmSettingsScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 840.dp)
+                    .fillMaxWidth()
                     .padding(
                         innerPadding + PaddingValues(
                             start = horizontalPadding,
@@ -387,7 +394,7 @@ fun AlarmSettingsScreen(
 
                     AdaptiveGrid(
                         minCellWidth = minCellWidth,
-                        rowGap = if (isSingleColumn) ListItemDefaults.SegmentedGap else 16.dp,
+                        rowGap = if (isSingleColumn) ExpressiveSegmentedListGap else 16.dp,
                         columnGap = columnGap,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -549,6 +556,19 @@ private fun AlarmSettingsScreenPreviewTablet() {
 @Composable
 private fun AlarmSettingsScreenPreviewFontScaled() {
     PrayerTimesTheme {
+        AlarmSettingsScreen(
+            uiState = sampleAlarmSettingsUiState,
+            onToggleMasterNotification = {},
+            onTogglePrayerNotification = { _, _ -> },
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Alarm Settings Arabic RTL", locale = "ar", showBackground = true)
+@Composable
+private fun AlarmSettingsScreenPreviewArabicRtl() {
+    PrayerTimesTheme(darkTheme = false) {
         AlarmSettingsScreen(
             uiState = sampleAlarmSettingsUiState,
             onToggleMasterNotification = {},

@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,13 +33,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.nameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 
@@ -107,28 +106,30 @@ fun PrayerAlarmCard(
         label = "PrayerAlarmStatusColorAnimation",
     )
 
-    SegmentedListItem(
-        onClick = {
+    ExpressiveSegmentedListItem(
+        checked = isPrayerEnabled,
+        onCheckedChange = { checked ->
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onToggle(!isPrayerEnabled)
+            onToggle(checked)
         },
         enabled = isMasterEnabled,
-        shapes = ListItemDefaults.segmentedShapes(
+        shapes = rememberExpressiveSegmentedShapes(
             index = segmentIndex,
             count = segmentCount,
         ),
-        colors = ListItemDefaults.segmentedColors(
+        colors = expressiveSegmentedColors(
             containerColor = Color.Transparent,
             contentColor = contentColor,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = contentColor,
+            selectedContainerColor = Color.Transparent,
+            selectedContentColor = contentColor,
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = modifier
             .pointerHoverIcon(if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default)
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
-                toggleableState = ToggleableState(isPrayerEnabled)
             },
     ) {
         Row(
