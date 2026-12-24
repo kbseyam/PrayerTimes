@@ -44,13 +44,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -65,8 +65,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -80,7 +82,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -93,10 +94,15 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
+import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import kotlinx.collections.immutable.persistentListOf
@@ -299,7 +305,7 @@ fun CitySearchScreen(
                             ),
                             horizontalArrangement = Arrangement.spacedBy(columnGap),
                             verticalArrangement = Arrangement.spacedBy(
-                                if (isSingleColumn) ListItemDefaults.SegmentedGap else 8.dp,
+                                if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp,
                             ),
                         ) {
                             val showLocalSection = !uiState.isSearchMode && uiState.localCities.isNotEmpty()
@@ -489,7 +495,7 @@ private fun CitySearchTopBar(
         onHasSearchQueryChanged(hasSearchQuery)
     }
 
-    val topBarContainerColor by animateColorAsState(
+    val topBarContainerColorState = animateColorAsState(
         targetValue = if (isScrolled) {
             MaterialTheme.colorScheme.surfaceContainer
         } else {
@@ -500,7 +506,10 @@ private fun CitySearchTopBar(
     )
 
     Surface(
-        color = topBarContainerColor,
+        color = Color.Transparent,
+        modifier = Modifier.drawBehind {
+            drawRect(topBarContainerColorState.value)
+        },
     ) {
         Box(
             modifier = Modifier
@@ -514,10 +523,10 @@ private fun CitySearchTopBar(
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .widthIn(max = 840.dp)
+                    .fillMaxWidth()
                     .padding(
-                        start = 4.dp,
+                        start = (horizontalPadding - 4.dp).coerceAtLeast(4.dp),
                         end = horizontalPadding,
                         top = 8.dp,
                         bottom = 12.dp,
@@ -525,17 +534,20 @@ private fun CitySearchTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val backLabel = stringResource(R.string.city_search_back)
-                TooltipIconButton(
-                    tooltipText = backLabel,
-                    onClick = onNavigateBack,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = backLabel,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
+                AdaptivePlainTooltip(tooltipText = backLabel) {
+                    FilledTonalIconButton(
+                        onClick = onNavigateBack,
+                        shapes = IconButtonDefaults.shapes(),
+                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = backLabel,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 OutlinedTextField(
                     state = textFieldState,
                     modifier = Modifier
@@ -621,38 +633,22 @@ private fun CityResultItem(
         city.getLocalizedCountryName(activeLocale)
     }
 
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val supportingColor = if (isSelected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val leadingColor = if (isSelected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-
-    SegmentedListItem(
+    ExpressiveSegmentedListItem(
+        selected = isSelected,
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(
+        shapes = rememberExpressiveSegmentedShapes(
             index = segmentIndex,
             count = segmentCount,
         ),
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            supportingContentColor = supportingColor,
-            leadingContentColor = leadingColor,
+        colors = expressiveSegmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            leadingContentColor = MaterialTheme.colorScheme.primary,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         leadingContent = {
             Icon(
@@ -681,9 +677,7 @@ private fun CityResultItem(
         },
         modifier = modifier
             .pointerHoverIcon(PointerIcon.Hand)
-            .semantics(mergeDescendants = true) {
-                selected = isSelected
-            },
+            .semantics(mergeDescendants = true) {},
     ) {
         Text(
             text = localizedCityName,
@@ -803,6 +797,27 @@ private fun CitySearchScreenPreviewFontScaled() {
             searchQuery = "",
             uiState = CitySearchUiState(
                 cities = sampleCities,
+                isSearchMode = false,
+                savedManualCityId = 104515,
+                isLoading = false,
+            ),
+            onSearchQueryChange = {},
+            onClearSearch = {},
+            onCityClick = {},
+            onNavigateBack = {},
+        )
+    }
+}
+
+@Preview(name = "Arabic RTL - Phone", showBackground = true, locale = "ar")
+@Composable
+private fun CitySearchScreenPreviewArabicRtl() {
+    PrayerTimesTheme(darkTheme = false) {
+        CitySearchScreen(
+            searchQuery = "",
+            uiState = CitySearchUiState(
+                localCities = persistentListOf(sampleCities[0], sampleCities[1]),
+                cities = persistentListOf(sampleCities[2]),
                 isSearchMode = false,
                 savedManualCityId = 104515,
                 isLoading = false,
