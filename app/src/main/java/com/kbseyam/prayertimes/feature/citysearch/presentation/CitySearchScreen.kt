@@ -2,7 +2,6 @@ package com.kbseyam.prayertimes.feature.citysearch.presentation
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -22,17 +20,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -44,13 +38,13 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -65,10 +59,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -82,8 +74,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -95,13 +87,17 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveAppBarWithSearch
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSearchInputField
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSearchBarState
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -454,6 +450,7 @@ private fun CitySearchEmptyState(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CitySearchTopBar(
     searchQueryFlow: StateFlow<String>,
@@ -470,6 +467,7 @@ private fun CitySearchTopBar(
 ) {
     val searchQueryState = searchQueryFlow.collectAsStateWithLifecycle()
     val textFieldState = rememberTextFieldState(initialText = searchQueryState.value)
+    val searchBarState = rememberExpressiveSearchBarState(initialExpanded = true)
     val currentOnSearchQueryChange by rememberUpdatedState(onSearchQueryChange)
     val hasSearchQuery by remember {
         computedStateOf { textFieldState.text.isNotEmpty() }
@@ -495,127 +493,102 @@ private fun CitySearchTopBar(
         onHasSearchQueryChanged(hasSearchQuery)
     }
 
-    val topBarContainerColorState = animateColorAsState(
-        targetValue = if (isScrolled) {
+    val purposeDescription = stringResource(
+        if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+            R.string.city_search_add_label
+        } else {
+            R.string.city_search_label
+        },
+    )
+    val appBarColors = SearchBarDefaults.appBarWithSearchColors(
+        appBarContainerColor = if (isScrolled) {
             MaterialTheme.colorScheme.surfaceContainer
         } else {
             MaterialTheme.colorScheme.surface
         },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "CitySearchTopBarContainerColor",
+        searchBarColors = SearchBarDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
     )
 
-    Surface(
-        color = Color.Transparent,
-        modifier = Modifier.drawBehind {
-            drawRect(topBarContainerColorState.value)
-        },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                    ),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = 840.dp)
-                    .fillMaxWidth()
-                    .padding(
-                        start = (horizontalPadding - 4.dp).coerceAtLeast(4.dp),
-                        end = horizontalPadding,
-                        top = 8.dp,
-                        bottom = 12.dp,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val backLabel = stringResource(R.string.city_search_back)
-                AdaptivePlainTooltip(tooltipText = backLabel) {
-                    FilledTonalIconButton(
-                        onClick = onNavigateBack,
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = backLabel,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+    ExpressiveAppBarWithSearch(
+        colors = appBarColors,
+        contentPadding = PaddingValues(
+            start = (horizontalPadding - 12.dp).coerceAtLeast(0.dp),
+            end = (horizontalPadding - 8.dp).coerceAtLeast(0.dp),
+        ),
+        windowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+        ),
+        navigationIcon = {
+            val backLabel = stringResource(R.string.city_search_back)
+            AdaptivePlainTooltip(tooltipText = backLabel) {
+                FilledTonalIconButton(
+                    onClick = onNavigateBack,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = backLabel,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                OutlinedTextField(
-                    state = textFieldState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester),
-                    label = {
-                        Text(
-                            text = stringResource(
-                                if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
-                                    R.string.city_search_add_label
-                                } else {
-                                    R.string.city_search_label
-                                },
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.city_search_hint),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                        )
-                    },
-                    trailingIcon = {
-                        val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-                        AnimatedVisibility(
-                            visible = hasSearchQuery,
-                            enter = fadeIn(animationSpec = effectsFloatSpec),
-                            exit = fadeOut(animationSpec = effectsFloatSpec),
-                        ) {
-                            val clearLabel = stringResource(R.string.city_search_clear)
-                            val clearTooltip = stringResource(
-                                if (isDesktop) R.string.city_search_clear_tooltip else R.string.city_search_clear,
-                            )
-                            TooltipIconButton(
-                                tooltipText = clearTooltip,
-                                onClick = {
-                                    textFieldState.clearText()
-                                    onClearSearch()
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = clearLabel,
-                                )
-                            }
-                        }
-                    },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    shape = MaterialTheme.shapes.full,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    onKeyboardAction = { onSearchAction() },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                )
             }
-        }
-    }
+        },
+        inputField = {
+            ExpressiveSearchInputField(
+                textFieldState = textFieldState,
+                searchBarState = searchBarState,
+                onSearch = { onSearchAction() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .semantics {
+                        contentDescription = purposeDescription
+                    },
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.city_search_hint),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                    )
+                },
+                trailingIcon = {
+                    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                    AnimatedVisibility(
+                        visible = hasSearchQuery,
+                        enter = fadeIn(animationSpec = effectsFloatSpec),
+                        exit = fadeOut(animationSpec = effectsFloatSpec),
+                    ) {
+                        val clearLabel = stringResource(R.string.city_search_clear)
+                        val clearTooltip = stringResource(
+                            if (isDesktop) R.string.city_search_clear_tooltip else R.string.city_search_clear,
+                        )
+                        TooltipIconButton(
+                            tooltipText = clearTooltip,
+                            onClick = {
+                                textFieldState.clearText()
+                                onClearSearch()
+                            },
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = clearLabel,
+                            )
+                        }
+                    }
+                },
+                colors = appBarColors.searchBarColors.inputFieldColors,
+            )
+        },
+    )
 }
 
 @Composable
@@ -666,11 +639,21 @@ private fun CityResultItem(
         },
         trailingContent = if (isSelected) {
             {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = stringResource(R.string.selected_icon_desc),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+                val badgeShape = rememberCookie9SidedBadgeShape()
+                Surface(
+                    shape = badgeShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = stringResource(R.string.selected_icon_desc),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
             }
         } else {
             null
