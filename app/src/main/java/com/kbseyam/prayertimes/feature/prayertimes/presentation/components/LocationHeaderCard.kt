@@ -1,6 +1,10 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +30,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -79,25 +82,32 @@ fun LocationHeaderCard(
     context: Context = LocalContext.current,
     locale: Locale = LocalConfiguration.current.locales[0],
 ) {
-    ElevatedCard(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+    val floatEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+        ElevatedCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics(mergeDescendants = true) {},
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -161,27 +171,30 @@ fun LocationHeaderCard(
                             },
                         ),
                     ) {
-                        if (isLoadingLocation) {
-                            ExpressiveLoadingIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = refreshLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+                        AnimatedContent(
+                            targetState = isLoadingLocation,
+                            transitionSpec = {
+                                fadeIn(floatEffectsSpec) togetherWith fadeOut(floatEffectsSpec)
+                            },
+                            label = "PrayerTimesLocationRefreshIcon",
+                        ) { loading ->
+                            if (loading) {
+                                ExpressiveLoadingIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = refreshLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }
             }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 12.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+        }
 
             val previousDayLabel = stringResource(R.string.nav_previous_day)
             val nextDayLabel = stringResource(R.string.nav_next_day)
@@ -320,7 +333,6 @@ fun LocationHeaderCard(
                     },
                 )
             }
-        }
     }
 }
 
