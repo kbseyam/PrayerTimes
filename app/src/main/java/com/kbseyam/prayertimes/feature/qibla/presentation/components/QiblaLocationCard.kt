@@ -2,15 +2,17 @@ package com.kbseyam.prayertimes.feature.qibla.presentation.components
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
@@ -18,10 +20,7 @@ import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,6 +45,10 @@ import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
@@ -82,6 +84,7 @@ fun QiblaLocationCard(
     val isSensorAvailable = sensorAccuracy != CompassAccuracy.UNAVAILABLE
 
     val colorEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val floatEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val badgeContainerColor by animateColorAsState(
         targetValue = when (sensorAccuracy) {
             CompassAccuracy.HIGH, CompassAccuracy.MEDIUM -> MaterialTheme.colorScheme.secondaryContainer
@@ -100,48 +103,29 @@ fun QiblaLocationCard(
         animationSpec = colorEffectsSpec,
         label = "AccuracyBadgeContentColor",
     )
+    val rowColors = expressiveSegmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
 
-    ElevatedCard(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = stringResource(R.string.location_icon_desc),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    AnimatedRollingText(
-                        text = locationText,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        overflow = TextOverflow.Ellipsis,
-                        label = "QiblaLocationName",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
+        ExpressiveSegmentedListItem(
+            shapes = rememberExpressiveSegmentedShapes(index = 0, count = 2),
+            colors = rowColors,
+            verticalAlignment = Alignment.CenterVertically,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Rounded.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            trailingContent = {
                 val refreshLabel = stringResource(R.string.refresh_location)
                 val refreshTooltip = stringResource(
                     if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
@@ -159,42 +143,46 @@ fun QiblaLocationCard(
                             },
                         ),
                     ) {
-                        if (isLoadingLocation) {
-                            ExpressiveLoadingIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = refreshLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+                        AnimatedContent(
+                            targetState = isLoadingLocation,
+                            transitionSpec = {
+                                fadeIn(floatEffectsSpec) togetherWith fadeOut(floatEffectsSpec)
+                            },
+                            label = "QiblaLocationRefreshIcon",
+                        ) { loading ->
+                            if (loading) {
+                                ExpressiveLoadingIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = refreshLabel,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }
-            }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 12.dp),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AnimatedRollingText(
+                text = locationText,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                overflow = TextOverflow.Ellipsis,
+                label = "QiblaLocationName",
             )
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(R.string.qibla_sensor_accuracy_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+        ExpressiveSegmentedListItem(
+            shapes = rememberExpressiveSegmentedShapes(index = 1, count = 2),
+            colors = rowColors,
+            verticalAlignment = Alignment.CenterVertically,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            trailingContent = {
                 val accuracyChip: @Composable () -> Unit = {
                     AssistChip(
                         onClick = onCalibrationClick,
@@ -240,7 +228,16 @@ fun QiblaLocationCard(
                 } else {
                     accuracyChip()
                 }
-            }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.qibla_sensor_accuracy_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
