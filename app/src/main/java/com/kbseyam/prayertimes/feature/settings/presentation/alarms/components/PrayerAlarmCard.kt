@@ -3,13 +3,10 @@ package com.kbseyam.prayertimes.feature.settings.presentation.alarms.components
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
@@ -59,17 +56,6 @@ fun PrayerAlarmCard(
     val effectiveEnabled = isPrayerEnabled && isMasterEnabled
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
 
-    val targetContainerColor = if (effectiveEnabled) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-    val containerColorState = animateColorAsState(
-        targetValue = targetContainerColor,
-        animationSpec = colorAnimationSpec,
-        label = "PrayerAlarmContainerColor",
-    )
-
     val iconTintState = animateColorAsState(
         targetValue = if (effectiveEnabled) {
             MaterialTheme.colorScheme.primary
@@ -89,12 +75,6 @@ fun PrayerAlarmCard(
         animationSpec = colorAnimationSpec,
         label = "PrayerAlarmIconCircleColor",
     )
-
-    val contentColor = if (isMasterEnabled) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-    }
 
     val statusColorState = animateColorAsState(
         targetValue = if (effectiveEnabled) {
@@ -118,29 +98,15 @@ fun PrayerAlarmCard(
             count = segmentCount,
         ),
         colors = expressiveSegmentedColors(
-            containerColor = Color.Transparent,
-            contentColor = contentColor,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = contentColor,
-            selectedContainerColor = Color.Transparent,
-            selectedContentColor = contentColor,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            selectedContentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        contentPadding = PaddingValues(0.dp),
-        modifier = modifier
-            .pointerHoverIcon(if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default)
-            .semantics(mergeDescendants = true) {
-                role = Role.Switch
-            },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawRect(containerColorState.value)
-                }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        leadingContent = {
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -157,54 +123,55 @@ fun PrayerAlarmCard(
                     modifier = Modifier.size(24.dp),
                 )
             }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(titleResId),
-                    style = if (effectiveEnabled) {
-                        MaterialTheme.typography.titleMediumEmphasized
-                    } else {
-                        MaterialTheme.typography.titleMedium
-                    },
-                    color = contentColor,
+        },
+        supportingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    text = stringResource(R.string.alarm_settings_reminder_prefix),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = { statusColorState.value },
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(
-                        text = stringResource(R.string.alarm_settings_reminder_prefix),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = { statusColorState.value },
-                        maxLines = 1,
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    AnimatedRollingText(
-                        text = stringResource(
-                            if (effectiveEnabled) {
-                                R.string.alarm_settings_status_active
-                            } else {
-                                R.string.alarm_settings_status_muted
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        colorProducer = { statusColorState.value },
-                        overflow = TextOverflow.Ellipsis,
-                        label = "PrayerAlarmStatusWordAnimation",
-                    )
-                }
+                Spacer(modifier = Modifier.width(4.dp))
+                AnimatedRollingText(
+                    text = stringResource(
+                        if (effectiveEnabled) {
+                            R.string.alarm_settings_status_active
+                        } else {
+                            R.string.alarm_settings_status_muted
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    colorProducer = { statusColorState.value },
+                    overflow = TextOverflow.Ellipsis,
+                    label = "PrayerAlarmStatusWordAnimation",
+                )
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
+        },
+        trailingContent = {
             Switch(
                 checked = isPrayerEnabled,
                 onCheckedChange = null,
                 enabled = isMasterEnabled,
             )
-        }
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .heightIn(min = 72.dp)
+            .pointerHoverIcon(if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default)
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+            },
+    ) {
+        Text(
+            text = stringResource(titleResId),
+            style = if (effectiveEnabled) {
+                MaterialTheme.typography.titleMediumEmphasized
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
