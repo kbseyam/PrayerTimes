@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.feature.citysearch.presentation
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
@@ -94,6 +95,7 @@ import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.model.CitySearchPurpose
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -178,8 +180,12 @@ fun CitySearchScreen(
     purpose: CitySearchPurpose = uiState.purpose,
 ) {
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
-    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val isMediumOrLarger = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
+    val gridState = rememberLazyGridState()
+    val isScrolled by remember(gridState) {
+        computedStateOf { gridState.canScrollBackward }
+    }
 
     val configuration = LocalConfiguration.current
     val activeLocale: Locale = remember(configuration) {
@@ -233,6 +239,7 @@ fun CitySearchScreen(
                 purpose = purpose,
                 focusRequester = focusRequester,
                 isDesktop = isDesktop,
+                isScrolled = isScrolled,
                 horizontalPadding = horizontalPadding,
                 onSearchAction = { keyboardController?.hide() },
             )
@@ -265,16 +272,17 @@ fun CitySearchScreen(
                 }
 
                 else -> {
-                    val gridState = rememberLazyGridState()
                     val minCellWidth = 300.dp
                     val columnGap = 8.dp
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val extraHorizontalPadding = ((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp)
                         val contentWidth = (maxWidth - ((horizontalPadding + extraHorizontalPadding) * 2))
                             .coerceAtLeast(0.dp)
-                        val columnCount = ((contentWidth + columnGap) / (minCellWidth + columnGap))
-                            .toInt()
-                            .coerceAtLeast(1)
+                        val columnCount = calculateAdaptiveColumnCount(
+                            availableWidth = contentWidth,
+                            minCellWidth = minCellWidth,
+                            columnGap = columnGap,
+                        )
                         val isSingleColumn = columnCount == 1
 
                         LazyVerticalGrid(
@@ -287,7 +295,7 @@ fun CitySearchScreen(
                                 start = horizontalPadding + extraHorizontalPadding,
                                 end = horizontalPadding + extraHorizontalPadding,
                                 top = 12.dp,
-                                bottom = 80.dp,
+                                bottom = 16.dp,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(columnGap),
                             verticalArrangement = Arrangement.spacedBy(
@@ -303,7 +311,7 @@ fun CitySearchScreen(
                                 ) {
                                     Text(
                                         text = stringResource(R.string.city_search_local_header),
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleSmallEmphasized,
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -356,7 +364,7 @@ fun CitySearchScreen(
                                                 R.string.city_search_popular_header
                                             },
                                         ),
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = MaterialTheme.typography.titleSmallEmphasized,
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -450,6 +458,7 @@ private fun CitySearchTopBar(
     purpose: CitySearchPurpose,
     focusRequester: FocusRequester,
     isDesktop: Boolean,
+    isScrolled: Boolean,
     horizontalPadding: Dp,
     onSearchAction: () -> Unit,
 ) {
@@ -480,9 +489,18 @@ private fun CitySearchTopBar(
         onHasSearchQueryChanged(hasSearchQuery)
     }
 
+    val topBarContainerColor by animateColorAsState(
+        targetValue = if (isScrolled) {
+            MaterialTheme.colorScheme.surfaceContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "CitySearchTopBarContainerColor",
+    )
+
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+        color = topBarContainerColor,
     ) {
         Box(
             modifier = Modifier
@@ -575,7 +593,7 @@ private fun CitySearchTopBar(
                         }
                     },
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = MaterialTheme.shapes.full,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     onKeyboardAction = { onSearchAction() },
                     colors = OutlinedTextFieldDefaults.colors(
