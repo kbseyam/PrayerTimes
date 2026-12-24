@@ -75,6 +75,7 @@ import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
+import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
@@ -220,9 +221,9 @@ fun PrayerTimesScreen(
 
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
-    val isExpanded = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val isMediumOrLarger = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isDesktop = rememberIsDesktopEnvironment()
-    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
+    val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
     val screenFocusRequester = remember { FocusRequester() }
     var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
 
@@ -346,9 +347,11 @@ fun PrayerTimesScreen(
                         val minCellWidth = 300.dp
                         val columnGap = 12.dp
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                            val columnCount = ((maxWidth + columnGap) / (minCellWidth + columnGap))
-                                .toInt()
-                                .coerceAtLeast(1)
+                            val columnCount = calculateAdaptiveColumnCount(
+                                availableWidth = maxWidth,
+                                minCellWidth = minCellWidth,
+                                columnGap = columnGap,
+                            )
                             val isSingleColumn = columnCount == 1
                             val prayerCount = schedule.prayers.size
 

@@ -75,7 +75,7 @@ fun NextPrayerHeroCard(
 
     ElevatedCard(
         modifier = modifier.semantics(mergeDescendants = true) {},
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -97,7 +97,7 @@ fun NextPrayerHeroCard(
             Spacer(modifier = Modifier.height(4.dp))
             AnimatedRollingText(
                 text = stringResource(prayerNameResId),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 overflow = TextOverflow.Ellipsis,
                 label = "NextPrayerNameAnimation",
@@ -113,7 +113,7 @@ fun NextPrayerHeroCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Surface(
-                shape = MaterialTheme.shapes.medium,
+                shape = MaterialTheme.shapes.full,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
@@ -157,7 +157,7 @@ private fun CountdownDigitsDisplay(
     val minutesStr = formatTwoDigits(minutes, zeroDigit)
     val secondsStr = formatTwoDigits(seconds, zeroDigit)
 
-    val separatorStyle = MaterialTheme.typography.displaySmall.withTabularFigures()
+    val separatorStyle = MaterialTheme.typography.displaySmallEmphasized.withTabularFigures()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(

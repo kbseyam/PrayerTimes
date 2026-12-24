@@ -46,6 +46,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -123,8 +124,10 @@ fun PrayerCardItem(
     )
     val listItemColors = ListItemDefaults.segmentedColors(
         containerColor = containerColor,
-        contentColor = contentColorState.value,
+        contentColor = targetContentColor,
     )
+    val nextBadgeShape = rememberSunnyBadgeShape()
+    val iconBadgeShape = if (prayerItem.isNext) nextBadgeShape else CircleShape
 
     val cardContent: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -137,7 +140,7 @@ fun PrayerCardItem(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
+                        .clip(iconBadgeShape)
                         .drawBehind {
                             drawRect(iconContainerColorState.value)
                         },
