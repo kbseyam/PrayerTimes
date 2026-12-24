@@ -57,22 +57,23 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
@@ -122,8 +123,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -138,9 +137,12 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
-import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.prayer.formatHijriDate
@@ -211,7 +213,7 @@ fun WidgetConfigScreen(
     val twoPaneSpacing = directive.horizontalPartitionSpacerSize.coerceAtLeast(16.dp)
     val haptic = LocalHapticFeedback.current
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val previewScrollState = rememberScrollState()
     val optionsScrollState = rememberScrollState()
     val compactScrollState = rememberScrollState()
@@ -291,11 +293,10 @@ fun WidgetConfigScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
+            MediumFlexibleTopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.widget_config_title),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -309,26 +310,32 @@ fun WidgetConfigScreen(
                             R.string.widget_config_cancel
                         },
                     )
-                    TooltipIconButton(
-                        tooltipText = cancelTooltip,
-                        onClick = onCancel,
-                        enabled = !isSaving,
-                        pointerIcon = if (isSaving) {
-                            PointerIcon(android.view.PointerIcon.TYPE_WAIT)
-                        } else {
-                            PointerIcon.Hand
-                        },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = cancelLabel,
-                        )
+                    AdaptivePlainTooltip(tooltipText = cancelTooltip) {
+                        FilledTonalIconButton(
+                            onClick = onCancel,
+                            enabled = !isSaving,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.pointerHoverIcon(
+                                if (isSaving) {
+                                    PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                                } else {
+                                    PointerIcon.Hand
+                                },
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = cancelLabel,
+                            )
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                     titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
             )
         },
@@ -579,7 +586,7 @@ internal fun calculatePreviewScale(
     widgetSize: DpSize,
     maxAvailableWidth: Dp,
 ): Float {
-    if (widgetSize.width <= 0.dp || widgetSize.height <= 0.dp || maxAvailableWidth <= 0.dp) {
+    if ((widgetSize.width <= 0.dp) || (widgetSize.height <= 0.dp) || (maxAvailableWidth <= 0.dp)) {
         return 0f
     }
     return minOf(1f, maxAvailableWidth.value / widgetSize.width.value)
@@ -1872,7 +1879,7 @@ private fun WidgetDisplayOptionsCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap)) {
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_city_title),
                     subtitle = stringResource(R.string.widget_config_show_city_desc),
@@ -1919,7 +1926,7 @@ private fun WidgetDisplayToggleRow(
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "WidgetDisplayToggleContainer",
     )
     val contentColor = if (checked) {
@@ -1933,15 +1940,18 @@ private fun WidgetDisplayToggleRow(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    SegmentedListItem(
-        onClick = { onCheckedChange(!checked) },
-        shapes = ListItemDefaults.segmentedShapes(
+    ExpressiveSegmentedListItem(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shapes = rememberExpressiveSegmentedShapes(
             index = segmentIndex,
             count = segmentCount,
         ),
-        colors = ListItemDefaults.segmentedColors(
+        colors = expressiveSegmentedColors(
             containerColor = Color.Transparent,
             contentColor = contentColor,
+            selectedContainerColor = Color.Transparent,
+            selectedContentColor = contentColor,
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = modifier
@@ -1950,7 +1960,6 @@ private fun WidgetDisplayToggleRow(
             .pointerHoverIcon(PointerIcon.Hand)
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
-                toggleableState = ToggleableState(checked)
             },
     ) {
         Row(
@@ -2039,7 +2048,7 @@ private fun WidgetCitySelectorCard(
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val cols = if ((optionCount > 1) && (maxWidth >= 560.dp)) 2 else 1
                 val isSingleColumn = cols == 1
-                val gapDp = if (isSingleColumn) ListItemDefaults.SegmentedGap else 8.dp
+                val gapDp = if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp
 
                 Grid(
                     config = {
@@ -2135,14 +2144,14 @@ private fun WidgetCityOptionRow(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    SegmentedListItem(
+    ExpressiveSegmentedListItem(
         selected = isSelected,
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(
+        shapes = rememberExpressiveSegmentedShapes(
             index = segmentIndex,
             count = segmentCount,
         ),
-        colors = ListItemDefaults.segmentedColors(
+        colors = expressiveSegmentedColors(
             containerColor = Color.Transparent,
             contentColor = contentColor,
             selectedContainerColor = Color.Transparent,
