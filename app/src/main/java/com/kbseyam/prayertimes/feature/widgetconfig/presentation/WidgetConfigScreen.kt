@@ -2,13 +2,10 @@ package com.kbseyam.prayertimes.feature.widgetconfig.presentation
 
 import android.content.res.Configuration
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,7 +39,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
@@ -52,12 +48,9 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -141,10 +134,12 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveHorizontalFloatingTo
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.ThemeOptionMiniPreview
+import com.kbseyam.prayertimes.core.ui.components.cardOptionConnectedToggleButtonShapes
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
-import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
@@ -1566,93 +1561,30 @@ private fun WidgetThemeSelectorCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
 
-            val entries = WidgetThemeMode.entries
-            val outerCorner = 16.dp
-            val innerCorner = 6.dp
-            val pressedCorner = 10.dp
-            val checkedShape = MaterialTheme.shapes.large
-            val pressedShape = RoundedCornerShape(pressedCorner)
-            val themeItems = entries.mapIndexed { index, mode ->
-                val fullName = stringResource(mode.displayNameResId)
-                val shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes(
-                        shape = RoundedCornerShape(
-                            topStart = outerCorner,
-                            bottomStart = outerCorner,
-                            topEnd = innerCorner,
-                            bottomEnd = innerCorner,
-                        ),
-                        pressedShape = pressedShape,
-                        checkedShape = checkedShape,
-                    )
-                    entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes(
-                        shape = RoundedCornerShape(
-                            topStart = innerCorner,
-                            bottomStart = innerCorner,
-                            topEnd = outerCorner,
-                            bottomEnd = outerCorner,
-                        ),
-                        pressedShape = pressedShape,
-                        checkedShape = checkedShape,
-                    )
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes(
-                        shape = RoundedCornerShape(innerCorner),
-                        pressedShape = pressedShape,
-                        checkedShape = checkedShape,
-                    )
-                }
-                Triple(mode, fullName, shapes)
-            }
-            ButtonGroup(
-                overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ExpressiveToggleButtonGroup(
+                items = WidgetThemeMode.entries,
+                selectedItem = selectedMode,
+                onSelectItem = onSelectMode,
+                itemLabel = { mode -> stringResource(mode.displayNameResId) },
+                haptic = haptic,
+                shapesForIndex = { index, count ->
+                    cardOptionConnectedToggleButtonShapes(index = index, count = count)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-            ) {
-                themeItems.forEach { item ->
-                    val mode = item.first
-                    val fullName = item.second
-                    val buttonShapes = item.third
-                    val isSelected = mode == selectedMode
-                    customItem(
-                        buttonGroupContent = {
-                            val interactionSource = remember { MutableInteractionSource() }
-                            WidgetThemeOptionCard(
-                                mode = mode,
-                                isSelected = isSelected,
-                                shapes = buttonShapes,
-                                interactionSource = interactionSource,
-                                lightPreviewScheme = lightPreviewScheme,
-                                darkPreviewScheme = darkPreviewScheme,
-                                onSelect = {
-                                    if (!isSelected) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSelectMode(mode)
-                                    }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .animateWidth(
-                                        interactionSource = interactionSource,
-                                        compressionLimit = 8.dp,
-                                    ),
-                            )
-                        },
-                        menuContent = { menuState ->
-                            DropdownMenuItem(
-                                text = { Text(text = fullName) },
-                                onClick = {
-                                    if (!isSelected) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSelectMode(mode)
-                                    }
-                                    menuState.dismiss()
-                                },
-                            )
-                        },
-                    )
-                }
+            ) { mode, fullName, isSelected, shapes, interactionSource, onSelect, itemModifier ->
+                WidgetThemeOptionCard(
+                    mode = mode,
+                    fullName = fullName,
+                    isSelected = isSelected,
+                    shapes = shapes,
+                    interactionSource = interactionSource,
+                    lightPreviewScheme = lightPreviewScheme,
+                    darkPreviewScheme = darkPreviewScheme,
+                    onSelect = onSelect,
+                    modifier = itemModifier,
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -1668,6 +1600,7 @@ private fun WidgetThemeSelectorCard(
 @Composable
 private fun WidgetThemeOptionCard(
     mode: WidgetThemeMode,
+    fullName: String,
     isSelected: Boolean,
     shapes: ToggleButtonShapes,
     interactionSource: MutableInteractionSource,
@@ -1676,8 +1609,12 @@ private fun WidgetThemeOptionCard(
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val fullName = stringResource(mode.displayNameResId)
     val shortName = stringResource(mode.shortNameResId)
+    val icon: ImageVector = when (mode) {
+        WidgetThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+        WidgetThemeMode.LIGHT -> Icons.Rounded.LightMode
+        WidgetThemeMode.DARK -> Icons.Rounded.DarkMode
+    }
 
     ToggleButton(
         checked = isSelected,
@@ -1693,7 +1630,6 @@ private fun WidgetThemeOptionCard(
         contentPadding = PaddingValues(8.dp),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .pointerHoverIcon(PointerIcon.Hand)
             .semantics {
                 contentDescription = fullName
                 role = Role.RadioButton
@@ -1703,8 +1639,10 @@ private fun WidgetThemeOptionCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            WidgetOptionMiniPreview(
-                mode = mode,
+            ThemeOptionMiniPreview(
+                isSystemSplit = mode == WidgetThemeMode.SYSTEM,
+                isDark = mode == WidgetThemeMode.DARK,
+                modeIcon = icon,
                 isSelected = isSelected,
                 lightPreviewScheme = lightPreviewScheme,
                 darkPreviewScheme = darkPreviewScheme,
@@ -1724,129 +1662,6 @@ private fun WidgetThemeOptionCard(
                     .clearAndSetSemantics {},
             )
         }
-    }
-}
-
-@Composable
-private fun WidgetOptionMiniPreview(
-    mode: WidgetThemeMode,
-    isSelected: Boolean,
-    lightPreviewScheme: ColorScheme,
-    darkPreviewScheme: ColorScheme,
-    modifier: Modifier = Modifier,
-) {
-    val icon: ImageVector = when (mode) {
-        WidgetThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-        WidgetThemeMode.LIGHT -> Icons.Rounded.LightMode
-        WidgetThemeMode.DARK -> Icons.Rounded.DarkMode
-    }
-
-    Box(modifier = modifier.clip(MaterialTheme.shapes.small)) {
-        when (mode) {
-            WidgetThemeMode.LIGHT -> {
-                MiniSwatchBody(colorScheme = lightPreviewScheme, modifier = Modifier.fillMaxSize())
-            }
-            WidgetThemeMode.DARK -> {
-                MiniSwatchBody(colorScheme = darkPreviewScheme, modifier = Modifier.fillMaxSize())
-            }
-            WidgetThemeMode.SYSTEM -> {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    MiniSwatchBody(
-                        colorScheme = lightPreviewScheme,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    MiniSwatchBody(
-                        colorScheme = darkPreviewScheme,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(4.dp)
-                .size(24.dp),
-            shape = MaterialTheme.shapes.full,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-
-        val badgeEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        val badgeSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-        AnimatedVisibility(
-            visible = isSelected,
-            enter = fadeIn(animationSpec = badgeEffectsSpec) +
-                scaleIn(animationSpec = badgeSpatialSpec),
-            exit = fadeOut(animationSpec = badgeEffectsSpec) +
-                scaleOut(animationSpec = badgeSpatialSpec),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(4.dp),
-        ) {
-            Surface(
-                shape = rememberCookie9SidedBadgeShape(),
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(20.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MiniSwatchBody(
-    colorScheme: ColorScheme,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .background(colorScheme.surface)
-            .padding(4.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1.3f)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(colorScheme.primaryContainer),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.9f)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(colorScheme.surfaceVariant),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.9f)
-                .clip(MaterialTheme.shapes.extraSmall)
-                .background(colorScheme.surfaceVariant),
-        )
     }
 }
 

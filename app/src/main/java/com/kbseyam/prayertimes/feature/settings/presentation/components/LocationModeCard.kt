@@ -7,8 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,11 +24,8 @@ import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +55,7 @@ import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.SavedManualCity
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
@@ -127,124 +123,47 @@ fun LocationModeCard(
 
             val gpsLabel = stringResource(R.string.settings_location_mode_gps)
             val customLabel = stringResource(R.string.settings_location_mode_custom)
-            val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-            val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-            val gpsInteractionSource = remember { MutableInteractionSource() }
-            val customInteractionSource = remember { MutableInteractionSource() }
 
-            ButtonGroup(
-                overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ExpressiveToggleButtonGroup(
+                items = listOf(false, true),
+                selectedItem = isCustomLocation,
+                onSelectItem = onToggleLocationMode,
+                itemLabel = { useCustom -> if (useCustom) customLabel else gpsLabel },
+                haptic = haptic,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                customItem(
-                    buttonGroupContent = {
-                        ToggleButton(
-                            checked = !isCustomLocation,
-                            onCheckedChange = {
-                                if (isCustomLocation) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleLocationMode(false)
-                                }
-                            },
-                            shapes = leadingShapes,
-                            interactionSource = gpsInteractionSource,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .animateWidth(
-                                    interactionSource = gpsInteractionSource,
-                                    compressionLimit = 8.dp,
-                                )
-                                .pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            if (isFetchingGps) {
-                                ExpressiveLoadingIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    color = if (!isCustomLocation) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                )
+            ) { useCustom, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
+                ToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = { onSelect() },
+                    shapes = shapes,
+                    interactionSource = interactionSource,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = itemModifier,
+                ) {
+                    if (!useCustom && isFetchingGps) {
+                        ExpressiveLoadingIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimary
                             } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.MyLocation,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = gpsLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    menuContent = { menuState ->
-                        DropdownMenuItem(
-                            text = { Text(gpsLabel) },
-                            onClick = {
-                                if (isCustomLocation) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleLocationMode(false)
-                                }
-                                menuState.dismiss()
+                                MaterialTheme.colorScheme.primary
                             },
                         )
-                    },
-                )
-
-                customItem(
-                    buttonGroupContent = {
-                        ToggleButton(
-                            checked = isCustomLocation,
-                            onCheckedChange = {
-                                if (!isCustomLocation) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleLocationMode(true)
-                                }
-                            },
-                            shapes = trailingShapes,
-                            interactionSource = customInteractionSource,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .animateWidth(
-                                    interactionSource = customInteractionSource,
-                                    compressionLimit = 8.dp,
-                                )
-                                .pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.LocationCity,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = customLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    menuContent = { menuState ->
-                        DropdownMenuItem(
-                            text = { Text(customLabel) },
-                            onClick = {
-                                if (!isCustomLocation) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleLocationMode(true)
-                                }
-                                menuState.dismiss()
-                            },
+                    } else {
+                        Icon(
+                            imageVector = if (useCustom) Icons.Rounded.LocationCity else Icons.Rounded.MyLocation,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
                         )
-                    },
-                )
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
