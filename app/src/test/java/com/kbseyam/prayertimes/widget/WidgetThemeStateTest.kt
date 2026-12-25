@@ -689,4 +689,14 @@ class WidgetThemeStateTest {
         assertTrue(shouldShowHorizontalHeader(totalHeight = 74.dp, showCityName = false, showRefreshButton = true))
         assertTrue(shouldShowHorizontalHeader(totalHeight = 92.dp, showCityName = true, showRefreshButton = true))
     }
+
+    @Test
+    fun isConfigured_ignoresRevisionOnlyAndDetectsSavedConfigKeys() {
+        assertFalse(WidgetThemeState.isConfigured(mutablePreferencesOf()))
+        assertFalse(WidgetThemeState.isConfigured(mutablePreferencesOf(WidgetThemeState.REVISION_KEY to 3L)))
+        assertTrue(WidgetThemeState.isConfigured(mutablePreferencesOf(WidgetThemeState.THEME_MODE_KEY to WidgetThemeMode.SYSTEM.name)))
+        assertTrue(WidgetThemeState.isConfigured(mutablePreferencesOf(WidgetThemeState.CITY_ID_KEY to 108410)))
+        assertTrue(WidgetThemeState.isConfigured(mutablePreferencesOf(WidgetThemeState.SHOW_CITY_NAME_KEY to false)))
+        assertTrue(WidgetThemeState.isConfigured(mutablePreferencesOf(WidgetThemeState.SHOW_REFRESH_BUTTON_KEY to false)))
+    }
 }

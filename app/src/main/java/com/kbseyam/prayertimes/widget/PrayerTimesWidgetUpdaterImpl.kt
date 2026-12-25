@@ -145,6 +145,7 @@ class PrayerTimesWidgetUpdaterImpl @Inject constructor(
                 showCityName = WidgetThemeState.readShowCityName(prefs),
                 showRefreshButton = WidgetThemeState.readShowRefreshButton(prefs),
                 sizes = sizes,
+                isConfigured = WidgetThemeState.isConfigured(prefs),
             )
         }.getOrNull()
     }

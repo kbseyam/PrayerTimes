@@ -44,6 +44,7 @@ data class WidgetConfigUiState(
     val hasLoadedInitialConfig: Boolean = false,
     val widgetSizes: ImmutableList<DpSize> = persistentListOf(),
     val isSaving: Boolean = false,
+    val isSaveEnabled: Boolean = true,
     val userPreferences: UserPreferences,
     val savedCities: ImmutableList<CityEntity> = persistentListOf(),
     val previewSchedule: DailyPrayerSchedule? = null,
@@ -69,6 +70,13 @@ class WidgetConfigViewModel @Inject constructor(
         val showRefreshButton: Boolean = false,
     )
 
+    private data class ConfigValues(
+        val mode: WidgetThemeMode,
+        val cityId: Int?,
+        val showCityName: Boolean,
+        val showRefreshButton: Boolean,
+    )
+
     private data class SelectionSnapshot(
         val selectedMode: WidgetThemeMode,
         val selectedCityId: Int?,
@@ -76,6 +84,7 @@ class WidgetConfigViewModel @Inject constructor(
         val hasLoadedInitialConfig: Boolean,
         val widgetSizes: ImmutableList<DpSize>,
         val isSaving: Boolean,
+        val initialSavedConfig: ConfigValues?,
     )
 
     private val selectedModeFlow = MutableStateFlow(WidgetThemeMode.SYSTEM)
@@ -84,6 +93,7 @@ class WidgetConfigViewModel @Inject constructor(
     private val hasLoadedInitialConfigFlow = MutableStateFlow(false)
     private val widgetSizesFlow = MutableStateFlow<ImmutableList<DpSize>>(persistentListOf())
     private val isSavingFlow = MutableStateFlow(false)
+    private val initialSavedConfigFlow = MutableStateFlow<ConfigValues?>(null)
     private var loadedWidgetId: Int? = null
 
     private val _events = Channel<WidgetConfigEvent>(Channel.BUFFERED)
@@ -98,7 +108,8 @@ class WidgetConfigViewModel @Inject constructor(
         combine(hasLoadedInitialConfigFlow, widgetSizesFlow, isSavingFlow) { hasLoaded, sizes, isSaving ->
             Triple(hasLoaded, sizes, isSaving)
         },
-    ) { (mode, cityId, display), (hasLoaded, sizes, isSaving) ->
+        initialSavedConfigFlow,
+    ) { (mode, cityId, display), (hasLoaded, sizes, isSaving), initialSavedConfig ->
         SelectionSnapshot(
             selectedMode = mode,
             selectedCityId = cityId,
@@ -106,6 +117,7 @@ class WidgetConfigViewModel @Inject constructor(
             hasLoadedInitialConfig = hasLoaded,
             widgetSizes = sizes,
             isSaving = isSaving,
+            initialSavedConfig = initialSavedConfig,
         )
     }
 
@@ -121,6 +133,17 @@ class WidgetConfigViewModel @Inject constructor(
             selectedCityId = selection.selectedCityId,
             referenceInstant = clock.instant(),
         )
+        val normalizedSelectedCityId = selection.selectedCityId?.takeIf { id ->
+            savedCities.any { it.id == id }
+        }
+        val currentConfig = ConfigValues(
+            mode = selection.selectedMode,
+            cityId = normalizedSelectedCityId,
+            showCityName = selection.displayOptions.showCityName,
+            showRefreshButton = selection.displayOptions.showRefreshButton,
+        )
+        val initialSaved = selection.initialSavedConfig
+        val isSaveEnabled = (initialSaved == null) || (currentConfig != initialSaved)
         WidgetConfigUiState(
             selectedMode = selection.selectedMode,
             selectedCityId = selection.selectedCityId,
@@ -129,6 +152,7 @@ class WidgetConfigViewModel @Inject constructor(
             hasLoadedInitialConfig = selection.hasLoadedInitialConfig,
             widgetSizes = selection.widgetSizes,
             isSaving = selection.isSaving,
+            isSaveEnabled = isSaveEnabled,
             userPreferences = userPreferences,
             savedCities = savedCities.toImmutableList(),
             previewSchedule = schedule,
@@ -154,6 +178,16 @@ class WidgetConfigViewModel @Inject constructor(
                     showCityName = loaded.showCityName,
                     showRefreshButton = loaded.showRefreshButton,
                 )
+                initialSavedConfigFlow.value = if (loaded.isConfigured) {
+                    ConfigValues(
+                        mode = loaded.mode,
+                        cityId = loaded.cityId,
+                        showCityName = loaded.showCityName,
+                        showRefreshButton = loaded.showRefreshButton,
+                    )
+                } else {
+                    null
+                }
                 hasLoadedInitialConfigFlow.value = true
             }
             widgetSizesFlow.value = loaded.sizes.toImmutableList()
@@ -186,13 +220,21 @@ class WidgetConfigViewModel @Inject constructor(
 
     fun saveConfig(appWidgetId: Int) {
         if (isSavingFlow.value) return
-        isSavingFlow.value = true
         val modeToSave = selectedModeFlow.value
         val displayToSave = displayOptionsFlow.value
         val currentCities = uiState.value.savedCities
         val cityIdToSave = selectedCityIdFlow.value?.takeIf { id ->
             currentCities.any { it.id == id }
         }
+        val currentConfig = ConfigValues(
+            mode = modeToSave,
+            cityId = cityIdToSave,
+            showCityName = displayToSave.showCityName,
+            showRefreshButton = displayToSave.showRefreshButton,
+        )
+        val initialSaved = initialSavedConfigFlow.value
+        if ((initialSaved != null) && (currentConfig == initialSaved)) return
+        isSavingFlow.value = true
         viewModelScope.launch {
             val saved = withContext(ioDispatcher + NonCancellable) {
                 widgetUpdater.updateWidgetConfig(

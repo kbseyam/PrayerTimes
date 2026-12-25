@@ -89,6 +89,13 @@ object WidgetThemeState {
         return preferences[REVISION_KEY] ?: 0L
     }
 
+    fun isConfigured(preferences: Preferences): Boolean {
+        return (preferences[THEME_MODE_KEY] != null) ||
+            (preferences[CITY_ID_KEY] != null) ||
+            (preferences[SHOW_CITY_NAME_KEY] != null) ||
+            (preferences[SHOW_REFRESH_BUTTON_KEY] != null)
+    }
+
     fun resolveColorProviders(
         context: Context,
         mode: WidgetThemeMode,

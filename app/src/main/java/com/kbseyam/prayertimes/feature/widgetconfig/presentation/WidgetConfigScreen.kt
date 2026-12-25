@@ -192,6 +192,7 @@ fun WidgetConfigScreen(
     widgetSizes: List<DpSize> = emptyList(),
     schedule: DailyPrayerSchedule? = null,
     isSaving: Boolean = false,
+    isSaveEnabled: Boolean = true,
     savingBackProgress: () -> Float = { 0f },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -258,7 +259,9 @@ fun WidgetConfigScreen(
                     (event.nativeKeyEvent.repeatCount == 0)
                 when {
                     isUnmodifiedKeyDown && event.isCtrlPressed && (event.key == Key.S) -> {
-                        onSave()
+                        if (isSaveEnabled) {
+                            onSave()
+                        }
                         true
                     }
                     isUnmodifiedKeyDown && (event.key == Key.Escape) -> {
@@ -330,17 +333,18 @@ fun WidgetConfigScreen(
                 Spacer(modifier = Modifier.width(4.dp))
 
                 val saveButton: @Composable () -> Unit = {
+                    val canSave = isSaveEnabled && !isSaving
                     Button(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSave()
                         },
-                        enabled = !isSaving,
+                        enabled = canSave,
                         shapes = ButtonDefaults.shapes(),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
-                            .pointerHoverIcon(if (isSaving) PointerIcon.Default else PointerIcon.Hand),
+                            .pointerHoverIcon(if (canSave) PointerIcon.Hand else PointerIcon.Default),
                     ) {
                         if (isSaving) {
                             ExpressiveLoadingIndicator(
@@ -357,7 +361,7 @@ fun WidgetConfigScreen(
                         )
                     }
                 }
-                if (isDesktop && !isSaving) {
+                if (isDesktop && isSaveEnabled && !isSaving) {
                     AdaptivePlainTooltip(
                         tooltipText = stringResource(R.string.widget_config_save_tooltip),
                         content = saveButton,

@@ -197,6 +197,7 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
                     widgetSizes = uiState.widgetSizes,
                     schedule = uiState.previewSchedule,
                     isSaving = uiState.isSaving,
+                    isSaveEnabled = uiState.isSaveEnabled,
                     savingBackProgress = savingBackProgress,
                     snackbarHostState = snackbarHostState,
                 )
@@ -210,20 +211,27 @@ class PrayerTimesWidgetConfigActivity : ComponentActivity() {
         deviceId: Int,
     ) {
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
-        if (viewModel.uiState.value.isSaving) return
+        val currentState = viewModel.uiState.value
+        if (currentState.isSaving) return
 
-        val actionShortcuts = listOf(
-            KeyboardShortcutInfo(
-                getString(R.string.shortcut_save_widget),
-                KeyEvent.KEYCODE_S,
-                KeyEvent.META_CTRL_ON,
-            ),
-            KeyboardShortcutInfo(
-                getString(R.string.shortcut_cancel_widget),
-                KeyEvent.KEYCODE_ESCAPE,
-                0,
-            ),
-        )
+        val actionShortcuts = buildList {
+            if (currentState.isSaveEnabled) {
+                add(
+                    KeyboardShortcutInfo(
+                        getString(R.string.shortcut_save_widget),
+                        KeyEvent.KEYCODE_S,
+                        KeyEvent.META_CTRL_ON,
+                    ),
+                )
+            }
+            add(
+                KeyboardShortcutInfo(
+                    getString(R.string.shortcut_cancel_widget),
+                    KeyEvent.KEYCODE_ESCAPE,
+                    0,
+                ),
+            )
+        }
         data?.add(
             KeyboardShortcutGroup(
                 getString(R.string.shortcut_group_actions),

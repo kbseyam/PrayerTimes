@@ -9,6 +9,7 @@ data class WidgetConfigSnapshot(
     val showCityName: Boolean,
     val showRefreshButton: Boolean,
     val sizes: List<DpSize>,
+    val isConfigured: Boolean = false,
 )
 
 interface PrayerTimesWidgetUpdater : WidgetRefresher {
