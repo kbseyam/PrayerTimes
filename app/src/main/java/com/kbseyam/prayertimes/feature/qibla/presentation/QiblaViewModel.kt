@@ -10,6 +10,7 @@ import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.qibla.data.sensor.CompassSensorManager
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
+import com.kbseyam.prayertimes.feature.qibla.domain.repository.QiblaRepository
 import com.kbseyam.prayertimes.feature.qibla.domain.usecase.CalculateQiblaUseCase
 import com.kbseyam.prayertimes.feature.qibla.domain.usecase.RefreshQiblaLocationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +26,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class QiblaViewModel @Inject constructor(
+    qiblaRepository: QiblaRepository,
     private val refreshQiblaLocationUseCase: RefreshQiblaLocationUseCase,
     private val calculateQiblaUseCase: CalculateQiblaUseCase,
     private val compassSensorManager: CompassSensorManager,
@@ -33,14 +35,16 @@ class QiblaViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val hasSensor: Boolean = compassSensorManager.hasCompassSensor()
+    private val initialCachedLocation: LocationData? = qiblaRepository.getCachedAutoGpsLocation()
+    private val initialLocationData: LocationData = initialCachedLocation ?: LocationData.MAKKAH_DEFAULT
 
     private val _uiState = MutableStateFlow(
         QiblaUiState(
-            locationData = LocationData.MAKKAH_DEFAULT,
-            qiblaInfo = calculateQiblaUseCase(LocationData.MAKKAH_DEFAULT),
+            locationData = initialLocationData,
+            qiblaInfo = calculateQiblaUseCase(initialLocationData),
             sensorAccuracy = if (hasSensor) CompassAccuracy.HIGH else CompassAccuracy.UNAVAILABLE,
             hasCompassSensor = hasSensor,
-            hasGpsLocation = false,
+            hasGpsLocation = initialCachedLocation != null,
         ),
     )
     val uiState: StateFlow<QiblaUiState> = _uiState.asStateFlow()
