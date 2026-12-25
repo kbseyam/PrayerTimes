@@ -166,6 +166,7 @@
     <string name="city_search_popular_header">Popular Cities</string>
     <string name="city_search_results_header">Search Results</string>
     <string name="city_search_empty">No cities found matching \"%1$s\"</string>
+    <string name="city_search_added">Added</string>
 
     <!-- Saved Cities -->
     <string name="saved_cities_title">World Prayer Times</string>

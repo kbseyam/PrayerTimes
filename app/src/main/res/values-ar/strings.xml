@@ -178,6 +178,7 @@
     <string name="city_search_popular_header">أشهر المدن</string>
     <string name="city_search_results_header">نتائج البحث</string>
     <string name="city_search_empty">لم يتم العثور على مدن مطابقة لـ \"%1$s\"</string>
+    <string name="city_search_added">مُضافة</string>
 
     <!-- Saved Cities -->
     <string name="saved_cities_title">مواقيت المدن</string>

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -333,8 +334,10 @@ fun CitySearchScreen(
                                     key = { _, city -> "local_${city.id}" },
                                     contentType = { _, _ -> "city_item" },
                                 ) { index, city ->
-                                    val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                    val isAlreadyAdded = (purpose == CitySearchPurpose.ADD_SAVED_CITY) &&
                                         uiState.savedCityIds.contains(city.id)
+                                    val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                        isAlreadyAdded
                                     } else {
                                         city.id == uiState.savedManualCityId
                                     }
@@ -342,12 +345,16 @@ fun CitySearchScreen(
                                         city = city,
                                         activeLocale = activeLocale,
                                         isSelected = isSelected,
+                                        enabled = !isAlreadyAdded,
+                                        isAlreadyAdded = isAlreadyAdded,
                                         segmentIndex = if (isSingleColumn) index else 0,
                                         segmentCount = if (isSingleColumn) uiState.localCities.size else 1,
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            keyboardController?.hide()
-                                            onCityClick(city)
+                                            if (!isAlreadyAdded) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                keyboardController?.hide()
+                                                onCityClick(city)
+                                            }
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -386,8 +393,10 @@ fun CitySearchScreen(
                                     key = { _, city -> city.id },
                                     contentType = { _, _ -> "city_item" },
                                 ) { index, city ->
-                                    val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                    val isAlreadyAdded = (purpose == CitySearchPurpose.ADD_SAVED_CITY) &&
                                         uiState.savedCityIds.contains(city.id)
+                                    val isSelected = if (purpose == CitySearchPurpose.ADD_SAVED_CITY) {
+                                        isAlreadyAdded
                                     } else {
                                         city.id == uiState.savedManualCityId
                                     }
@@ -395,12 +404,16 @@ fun CitySearchScreen(
                                         city = city,
                                         activeLocale = activeLocale,
                                         isSelected = isSelected,
+                                        enabled = !isAlreadyAdded,
+                                        isAlreadyAdded = isAlreadyAdded,
                                         segmentIndex = if (isSingleColumn) index else 0,
                                         segmentCount = if (isSingleColumn) uiState.cities.size else 1,
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            keyboardController?.hide()
-                                            onCityClick(city)
+                                            if (!isAlreadyAdded) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                keyboardController?.hide()
+                                                onCityClick(city)
+                                            }
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -603,6 +616,8 @@ private fun CityResultItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isAlreadyAdded: Boolean = false,
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
@@ -612,7 +627,8 @@ private fun CityResultItem(
     }
 
     ExpressiveSegmentedListItem(
-        selected = isSelected,
+        selected = isSelected && !isAlreadyAdded,
+        enabled = enabled,
         onClick = onClick,
         shapes = rememberExpressiveSegmentedShapes(
             index = segmentIndex,
@@ -623,6 +639,11 @@ private fun CityResultItem(
             contentColor = MaterialTheme.colorScheme.onSurface,
             supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             leadingContentColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledSupportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledLeadingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledTrailingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
             selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -642,29 +663,54 @@ private fun CityResultItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        trailingContent = if (isSelected) {
-            {
-                val badgeShape = rememberCookie9SidedBadgeShape()
-                Surface(
-                    shape = badgeShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(24.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+        trailingContent = when {
+            isAlreadyAdded -> {
+                {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.city_search_added),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Icon(
                             imageVector = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.selected_icon_desc),
-                            modifier = Modifier.size(16.dp),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
             }
-        } else {
-            null
+            isSelected -> {
+                {
+                    val badgeShape = rememberCookie9SidedBadgeShape()
+                    Surface(
+                        shape = badgeShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(24.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = stringResource(R.string.selected_icon_desc),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            else -> null
         },
         modifier = modifier
-            .pointerHoverIcon(PointerIcon.Hand)
+            .then(
+                if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
+            )
             .semantics(mergeDescendants = true) {},
     ) {
         Text(
