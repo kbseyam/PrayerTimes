@@ -318,6 +318,13 @@ fun QiblaScreen(
                 bottom = 16.dp,
             )
             if (!uiState.hasGpsLocation) {
+                val effectivePermissionStatus = if (uiState.hasCheckedLocationPermission) {
+                    uiState.locationPermissionStatus
+                } else {
+                    evaluateLocationPermissionStatus(context = context, activity = activity)
+                }
+                val isEffectivelyLoading = uiState.isLoadingLocation ||
+                    (!uiState.hasCheckedLocationPermission && (effectivePermissionStatus == PermissionStatus.GRANTED))
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -327,8 +334,8 @@ fun QiblaScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     QiblaGpsRequiredContent(
-                        isLoading = uiState.isLoadingLocation,
-                        permissionStatus = uiState.locationPermissionStatus,
+                        isLoading = isEffectivelyLoading,
+                        permissionStatus = effectivePermissionStatus,
                         onEnableGps = handleRefreshLocationClick,
                         onOpenSettings = handleOpenAppSettingsClick,
                         modifier = Modifier

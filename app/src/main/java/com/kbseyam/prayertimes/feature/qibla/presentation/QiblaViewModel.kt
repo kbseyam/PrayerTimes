@@ -45,6 +45,7 @@ class QiblaViewModel @Inject constructor(
             sensorAccuracy = if (hasSensor) CompassAccuracy.HIGH else CompassAccuracy.UNAVAILABLE,
             hasCompassSensor = hasSensor,
             hasGpsLocation = initialCachedLocation != null,
+            hasCheckedLocationPermission = false,
         ),
     )
     val uiState: StateFlow<QiblaUiState> = _uiState.asStateFlow()
@@ -81,10 +82,14 @@ class QiblaViewModel @Inject constructor(
 
     fun onRefreshLocation() {
         if (refreshJob?.isActive == true) return
+        _uiState.update {
+            it.copy(
+                isLoadingLocation = true,
+                userErrorMessage = null,
+                userErrorResId = null,
+            )
+        }
         refreshJob = viewModelScope.launch(ioDispatcher) {
-            withContext(mainDispatcher) {
-                _uiState.update { it.copy(isLoadingLocation = true, userErrorMessage = null, userErrorResId = null) }
-            }
 
             when (val result = refreshQiblaLocationUseCase()) {
                 is Resource.Success<LocationData> -> {
@@ -120,15 +125,21 @@ class QiblaViewModel @Inject constructor(
         val previousStatus = lastPermissionStatus
         lastPermissionStatus = status
         val isGranted = status == PermissionStatus.GRANTED
+        val currentState = _uiState.value
+        val shouldAutoFetch = isGranted &&
+            !currentState.isLoadingLocation &&
+            (refreshJob?.isActive != true) &&
+            (!currentState.hasGpsLocation || (previousStatus != PermissionStatus.GRANTED))
         _uiState.update { state ->
             state.copy(
                 locationPermissionStatus = status,
+                hasCheckedLocationPermission = true,
                 hasGpsLocation = if (isGranted) state.hasGpsLocation else false,
+                isLoadingLocation = if (shouldAutoFetch) true else state.isLoadingLocation,
+                userErrorMessage = if (shouldAutoFetch) null else state.userErrorMessage,
+                userErrorResId = if (shouldAutoFetch) null else state.userErrorResId,
             )
         }
-        val shouldAutoFetch = isGranted &&
-            !_uiState.value.isLoadingLocation &&
-            (!_uiState.value.hasGpsLocation || (previousStatus != PermissionStatus.GRANTED))
         if (shouldAutoFetch) {
             onRefreshLocation()
         }
