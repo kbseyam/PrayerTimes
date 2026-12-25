@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -51,7 +50,6 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -93,12 +91,12 @@ import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
+import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.PrayerCountdownHeroCard
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
-import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
 import com.kbseyam.prayertimes.core.ui.prayer.resolvePrayerWindowStart
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
@@ -108,7 +106,6 @@ import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
@@ -283,7 +280,7 @@ fun SavedCityDetailPane(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                DetailLiveClockRow(
+                CityLocalTimeRow(
                     timeZoneId = city.timezone,
                     use24HourFormat = use24HourFormat,
                     nowProvider = nowProvider,
@@ -465,38 +462,6 @@ fun SavedCityDetailPane(
             }
         }
         }
-    }
-}
-
-@Composable
-private fun DetailLiveClockRow(
-    timeZoneId: String,
-    use24HourFormat: Boolean,
-    nowProvider: () -> Instant,
-    locale: Locale,
-) {
-    val localTime by remember(nowProvider, timeZoneId) {
-        computedStateOf {
-            resolveCityLocalTime(nowProvider(), timeZoneId).truncatedTo(ChronoUnit.MINUTES)
-        }
-    }
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = Icons.Rounded.Schedule,
-            contentDescription = stringResource(R.string.city_local_time_icon_desc),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        AnimatedTimeRow(
-            localTime = localTime,
-            use24HourFormat = use24HourFormat,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            countDown = false,
-            locale = locale,
-        )
     }
 }
 

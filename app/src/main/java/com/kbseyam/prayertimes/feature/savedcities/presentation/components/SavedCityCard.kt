@@ -53,7 +53,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -94,12 +93,12 @@ import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
+import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.formatTwoDigits
 import com.kbseyam.prayertimes.core.ui.prayer.getCachedDecimalStyle
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
-import com.kbseyam.prayertimes.core.ui.prayer.resolveCityLocalTime
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
@@ -107,7 +106,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
@@ -294,11 +292,14 @@ fun SavedCityCard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
-                    CityLiveClockText(
+                    CityLocalTimeRow(
                         timeZoneId = city.timezone,
                         use24HourFormat = use24HourFormat,
                         nowProvider = nowProvider,
                         locale = activeLocale,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        showIcon = false,
                     )
                     if (!isEditMode && showFullGrid) {
                         if (isExpandableInline) {
@@ -636,30 +637,6 @@ fun SavedCityCard(
             }
         }
     }
-}
-
-@Composable
-private fun CityLiveClockText(
-    timeZoneId: String,
-    use24HourFormat: Boolean,
-    nowProvider: () -> Instant,
-    locale: Locale,
-    modifier: Modifier = Modifier,
-) {
-    val localTime by remember(nowProvider, timeZoneId) {
-        computedStateOf {
-            resolveCityLocalTime(nowProvider(), timeZoneId).truncatedTo(ChronoUnit.MINUTES)
-        }
-    }
-    AnimatedTimeRow(
-        localTime = localTime,
-        use24HourFormat = use24HourFormat,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        countDown = false,
-        locale = locale,
-        modifier = modifier,
-    )
 }
 
 @Composable

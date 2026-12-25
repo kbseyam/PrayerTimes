@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalIconButton
@@ -26,8 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.computedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,21 +36,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
-import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
+import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.DateNavigationButtonGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 @Composable
@@ -131,11 +125,19 @@ fun LocationHeaderCard(
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
+                    val timeContentColor = lerp(
+                        start = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stop = MaterialTheme.colorScheme.onSurface,
+                        fraction = 0.55f,
+                    )
                     CityLocalTimeRow(
                         timeZoneId = schedule.locationData.timeZoneId,
                         use24HourFormat = use24HourFormat,
                         currentInstant = currentInstant,
                         locale = locale,
+                        color = timeContentColor,
+                        iconSpacing = 4.dp,
+                        iconContainerSize = 20.dp,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(4.dp))
@@ -198,53 +200,5 @@ fun LocationHeaderCard(
                 onToday = onToday,
                 onNextDay = onNextDay,
             )
-    }
-}
-
-@Composable
-private fun CityLocalTimeRow(
-    timeZoneId: String,
-    use24HourFormat: Boolean,
-    currentInstant: StateFlow<Instant>,
-    locale: Locale,
-    modifier: Modifier = Modifier,
-) {
-    val nowState = currentInstant.collectAsStateWithLifecycle()
-    val cityLocalTime by remember(nowState, timeZoneId) {
-        computedStateOf {
-            resolveCityLocalTime(nowState.value, timeZoneId).truncatedTo(ChronoUnit.MINUTES)
-        }
-    }
-
-    val timeContentColor = lerp(
-        start = MaterialTheme.colorScheme.onSurfaceVariant,
-        stop = MaterialTheme.colorScheme.onSurface,
-        fraction = 0.55f,
-    )
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier.size(20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Schedule,
-                contentDescription = stringResource(R.string.city_local_time_icon_desc),
-                tint = timeContentColor,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-        Spacer(modifier = Modifier.width(4.dp))
-        AnimatedTimeRow(
-            localTime = cityLocalTime,
-            use24HourFormat = use24HourFormat,
-            style = MaterialTheme.typography.titleSmall,
-            color = timeContentColor,
-            countDown = false,
-            locale = locale,
-        )
     }
 }
