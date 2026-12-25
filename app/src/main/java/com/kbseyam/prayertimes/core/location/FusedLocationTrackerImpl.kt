@@ -9,6 +9,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.os.Build
 import androidx.core.content.ContextCompat
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -19,9 +20,17 @@ import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.LocationError
 import com.kbseyam.prayertimes.core.model.Resource
 import com.kbseyam.prayertimes.core.model.UserLocation
+import com.kbseyam.prayertimes.core.model.UserPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -29,6 +38,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -43,6 +53,9 @@ class FusedLocationTrackerImpl @Inject constructor(
     private val dataStoreManager: DataStoreManager,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : LocationTracker {
+
+    private val backgroundGeocodeScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val backgroundGeocodeJob = AtomicReference<Job?>(null)
 
     override fun hasLocationPermission(): Boolean {
         val fineLocation = ContextCompat.checkSelfPermission(
@@ -69,58 +82,106 @@ class FusedLocationTrackerImpl @Inject constructor(
         persistToDataStore: Boolean,
     ): Resource<LocationData> = withContext(ioDispatcher) {
         val activeLocale = context.resources.configuration.locales[0]
-        val cachedPrefs = if (persistToDataStore) {
+
+        suspend fun loadCachedPrefs(): UserPreferences? = if (persistToDataStore) {
             runCatching { dataStoreManager.userPreferencesFlow.first() }.getOrNull()
         } else {
             null
         }
-        val cachedUserLocation = cachedPrefs?.userLocation ?: UserLocation.MAKKAH_DEFAULT
-        val fallbackLocation = if (persistToDataStore) {
-            cachedPrefs?.locationData ?: cachedUserLocation.toLocationData(activeLocale)
-        } else {
-            null
+
+        suspend fun loadFallbackLocation(): LocationData? {
+            if (!persistToDataStore) return null
+            val prefs = loadCachedPrefs()
+            val cachedUserLocation = prefs?.userLocation ?: UserLocation.MAKKAH_DEFAULT
+            return prefs?.locationData ?: cachedUserLocation.toLocationData(activeLocale)
         }
 
         if (!hasLocationPermission()) {
             return@withContext Resource.Error(
                 locationError = LocationError.PERMISSION_DENIED,
-                data = fallbackLocation,
+                data = loadFallbackLocation(),
             )
         }
 
         try {
-            val freshLocation: Location? = try {
-                val cancellationTokenSource = CancellationTokenSource()
-                try {
-                    withTimeoutOrNull(GPS_REQUEST_TIMEOUT) {
-                        fusedLocationProviderClient.getCurrentLocation(
-                            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-                            cancellationTokenSource.token,
-                        ).await()
-                    }
-                } finally {
-                    cancellationTokenSource.cancel()
-                }
-            } catch (e: SecurityException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+            val currentLocationRequest = CurrentLocationRequest.Builder()
+                .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                .setMaxUpdateAgeMillis(MAX_UPDATE_AGE_MILLIS)
+                .setDurationMillis(GPS_REQUEST_TIMEOUT.inWholeMilliseconds)
+                .build()
 
-            val location: Location? = freshLocation ?: try {
-                withTimeoutOrNull(LAST_LOCATION_TIMEOUT) {
-                    fusedLocationProviderClient.lastLocation.await()
+            val location: Location? = coroutineScope {
+                val cancellationTokenSource = CancellationTokenSource()
+                val currentLocationTask = try {
+                    fusedLocationProviderClient.getCurrentLocation(
+                        currentLocationRequest,
+                        cancellationTokenSource.token,
+                    )
+                } catch (e: SecurityException) {
+                    cancellationTokenSource.cancel()
+                    throw e
+                } catch (e: CancellationException) {
+                    cancellationTokenSource.cancel()
+                    throw e
+                } catch (_: Exception) {
+                    cancellationTokenSource.cancel()
+                    null
                 }
-            } catch (e: SecurityException) {
-                throw e
-            } catch (_: Exception) {
-                null
+
+                val lastLocationDeferred = async {
+                    try {
+                        Result.success(
+                            withTimeoutOrNull(LAST_LOCATION_TIMEOUT) {
+                                fusedLocationProviderClient.lastLocation.await()
+                            },
+                        )
+                    } catch (e: SecurityException) {
+                        Result.failure(e)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        Result.success(null)
+                    }
+                }
+
+                val freshResult: Result<Location?> = if (currentLocationTask != null) {
+                    try {
+                        Result.success(
+                            withTimeoutOrNull(GPS_REQUEST_TIMEOUT) {
+                                currentLocationTask.await()
+                            },
+                        )
+                    } catch (e: SecurityException) {
+                        Result.failure(e)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        Result.success(null)
+                    } finally {
+                        cancellationTokenSource.cancel()
+                    }
+                } else {
+                    Result.success(null)
+                }
+
+                val freshLocation = freshResult.getOrNull()
+                if (freshLocation != null) {
+                    lastLocationDeferred.cancel()
+                    freshLocation
+                } else {
+                    val freshError = freshResult.exceptionOrNull()
+                    if (freshError is SecurityException) {
+                        lastLocationDeferred.cancel()
+                        throw freshError
+                    }
+                    lastLocationDeferred.await().getOrThrow()
+                }
             }
 
             if (location == null) {
                 return@withContext Resource.Error(
                     locationError = LocationError.UNAVAILABLE,
-                    data = fallbackLocation,
+                    data = loadFallbackLocation(),
                 )
             }
 
@@ -134,6 +195,7 @@ class FusedLocationTrackerImpl @Inject constructor(
             val nearestCity = runCatching { cityDao.getNearestCity(lat, lng) }.getOrNull()
 
             val newUserLocation = if (nearestCity != null) {
+                backgroundGeocodeJob.getAndSet(null)?.cancel()
                 val cityAwareZoneId = resolveAutoGpsTimeZoneId(
                     deviceTimeZoneId = TimeZone.getDefault().id,
                     nearestCityTimezone = nearestCity.timezone,
@@ -149,15 +211,17 @@ class FusedLocationTrackerImpl @Inject constructor(
                     isAutoGps = true,
                 )
             } else {
-                val addressResult = getAddressFromGeocoder(lat, lng, activeLocale)
-                val cityName = addressResult?.first?.takeIf { it.isNotBlank() }
-                    ?: if (persistToDataStore) cachedUserLocation.cityNameEn else ""
-                val countryCode = addressResult?.third?.takeIf { it.isNotBlank() }
-                    ?: if (persistToDataStore) cachedUserLocation.countryCode else ""
+                val cachedUserLocation = if (persistToDataStore) {
+                    loadCachedPrefs()?.userLocation ?: UserLocation.MAKKAH_DEFAULT
+                } else {
+                    null
+                }
+                val tempCityName = cachedUserLocation?.cityNameEn.orEmpty()
+                val tempCountryCode = cachedUserLocation?.countryCode.orEmpty()
                 UserLocation(
                     cityNameAr = null,
-                    cityNameEn = cityName,
-                    countryCode = countryCode,
+                    cityNameEn = tempCityName,
+                    countryCode = tempCountryCode,
                     latitude = lat,
                     longitude = lng,
                     elevation = 0,
@@ -168,22 +232,64 @@ class FusedLocationTrackerImpl @Inject constructor(
 
             if (persistToDataStore) {
                 dataStoreManager.updateUserLocation(newUserLocation)
+                if (nearestCity == null) {
+                    scheduleBackgroundGeocode(
+                        latitude = lat,
+                        longitude = lng,
+                        initialCityName = newUserLocation.cityNameEn,
+                        initialCountryCode = newUserLocation.countryCode,
+                        locale = activeLocale,
+                    )
+                }
             }
             Resource.Success(newUserLocation.toLocationData(activeLocale))
         } catch (e: SecurityException) {
             Resource.Error(
                 exception = e,
                 locationError = LocationError.PERMISSION_DENIED,
-                data = fallbackLocation,
+                data = loadFallbackLocation(),
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Resource.Error(
                 exception = e,
                 message = e.localizedMessage,
                 locationError = LocationError.FAILED,
-                data = fallbackLocation,
+                data = loadFallbackLocation(),
             )
         }
+    }
+
+    private fun scheduleBackgroundGeocode(
+        latitude: Double,
+        longitude: Double,
+        initialCityName: String,
+        initialCountryCode: String,
+        locale: Locale,
+    ) {
+        val geocodeJob = backgroundGeocodeScope.launch {
+            val addressResult = getAddressFromGeocoder(latitude, longitude, locale) ?: return@launch
+            val geocodedCity = addressResult.first.takeIf { it.isNotBlank() } ?: initialCityName
+            val geocodedCountryCode = addressResult.third.takeIf { it.isNotBlank() } ?: initialCountryCode
+            if ((geocodedCity == initialCityName) && (geocodedCountryCode == initialCountryCode)) {
+                return@launch
+            }
+            val latest = runCatching {
+                dataStoreManager.userPreferencesFlow.first().userLocation
+            }.getOrNull() ?: return@launch
+            if (latest.isAutoGps && (latest.latitude == latitude) && (latest.longitude == longitude)) {
+                val updated = latest.copy(
+                    cityNameAr = null,
+                    cityNameEn = geocodedCity,
+                    countryCode = geocodedCountryCode,
+                )
+                if (updated != latest) {
+                    dataStoreManager.updateUserLocation(updated, triggerPresetPrompt = false)
+                }
+            }
+        }
+        backgroundGeocodeJob.getAndSet(geocodeJob)?.cancel()
     }
 
     override suspend fun getAddressFromCoordinates(
@@ -348,6 +454,7 @@ class FusedLocationTrackerImpl @Inject constructor(
     }
 
     internal companion object {
+        const val MAX_UPDATE_AGE_MILLIS = 30_000L
         val GPS_REQUEST_TIMEOUT = 10.seconds
         val LAST_LOCATION_TIMEOUT = 2.seconds
         val GEOCODER_TIMEOUT = 5.seconds
