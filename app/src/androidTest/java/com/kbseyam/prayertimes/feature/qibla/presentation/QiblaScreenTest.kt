@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.feature.qibla.presentation
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -66,7 +67,7 @@ class QiblaScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.qibla_low_accuracy_banner))
             .assertIsDisplayed()
 
-        composeRule.onNodeWithContentDescription(context.getString(R.string.qibla_calibrate_action))
+        composeRule.onNodeWithText(context.getString(R.string.qibla_calibrate_button))
             .performClick()
 
         composeRule.onNodeWithText(context.getString(R.string.qibla_calibration_sheet_title))
@@ -120,8 +121,10 @@ class QiblaScreenTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription(context.getString(R.string.qibla_calibrate_action))
+        composeRule.onNodeWithText(context.getString(R.string.qibla_calibrate_button))
             .assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.qibla_accuracy_unavailable))
+            .assertIsNotEnabled()
         composeRule.onNodeWithText(context.getString(R.string.qibla_no_sensor_desc))
             .assertIsDisplayed()
     }

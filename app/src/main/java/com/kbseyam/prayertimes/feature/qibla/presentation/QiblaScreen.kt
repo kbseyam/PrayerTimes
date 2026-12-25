@@ -26,12 +26,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CompassCalibration
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -86,7 +83,6 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PermissionStatus
-import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
@@ -296,24 +292,6 @@ fun QiblaScreen(
         topBar = {
             ExpressiveMediumTopAppBar(
                 title = stringResource(R.string.qibla_title),
-                actions = {
-                    if (uiState.hasCompassSensor) {
-                        val calibrateLabel = stringResource(R.string.qibla_calibrate_action)
-                        AdaptivePlainTooltip(tooltipText = calibrateLabel) {
-                            FilledTonalIconButton(
-                                onClick = onCalibrationClick,
-                                shapes = IconButtonDefaults.shapes(),
-                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CompassCalibration,
-                                    contentDescription = calibrateLabel,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }
-                },
                 scrollBehavior = scrollBehavior,
             )
         },
