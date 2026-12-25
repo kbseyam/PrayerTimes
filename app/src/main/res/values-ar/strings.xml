@@ -36,13 +36,11 @@
 
     <!-- Default Location -->
     <string name="default_city_makkah">مكة المكرمة</string>
-    <string name="default_country_saudi_arabia">المملكة العربية السعودية</string>
 
     <!-- Location Errors & Status -->
     <string name="location_error_permission_denied">تم رفض إذن الوصول إلى الموقع</string>
     <string name="location_error_unavailable">تعذر الحصول على الموقع الحالي</string>
     <string name="location_error_failed">فشل تحديد الموقع</string>
-    <string name="location_error_geocoder_failed">تعذر تحديد اسم المدينة من الإحداثيات.</string>
     <string name="location_permission_rationale_title">إذن الموقع مطلوب</string>
     <string name="location_permission_rationale_desc">يستخدم تطبيق مواقيت الصلاة موقعك لحساب مواقيت الصلاة المحلية بدقة وتحديد اتجاه القبلة.</string>
     <string name="location_permission_rationale_confirm">متابعة</string>
@@ -77,22 +75,13 @@
     <string name="nav_previous_day">اليوم السابق</string>
     <string name="nav_next_day">اليوم التالي</string>
     <string name="nav_today">العودة إلى اليوم</string>
-    <string name="progress_bar_desc">الوقت المنقضي حتى موعد الصلاة القادمة</string>
-    <string name="time_remaining">الوقت المتبقي</string>
     <string name="refresh_location">تحديث الموقع</string>
-    <string name="location_fetching">جاري تحديد الموقع…</string>
-    <string name="notification_enabled">تم تفعيل التنبيه</string>
-    <string name="notification_disabled">تم تعطيل التنبيه</string>
     <string name="today">اليوم</string>
     <string name="tomorrow">غداً</string>
-    <string name="time_remaining_format">%1$02d:%2$02d:%3$02d</string>
-    <string name="time_remaining_zero">00:00:00</string>
-    <string name="time_unit_format">%1$02d</string>
     <string name="time_separator">:</string>
     <string name="date_separator_comma">، </string>
     <string name="date_separator_space">&#160;</string>
     <string name="hijri_suffix">هـ</string>
-    <string name="number_format">%1$d</string>
     <string name="location_city_country_format">%1$s، %2$s</string>
     <string name="location_icon_desc">الموقع الحالي</string>
     <string name="time_icon_desc">الوقت المتبقي</string>
@@ -131,7 +120,6 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
-    <string name="settings_icon_desc">الإعدادات</string>
     <string name="settings_section_calculation">الحساب والمذهب الفقهي</string>
     <string name="settings_calc_method_label">طريقة الحساب</string>
     <string name="settings_calc_method_desc">المعيار المستخدم لحساب مواقيت الصلاة</string>
@@ -164,7 +152,6 @@
     <string name="switch_to_gps_dialog_cancel">إبقاء اليدوي</string>
 
     <!-- City Search -->
-    <string name="city_search_title">اختر المدينة</string>
     <string name="city_search_add_label">إضافة مدينة إلى القائمة</string>
     <string name="city_search_label">ابحث عن مدينة</string>
     <string name="city_search_hint">ابحث بالعربية أو الإنجليزية…</string>
@@ -201,9 +188,6 @@
     <string name="saved_cities_collapse">إخفاء التفاصيل</string>
     <string name="saved_cities_method_format">%1$s • %2$s</string>
     <string name="saved_cities_select_detail_prompt">اختر مدينة لعرض جدول مواقيتها الكامل</string>
-    <string name="saved_cities_next_prefix">%1$s: %2$s</string>
-    <string name="saved_cities_day_offset_ahead">%1$s ي</string>
-    <string name="saved_cities_day_offset_behind">%1$s ي</string>
     <string name="saved_cities_bullet_format">%1$s • %2$s</string>
     <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
@@ -225,7 +209,6 @@
     <string name="settings_section_appearance">المظهر والتنسيق</string>
     <string name="settings_theme_label">سمة التطبيق</string>
     <string name="settings_theme_desc">فاتح أو داكن أو حسب النظام</string>
-    <string name="settings_back">رجوع</string>
 
     <!-- Alarms & Notifications Settings -->
     <string name="settings_alarms_title">تنبيهات الصلاة والإشعارات</string>
@@ -235,8 +218,6 @@
     <string name="alarm_settings_master_desc">تفعيل أو إيقاف جميع تنبيهات الصلاة</string>
     <string name="alarm_settings_prayers_section">التنبيهات الفردية</string>
     <string name="alarm_settings_back">الرجوع إلى الإعدادات</string>
-    <string name="alarm_settings_enabled">التنبيه نشط</string>
-    <string name="alarm_settings_disabled">التنبيه مكتوم</string>
     <string name="alarm_settings_reminder_prefix">التنبيه</string>
     <string name="alarm_settings_status_active">نشط</string>
     <string name="alarm_settings_status_muted">مكتوم</string>
@@ -273,7 +254,6 @@
     <string name="exact_alarm_permission_title">إذن المنبه الدقيق مطلوب</string>
     <string name="exact_alarm_permission_desc">لضمان انطلاق تنبيهات الأذان في وقت الصلاة بدقة دون تأخير من النظام، يرجى تفعيل المنبهات الدقيقة في إعدادات النظام.</string>
     <string name="exact_alarm_permission_button">تفعيل في الإعدادات</string>
-    <string name="exact_alarm_permission_dismiss">لاحقاً</string>
 
     <!-- Battery Optimization Prompt -->
     <string name="battery_optimization_title">تعطيل تحسين البطارية</string>
@@ -282,8 +262,6 @@
 
     <!-- Widget -->
     <string name="widget_prayer_times_title">مواقيت الصلاة</string>
-    <string name="widget_prayer_times_vertical_title">مواقيت الصلاة (عمودي)</string>
-    <string name="widget_prayer_times_horizontal_title">مواقيت الصلاة (أفقي)</string>
     <string name="widget_next_prayer_prefix">التالي: %1$s في %2$s</string>
     <string name="widget_tap_to_open">اضغط لفتح التطبيق</string>
     <string name="widget_location_loading">جارٍ تحديد الموقع…</string>
@@ -331,7 +309,6 @@
     <string name="widget_preview_time_isha">&#x2066;07:48&#x2069; م</string>
 
     <!-- Qibla -->
-    <string name="qibla_title">اتجاه القبلة</string>
     <string name="qibla_calibrate_action">معايرة البوصلة</string>
     <string name="qibla_aligned_status">متجه نحو القبلة</string>
     <string name="qibla_turn_right">استدر يميناً</string>

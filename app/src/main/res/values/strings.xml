@@ -36,13 +36,11 @@
 
     <!-- Default Location -->
     <string name="default_city_makkah">Makkah</string>
-    <string name="default_country_saudi_arabia">Saudi Arabia</string>
 
     <!-- Location Errors & Status -->
     <string name="location_error_permission_denied">Location permission denied</string>
     <string name="location_error_unavailable">Could not retrieve current location</string>
     <string name="location_error_failed">Failed to get location</string>
-    <string name="location_error_geocoder_failed">Could not determine city name from coordinates.</string>
     <string name="location_permission_rationale_title">Location Permission Needed</string>
     <string name="location_permission_rationale_desc">Prayer Times uses your location to calculate accurate local prayer times and Qibla direction.</string>
     <string name="location_permission_rationale_confirm">Continue</string>
@@ -77,22 +75,13 @@
     <string name="nav_previous_day">Previous Day</string>
     <string name="nav_next_day">Next Day</string>
     <string name="nav_today">Back to Today</string>
-    <string name="progress_bar_desc">Time elapsed until next prayer</string>
-    <string name="time_remaining">Time Remaining</string>
     <string name="refresh_location">Refresh Location</string>
-    <string name="location_fetching">Fetching location…</string>
-    <string name="notification_enabled">Notification enabled</string>
-    <string name="notification_disabled">Notification disabled</string>
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
-    <string name="time_remaining_format">%1$02d:%2$02d:%3$02d</string>
-    <string name="time_remaining_zero">00:00:00</string>
-    <string name="time_unit_format">%1$02d</string>
     <string name="time_separator">:</string>
     <string name="date_separator_comma">, </string>
     <string name="date_separator_space">&#160;</string>
     <string name="hijri_suffix">AH</string>
-    <string name="number_format">%1$d</string>
     <string name="location_city_country_format">%1$s, %2$s</string>
     <string name="location_icon_desc">Current Location</string>
     <string name="time_icon_desc">Remaining time</string>
@@ -119,7 +108,6 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
-    <string name="settings_icon_desc">Settings</string>
     <string name="settings_section_calculation">Calculation &amp; Juristic</string>
     <string name="settings_calc_method_label">Calculation Method</string>
     <string name="settings_calc_method_desc">Standard used for prayer times</string>
@@ -152,7 +140,6 @@
     <string name="switch_to_gps_dialog_cancel">Keep Manual</string>
 
     <!-- City Search -->
-    <string name="city_search_title">Select City</string>
     <string name="city_search_add_label">Add city to list</string>
     <string name="city_search_label">Search city</string>
     <string name="city_search_hint">Search in Arabic or English…</string>
@@ -189,9 +176,6 @@
     <string name="saved_cities_collapse">Hide details</string>
     <string name="saved_cities_method_format">%1$s • %2$s</string>
     <string name="saved_cities_select_detail_prompt">Select a city to view its full daily prayer schedule</string>
-    <string name="saved_cities_next_prefix">%1$s: %2$s</string>
-    <string name="saved_cities_day_offset_ahead">%1$s d</string>
-    <string name="saved_cities_day_offset_behind">%1$s d</string>
     <string name="saved_cities_bullet_format">%1$s • %2$s</string>
     <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
@@ -213,7 +197,6 @@
     <string name="settings_section_appearance">Appearance &amp; Format</string>
     <string name="settings_theme_label">App Theme</string>
     <string name="settings_theme_desc">Light, Dark, or System default</string>
-    <string name="settings_back">Back</string>
 
     <!-- Alarms & Notifications Settings -->
     <string name="settings_alarms_title">Prayer Alarms &amp; Notifications</string>
@@ -223,8 +206,6 @@
     <string name="alarm_settings_master_desc">Turn all prayer alerts on or off</string>
     <string name="alarm_settings_prayers_section">Individual Alerts</string>
     <string name="alarm_settings_back">Back to Settings</string>
-    <string name="alarm_settings_enabled">Reminder active</string>
-    <string name="alarm_settings_disabled">Reminder muted</string>
     <string name="alarm_settings_reminder_prefix">Reminder</string>
     <string name="alarm_settings_status_active">active</string>
     <string name="alarm_settings_status_muted">muted</string>
@@ -261,7 +242,6 @@
     <string name="exact_alarm_permission_title">Exact Alarm Permission Required</string>
     <string name="exact_alarm_permission_desc">To ensure Adhan alerts trigger precisely on time without system delay, please enable exact alarms in system settings.</string>
     <string name="exact_alarm_permission_button">Enable in Settings</string>
-    <string name="exact_alarm_permission_dismiss">Later</string>
 
     <!-- Battery Optimization Prompt -->
     <string name="battery_optimization_title">Disable Battery Optimization</string>
@@ -270,8 +250,6 @@
 
     <!-- Widget -->
     <string name="widget_prayer_times_title">Prayer Times</string>
-    <string name="widget_prayer_times_vertical_title">Prayer Times (Vertical)</string>
-    <string name="widget_prayer_times_horizontal_title">Prayer Times (Horizontal)</string>
     <string name="widget_next_prayer_prefix">Next: %1$s at %2$s</string>
     <string name="widget_tap_to_open">Tap to open app</string>
     <string name="widget_location_loading">Loading location…</string>
@@ -319,7 +297,6 @@
     <string name="widget_preview_time_isha">07:48 PM</string>
 
     <!-- Qibla -->
-    <string name="qibla_title">Qibla Direction</string>
     <string name="qibla_calibrate_action">Calibrate compass</string>
     <string name="qibla_aligned_status">Facing Qibla</string>
     <string name="qibla_turn_right">Turn right</string>
