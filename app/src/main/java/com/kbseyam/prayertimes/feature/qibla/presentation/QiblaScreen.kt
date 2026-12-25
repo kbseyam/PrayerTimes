@@ -33,7 +33,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -75,7 +74,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -89,6 +87,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
@@ -295,19 +294,8 @@ fun QiblaScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.qibla_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+            ExpressiveMediumTopAppBar(
+                title = stringResource(R.string.qibla_title),
                 actions = {
                     if (uiState.hasCompassSensor) {
                         val calibrateLabel = stringResource(R.string.qibla_calibrate_action)

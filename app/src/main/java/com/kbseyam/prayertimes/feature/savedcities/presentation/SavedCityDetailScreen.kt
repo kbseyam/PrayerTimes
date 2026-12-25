@@ -14,8 +14,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
@@ -143,25 +142,13 @@ fun SavedCityDetailScreen(
             WindowInsets.safeDrawing
         },
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = titleText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+            ExpressiveMediumTopAppBar(
+                title = titleText,
                 windowInsets = if (!showBackButton) {
                     TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.End)
                 } else {
                     TopAppBarDefaults.windowInsets
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
                 navigationIcon = {
                     if (showBackButton) {
                         val backLabel = stringResource(R.string.saved_cities_detail_back)

@@ -50,7 +50,6 @@ import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -111,6 +110,7 @@ import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
@@ -275,24 +275,13 @@ fun SavedCitiesScreen(
             WindowInsets.safeDrawing
         },
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.saved_cities_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+            ExpressiveMediumTopAppBar(
+                title = stringResource(R.string.saved_cities_title),
                 windowInsets = if (isMultiPane) {
                     TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Start)
                 } else {
                     TopAppBarDefaults.windowInsets
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
                 actions = {
                     val actionEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
                     val actionSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
