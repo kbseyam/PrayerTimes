@@ -48,12 +48,20 @@ fun PrayerAlarmCard(
     isMasterEnabled: Boolean,
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    hasNotificationPermission: Boolean = true,
     @StringRes titleResId: Int = prayerType.nameResId,
     haptic: HapticFeedback = LocalHapticFeedback.current,
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
-    val effectiveEnabled = isPrayerEnabled && isMasterEnabled
+    val canNotify = isMasterEnabled && hasNotificationPermission
+    val effectiveEnabled = isPrayerEnabled && canNotify
+    val statusResId = when {
+        !isPrayerEnabled -> R.string.alarm_settings_status_muted
+        !hasNotificationPermission -> R.string.alarm_settings_status_paused_permission
+        !isMasterEnabled -> R.string.alarm_settings_status_paused_all_off
+        else -> R.string.alarm_settings_status_active
+    }
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
 
     val iconTintState = animateColorAsState(
@@ -92,7 +100,7 @@ fun PrayerAlarmCard(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onToggle(checked)
         },
-        enabled = isMasterEnabled,
+        enabled = canNotify,
         shapes = rememberExpressiveSegmentedShapes(
             index = segmentIndex,
             count = segmentCount,
@@ -134,13 +142,7 @@ fun PrayerAlarmCard(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 AnimatedRollingText(
-                    text = stringResource(
-                        if (effectiveEnabled) {
-                            R.string.alarm_settings_status_active
-                        } else {
-                            R.string.alarm_settings_status_muted
-                        },
-                    ),
+                    text = stringResource(statusResId),
                     style = MaterialTheme.typography.bodySmall,
                     colorProducer = { statusColorState.value },
                     overflow = TextOverflow.Ellipsis,
@@ -152,13 +154,13 @@ fun PrayerAlarmCard(
             Switch(
                 checked = isPrayerEnabled,
                 onCheckedChange = null,
-                enabled = isMasterEnabled,
+                enabled = canNotify,
             )
         },
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .heightIn(min = 72.dp)
-            .pointerHoverIcon(if (isMasterEnabled) PointerIcon.Hand else PointerIcon.Default)
+            .pointerHoverIcon(if (canNotify) PointerIcon.Hand else PointerIcon.Default)
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
             },

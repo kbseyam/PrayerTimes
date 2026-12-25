@@ -243,6 +243,8 @@
     <string name="alarm_settings_reminder_prefix">التنبيه</string>
     <string name="alarm_settings_status_active">نشط</string>
     <string name="alarm_settings_status_muted">مكتوم</string>
+    <string name="alarm_settings_status_paused_all_off">متوقف مؤقتاً (الكل متوقف)</string>
+    <string name="alarm_settings_status_paused_permission">متوقف مؤقتاً (الإذن مطلوب)</string>
     <string name="alarm_prayer_dhuhr_days">الظهر (السبت – الخميس)</string>
     <string name="alarm_prayer_jumuah_days">الجمعة (أيام الجمعة)</string>
 

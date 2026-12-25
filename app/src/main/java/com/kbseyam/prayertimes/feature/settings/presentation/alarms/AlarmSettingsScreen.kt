@@ -297,7 +297,9 @@ fun AlarmSettingsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 AnimatedVisibility(
-                    visible = uiState.hasNotificationPermission && uiState.isNotificationChannelBlocked,
+                    visible = uiState.hasNotificationPermission &&
+                        uiState.isMasterNotificationEnabled &&
+                        uiState.isNotificationChannelBlocked,
                     enter = fadeIn(animationSpec = effectsFloatSpec) +
                         expandVertically(animationSpec = spatialSizeSpec),
                     exit = fadeOut(animationSpec = effectsFloatSpec) +
@@ -321,7 +323,9 @@ fun AlarmSettingsScreen(
                 }
 
                 AnimatedVisibility(
-                    visible = uiState.hasNotificationPermission && !uiState.canScheduleExactAlarms,
+                    visible = uiState.hasNotificationPermission &&
+                        uiState.isMasterNotificationEnabled &&
+                        !uiState.canScheduleExactAlarms,
                     enter = fadeIn(animationSpec = effectsFloatSpec) +
                         expandVertically(animationSpec = spatialSizeSpec),
                     exit = fadeOut(animationSpec = effectsFloatSpec) +
@@ -349,7 +353,9 @@ fun AlarmSettingsScreen(
                 }
 
                 AnimatedVisibility(
-                    visible = uiState.hasNotificationPermission && !uiState.isIgnoringBatteryOptimizations,
+                    visible = uiState.hasNotificationPermission &&
+                        uiState.isMasterNotificationEnabled &&
+                        !uiState.isIgnoringBatteryOptimizations,
                     enter = fadeIn(animationSpec = effectsFloatSpec) +
                         expandVertically(animationSpec = spatialSizeSpec),
                     exit = fadeOut(animationSpec = effectsFloatSpec) +
@@ -415,7 +421,8 @@ fun AlarmSettingsScreen(
                                 PrayerAlarmCard(
                                     prayerType = prayerType,
                                     isPrayerEnabled = isPrayerEnabled,
-                                    isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
+                                    isMasterEnabled = uiState.isMasterNotificationEnabled,
+                                    hasNotificationPermission = uiState.hasNotificationPermission,
                                     onToggle = { enabled ->
                                         onTogglePrayerNotification(prayerType, enabled)
                                     },
@@ -432,7 +439,8 @@ fun AlarmSettingsScreen(
                                     PrayerAlarmCard(
                                         prayerType = PrayerType.DHUHR,
                                         isPrayerEnabled = uiState.isJumuahNotificationEnabled,
-                                        isMasterEnabled = uiState.isMasterNotificationEnabled && uiState.hasNotificationPermission,
+                                        isMasterEnabled = uiState.isMasterNotificationEnabled,
+                                        hasNotificationPermission = uiState.hasNotificationPermission,
                                         onToggle = onToggleJumuahNotification,
                                         titleResId = R.string.alarm_prayer_jumuah_days,
                                         haptic = haptic,
