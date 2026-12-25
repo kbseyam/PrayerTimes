@@ -186,6 +186,84 @@ class SettingsViewModelTest {
 
         assertNull(viewModel.uiState.value.locationErrorMessage)
     }
+
+    @Test
+    fun showHighLatitudeRule_hiddenForDefaultAndLowLatitude_visibleForNorthAndSouthHighLatitude_preservesRule() {
+        // Default Makkah location (21.4225 N) keeps the option hidden
+        assertFalse(viewModel.uiState.value.showHighLatitudeRule)
+
+        // Northern high latitude (Stockholm, 59.3293 N) shows the option
+        val stockholm = SavedManualCity(
+            cityId = 2673730,
+            cityNameAr = "ستوكهولم",
+            cityNameEn = "Stockholm",
+            countryCode = "SE",
+            latitude = 59.3293,
+            longitude = 18.0686,
+            elevation = 28,
+            timeZoneId = "Europe/Stockholm",
+        )
+        fakeRepository.setManualLocation(stockholm)
+        assertTrue(viewModel.uiState.value.showHighLatitudeRule)
+
+        // User selects a non-default high-latitude rule
+        viewModel.onSelectHighLatitudeRule(HighLatitudeRule.TWILIGHT_ANGLE)
+        assertEquals(HighLatitudeRule.TWILIGHT_ANGLE, viewModel.uiState.value.selectedHighLatitudeRule)
+
+        // Southern high latitude (Ushuaia, -54.8019 S) also shows the option
+        val ushuaia = SavedManualCity(
+            cityId = 3833367,
+            cityNameAr = "أوشوايا",
+            cityNameEn = "Ushuaia",
+            countryCode = "AR",
+            latitude = -54.8019,
+            longitude = -68.3030,
+            elevation = 31,
+            timeZoneId = "America/Argentina/Ushuaia",
+        )
+        fakeRepository.setManualLocation(ushuaia)
+        assertTrue(viewModel.uiState.value.showHighLatitudeRule)
+        assertEquals(HighLatitudeRule.TWILIGHT_ANGLE, viewModel.uiState.value.selectedHighLatitudeRule)
+
+        // Returning to a low-latitude city hides the option without wiping the saved preference
+        val riyadh = SavedManualCity(
+            cityId = 108410,
+            cityNameAr = "الرياض",
+            cityNameEn = "Riyadh",
+            countryCode = "SA",
+            latitude = 24.68773,
+            longitude = 46.72185,
+            elevation = 612,
+            timeZoneId = "Asia/Riyadh",
+        )
+        fakeRepository.setManualLocation(riyadh)
+        assertFalse(viewModel.uiState.value.showHighLatitudeRule)
+        assertEquals(HighLatitudeRule.TWILIGHT_ANGLE, viewModel.uiState.value.selectedHighLatitudeRule)
+    }
+
+    @Test
+    fun showHighLatitudeRule_respectsExactThresholdAndRejectsInvalidCoordinates() {
+        val belowThreshold = SavedManualCity(
+            cityId = 1,
+            cityNameAr = null,
+            cityNameEn = "South of 48",
+            countryCode = "FR",
+            latitude = 47.99,
+            longitude = 2.0,
+            elevation = 0,
+            timeZoneId = "Europe/Paris",
+        )
+        fakeRepository.setManualLocation(belowThreshold)
+        assertFalse(viewModel.uiState.value.showHighLatitudeRule)
+
+        val atThreshold = belowThreshold.copy(cityNameEn = "At 48", latitude = 48.0)
+        fakeRepository.setManualLocation(atThreshold)
+        assertTrue(viewModel.uiState.value.showHighLatitudeRule)
+
+        val invalidLongitude = atThreshold.copy(cityNameEn = "Invalid", longitude = 181.0)
+        fakeRepository.setManualLocation(invalidLongitude)
+        assertFalse(viewModel.uiState.value.showHighLatitudeRule)
+    }
 }
 
 private class FakeSettingsRepositoryForViewModel : SettingsRepository {
@@ -236,7 +314,13 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
 
     override suspend fun updateCalculationMethod(method: CalculationMethod) {}
     override suspend fun updateMadhab(madhab: AsrJuristic) {}
-    override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) {}
+    override suspend fun updateHighLatitudeRule(rule: HighLatitudeRule) {
+        prefsFlow.update { current ->
+            current.copy(
+                calculationConfig = current.calculationConfig.copy(highLatitudeRule = rule),
+            )
+        }
+    }
     override suspend fun updateHijriOffset(offsetDays: Int) {}
     override suspend fun updateDarkTheme(darkThemeConfig: DarkThemeConfig) {}
     override suspend fun updatePreset(method: CalculationMethod, madhab: AsrJuristic) {

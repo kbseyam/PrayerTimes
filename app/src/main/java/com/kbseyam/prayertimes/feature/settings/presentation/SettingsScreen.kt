@@ -297,11 +297,13 @@ fun SettingsScreen(
                         onSelectMethod = onSelectCalculationMethod,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    HighLatitudeRuleDropdown(
-                        selectedRule = uiState.selectedHighLatitudeRule,
-                        onSelectRule = onSelectHighLatitudeRule,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (uiState.showHighLatitudeRule) {
+                        HighLatitudeRuleDropdown(
+                            selectedRule = uiState.selectedHighLatitudeRule,
+                            onSelectRule = onSelectHighLatitudeRule,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     MadhabSelectionCard(
                         selectedMadhab = uiState.selectedMadhab,
                         onSelectMadhab = onSelectMadhab,

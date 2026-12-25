@@ -10,6 +10,7 @@ import com.kbseyam.prayertimes.core.model.DarkThemeConfig
 import com.kbseyam.prayertimes.core.model.HighLatitudeRule
 import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.model.Resource
+import com.kbseyam.prayertimes.core.prayer.PrayerCalculator
 import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.ApplyCountryPresetUseCase
 import com.kbseyam.prayertimes.feature.settings.domain.usecase.GetUserSettingsUseCase
@@ -62,6 +63,8 @@ class SettingsViewModel @Inject constructor(
                 )
                 val isMatched = (preferences.calculationConfig.method == recommendedPreset.method) &&
                         (preferences.calculationConfig.asrJuristic == recommendedPreset.madhab)
+                val showHighLatitudeRule = preferences.locationData.isValidCoordinates &&
+                        PrayerCalculator.isHighLatitude(preferences.locationData.latitude)
 
                 withContext(mainDispatcher) {
                     _uiState.update { currentState ->
@@ -69,6 +72,7 @@ class SettingsViewModel @Inject constructor(
                             selectedMethod = preferences.calculationConfig.method,
                             selectedMadhab = preferences.calculationConfig.asrJuristic,
                             selectedHighLatitudeRule = preferences.calculationConfig.highLatitudeRule,
+                            showHighLatitudeRule = showHighLatitudeRule,
                             hijriOffsetDays = preferences.calculationConfig.hijriOffsetDays,
                             locationData = preferences.locationData,
                             savedManualCity = preferences.savedManualCity,

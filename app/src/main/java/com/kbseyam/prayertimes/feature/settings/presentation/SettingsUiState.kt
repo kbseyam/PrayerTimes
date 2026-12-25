@@ -16,6 +16,7 @@ data class SettingsUiState(
     val selectedMethod: CalculationMethod = CalculationMethod.UMM_AL_QURA,
     val selectedMadhab: AsrJuristic = AsrJuristic.SHAFI,
     val selectedHighLatitudeRule: HighLatitudeRule = HighLatitudeRule.MIDDLE_OF_NIGHT,
+    val showHighLatitudeRule: Boolean = false,
     val hijriOffsetDays: Int = 0,
     val locationData: LocationData = LocationData.MAKKAH_DEFAULT,
     val savedManualCity: SavedManualCity? = null,
