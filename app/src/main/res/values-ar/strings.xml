@@ -15,7 +15,7 @@
     <string name="calc_method_egyptian">الهيئة المصرية العامة للمساحة</string>
     <string name="calc_method_karachi">جامعة العلوم الإسلامية بكراتشي</string>
     <string name="calc_method_umm_al_qura">جامعة أم القرى، مكة المكرمة</string>
-    <string name="calc_method_dubai">دبي (الإمارات العربية المتحدة)</string>
+    <string name="calc_method_dubai">دبي (الإمارات)</string>
     <string name="calc_method_moonsighting">لجنة تحري الهلال العالمية</string>
     <string name="calc_method_isna">الجمعية الإسلامية لأمريكا الشمالية (&#x2066;ISNA&#x2069;)</string>
     <string name="calc_method_kuwait">الكويت</string>
@@ -23,7 +23,7 @@
     <string name="calc_method_singapore">المجلس الإسلامي السنغافوري (&#x2066;MUIS&#x2069;)</string>
     <string name="calc_method_tehran">معهد الجيوفيزياء بجامعة طهران</string>
     <string name="calc_method_turkey">رئاسة الشؤون الدينية، تركيا</string>
-    <string name="calc_method_other">مخصص / أخرى</string>
+    <string name="calc_method_other">أخرى</string>
 
     <!-- Juristic Schools -->
     <string name="juristic_shafi">الشافعي، المالكي، الحنبلي (الجمهور)</string>
@@ -32,20 +32,20 @@
     <!-- High Latitude Rules -->
     <string name="high_latitude_middle_night">منتصف الليل</string>
     <string name="high_latitude_seventh_night">سُبع الليل</string>
-    <string name="high_latitude_angle_based">على أساس الزاوية</string>
+    <string name="high_latitude_angle_based">حسب الزاوية</string>
 
     <!-- Default Location -->
     <string name="default_city_makkah">مكة المكرمة</string>
 
     <!-- Location Errors & Status -->
     <string name="location_error_permission_denied">تم رفض إذن الوصول إلى الموقع</string>
-    <string name="location_error_unavailable">تعذر الحصول على الموقع الحالي</string>
-    <string name="location_error_failed">فشل تحديد الموقع</string>
-    <string name="location_permission_rationale_title">إذن الموقع مطلوب</string>
+    <string name="location_error_unavailable">تعذّر تحديد الموقع الحالي</string>
+    <string name="location_error_failed">تعذّر تحديد الموقع</string>
+    <string name="location_permission_rationale_title">تفعيل إذن الموقع</string>
     <string name="location_permission_rationale_desc">يستخدم تطبيق مواقيت الصلاة موقعك لحساب مواقيت الصلاة المحلية بدقة وتحديد اتجاه القبلة.</string>
-    <string name="location_permission_rationale_confirm">متابعة</string>
+    <string name="location_permission_rationale_confirm">سماح</string>
     <string name="location_permission_rationale_dismiss">ليس الآن</string>
-    <string name="location_permission_denied_settings_message">تم رفض إذن الموقع. فعّله من إعدادات التطبيق لاستخدام نظام تحديد الموقع (GPS).</string>
+    <string name="location_permission_denied_settings_message">تم رفض إذن الموقع. فعّله من إعدادات التطبيق لاستخدام نظام تحديد الموقع (&#x2066;GPS&#x2069;).</string>
     <string name="permission_open_settings">فتح الإعدادات</string>
 
     <!-- Unknown / Fallback Locations -->
@@ -54,7 +54,7 @@
 
     <!-- Hijri Date Formatting -->
     <string name="hijri_date_suffix">%1$s هـ</string>
-    <string name="hijri_date_fallback">%1$d هجري %2$d</string>
+    <string name="hijri_date_fallback">اليوم %1$d، %2$d هـ</string>
 
     <!-- Themes -->
     <string name="theme_system">تلقائي حسب النظام</string>
@@ -70,7 +70,7 @@
 
     <!-- UI Labels & Messages -->
     <string name="next_prayer">الصلاة القادمة</string>
-    <string name="next_time">الوقت القادم</string>
+    <string name="next_time">التالي</string>
     <string name="current_prayer">الحالية</string>
     <string name="nav_previous_day">اليوم السابق</string>
     <string name="nav_next_day">اليوم التالي</string>
@@ -115,31 +115,31 @@
         <item quantity="many">%1$s ثانية</item>
         <item quantity="other">%1$s ثانية</item>
     </plurals>
-    <string name="prayer_card_expand_action">عرض الوقت المتبقي أو المنقضي</string>
-    <string name="prayer_card_collapse_action">إخفاء الوقت المتبقي أو المنقضي</string>
+    <string name="prayer_card_expand_action">عرض التفاصيل</string>
+    <string name="prayer_card_collapse_action">إخفاء التفاصيل</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
-    <string name="settings_section_calculation">الحساب والمذهب الفقهي</string>
+    <string name="settings_section_calculation">حساب المواقيت</string>
     <string name="settings_calc_method_label">طريقة الحساب</string>
     <string name="settings_calc_method_desc">المعيار المستخدم لحساب مواقيت الصلاة</string>
-    <string name="settings_madhab_label">المذهب الفقهي (العصر)</string>
+    <string name="settings_madhab_label">حساب صلاة العصر</string>
     <string name="settings_madhab_desc">المذهب المستخدم لحساب وقت صلاة العصر</string>
-    <string name="settings_high_latitude_label">تعديل خطوط العرض العليا</string>
-    <string name="settings_high_latitude_desc">تعديل المواقيت للمناطق القطبية والبعيدة</string>
+    <string name="settings_high_latitude_label">خطوط العرض العليا</string>
+    <string name="settings_high_latitude_desc">للمناطق ذات الليل أو النهار الطويل جداً</string>
 
     <!-- Hijri Settings -->
     <string name="settings_section_hijri">التقويم الهجري</string>
-    <string name="settings_hijri_offset_label">تعديل التاريخ الهجري</string>
-    <string name="settings_hijri_offset_desc">تعديل التاريخ الهجري من &#x2066;-2&#x2069; إلى &#x2066;+2&#x2069; يوم</string>
+    <string name="settings_hijri_offset_label">تعديل التاريخ</string>
+    <string name="settings_hijri_offset_desc">تقديم أو تأخير من &#x2066;-2&#x2069; إلى &#x2066;+2&#x2069; يوم</string>
     <string name="settings_hijri_offset_short_zero">%1$d</string>
     <string name="settings_hijri_offset_short_plus">+%1$d</string>
     <string name="settings_hijri_offset_short_minus">%1$d</string>
 
     <!-- Location Settings -->
-    <string name="settings_section_location">الموقع الجغرافي</string>
-    <string name="settings_location_mode_label">وضع الموقع</string>
-    <string name="settings_location_mode_desc">استخدام GPS التلقائي أو اختيار مدينة</string>
+    <string name="settings_section_location">الموقع</string>
+    <string name="settings_location_mode_label">مصدر الموقع</string>
+    <string name="settings_location_mode_desc">تحديد تلقائي أو اختيار مدينة</string>
     <string name="settings_location_mode_gps">تلقائي (&#x2066;GPS&#x2069;)</string>
     <string name="settings_location_mode_custom">يدوي</string>
     <string name="settings_current_location">الموقع الحالي: %1$s، %2$s</string>
@@ -149,7 +149,7 @@
     <string name="switch_to_gps_dialog_title">العودة إلى &#x2066;GPS&#x2069; التلقائي؟</string>
     <string name="switch_to_gps_dialog_desc">أنت تستخدم حالياً مدينة تم اختيارها يدوياً. سيؤدي تحديث الموقع إلى العودة إلى نظام &#x2066;GPS&#x2069; التلقائي واستبدالها.</string>
     <string name="switch_to_gps_dialog_confirm">استخدام &#x2066;GPS&#x2069;</string>
-    <string name="switch_to_gps_dialog_cancel">إبقاء اليدوي</string>
+    <string name="switch_to_gps_dialog_cancel">إبقاء الوضع اليدوي</string>
 
     <!-- City Search -->
     <string name="city_search_add_label">إضافة مدينة إلى القائمة</string>
@@ -157,20 +157,20 @@
     <string name="city_search_hint">ابحث بالعربية أو الإنجليزية…</string>
     <string name="city_search_back">رجوع</string>
     <string name="city_search_clear">مسح البحث</string>
-    <string name="city_search_local_header">مدن في بلدك</string>
+    <string name="city_search_local_header">في بلدك</string>
     <string name="city_search_popular_header">أشهر المدن</string>
     <string name="city_search_results_header">نتائج البحث</string>
-    <string name="city_search_empty">لم يتم العثور على مدن مطابقة لـ \"%1$s\"</string>
+    <string name="city_search_empty">لا توجد مدن مطابقة لـ \"%1$s\"</string>
     <string name="city_search_added">مُضافة</string>
 
     <!-- Saved Cities -->
-    <string name="saved_cities_title">مواقيت المدن</string>
+    <string name="saved_cities_title">المدن</string>
     <string name="saved_cities_add_city">إضافة مدينة</string>
-    <string name="saved_cities_edit">تعديل القائمة</string>
+    <string name="saved_cities_edit">تعديل</string>
     <string name="saved_cities_done">تم</string>
-    <string name="saved_cities_empty_title">لا توجد مدن مضافة بعد</string>
+    <string name="saved_cities_empty_title">لا توجد مدن محفوظة</string>
     <string name="saved_cities_empty_desc">أضف مدناً حول العالم لمتابعة توقيتها المحلي والعد التنازلي للصلاة القادمة ومواقيتها اليومية.</string>
-    <string name="saved_cities_empty_cta">إضافة أول مدينة</string>
+    <string name="saved_cities_empty_cta">أضف مدينة</string>
     <string name="saved_cities_same_time">نفس التوقيت</string>
     <string name="saved_cities_offset_hours_ahead">%1$s س</string>
     <string name="saved_cities_offset_hours_behind">%1$s س</string>
@@ -192,39 +192,39 @@
     <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
     <!-- Auto-configuration -->
-    <string name="settings_auto_configure_title">الضبط التلقائي للمنهج والمذهب</string>
-    <string name="settings_auto_configure_desc">الإعدادات الموصى بها لدولة %1$s</string>
+    <string name="settings_auto_configure_title">الإعدادات الموصى بها</string>
+    <string name="settings_auto_configure_desc">وفق المعتمد في %1$s</string>
     <string name="settings_auto_configure_button">تطبيق إعدادات %1$s</string>
-    <string name="settings_preset_matched">الإعداد الحالي نشط ومطابق لدولة %1$s</string>
+    <string name="settings_preset_matched">إعدادات %1$s مفعّلة</string>
 
     <!-- Location Change Preset Prompt Dialog -->
-    <string name="preset_prompt_dialog_title">تطبيق إعدادات الصلاة لدولة %1$s؟</string>
+    <string name="preset_prompt_dialog_title">تطبيق إعدادات الصلاة في %1$s؟</string>
     <string name="preset_prompt_dialog_desc">تم تغيير موقعك إلى %1$s. هل ترغب في تحديث إعدادات حساب الصلاة لتتوافق مع هذه المنطقة؟</string>
     <string name="preset_prompt_method_label">طريقة الحساب: %1$s</string>
-    <string name="preset_prompt_madhab_label">المذهب الفقهي: %1$s</string>
+    <string name="preset_prompt_madhab_label">حساب صلاة العصر: %1$s</string>
     <string name="preset_prompt_btn_apply">تطبيق الإعدادات</string>
     <string name="preset_prompt_btn_keep">الإبقاء على الحالي</string>
 
     <!-- Appearance Settings -->
-    <string name="settings_section_appearance">المظهر والتنسيق</string>
-    <string name="settings_theme_label">سمة التطبيق</string>
-    <string name="settings_theme_desc">فاتح أو داكن أو حسب النظام</string>
+    <string name="settings_section_appearance">المظهر</string>
+    <string name="settings_theme_label">السمة</string>
+    <string name="settings_theme_desc">فاتح أو داكن أو تلقائي حسب النظام</string>
 
     <!-- Alarms & Notifications Settings -->
-    <string name="settings_alarms_title">تنبيهات الصلاة والإشعارات</string>
-    <string name="settings_alarms_desc">إدارة تنبيهات وإشعارات الصلاة</string>
-    <string name="alarm_settings_title">التنبيهات والإشعارات</string>
-    <string name="alarm_settings_master_title">جميع تذكيرات الصلاة</string>
-    <string name="alarm_settings_master_desc">تفعيل أو إيقاف جميع تنبيهات الصلاة</string>
-    <string name="alarm_settings_prayers_section">التنبيهات الفردية</string>
+    <string name="settings_alarms_title">تنبيهات الصلاة</string>
+    <string name="settings_alarms_desc">اختر الصلوات التي تنبّهك</string>
+    <string name="alarm_settings_title">تنبيهات الصلاة</string>
+    <string name="alarm_settings_master_title">جميع التنبيهات</string>
+    <string name="alarm_settings_master_desc">تشغيل أو إيقاف جميع التنبيهات</string>
+    <string name="alarm_settings_prayers_section">حسب الصلاة</string>
     <string name="alarm_settings_back">الرجوع إلى الإعدادات</string>
     <string name="alarm_settings_reminder_prefix">التنبيه</string>
-    <string name="alarm_settings_status_active">نشط</string>
-    <string name="alarm_settings_status_muted">مكتوم</string>
+    <string name="alarm_settings_status_active">مفعّل</string>
+    <string name="alarm_settings_status_muted">متوقف</string>
     <string name="alarm_settings_status_paused_all_off">متوقف مؤقتاً (الكل متوقف)</string>
     <string name="alarm_settings_status_paused_permission">متوقف مؤقتاً (الإذن مطلوب)</string>
     <string name="alarm_prayer_dhuhr_days">الظهر (السبت – الخميس)</string>
-    <string name="alarm_prayer_jumuah_days">الجمعة (أيام الجمعة)</string>
+    <string name="alarm_prayer_jumuah_days">الجمعة (كل جمعة)</string>
 
     <!-- Notification Channel & Messages -->
     <string name="prayer_notification_channel_name">مواقيت الصلاة والأذان</string>
@@ -235,10 +235,10 @@
     <string name="sunrise_notification_text">حان الآن وقت الشروق حسب توقيت %1$s</string>
 
     <!-- Notification Permission Prompt -->
-    <string name="notification_permission_title">إذن الإشعارات مطلوب</string>
-    <string name="notification_permission_desc">لتلقي تنبيهات الأذان وتذكيرات الصلاة اليومية، يرجى السماح بالإشعارات لتطبيق مواقيت الصلاة.</string>
+    <string name="notification_permission_title">تفعيل الإشعارات</string>
+    <string name="notification_permission_desc">لتلقي تنبيهات الأذان والصلاة اليومية، يرجى السماح بالإشعارات لتطبيق مواقيت الصلاة.</string>
     <string name="notification_permission_button">السماح بالإشعارات</string>
-    <string name="notification_permission_rationale_title">إذن الإشعارات مطلوب</string>
+    <string name="notification_permission_rationale_title">تفعيل الإشعارات</string>
     <string name="notification_permission_rationale_desc">اسمح بالإشعارات ليتمكن تطبيق مواقيت الصلاة من تنبيهك عند دخول وقت كل صلاة.</string>
     <string name="notification_permission_rationale_confirm">سماح</string>
     <string name="notification_permission_rationale_dismiss">ليس الآن</string>
@@ -246,61 +246,61 @@
     <string name="settings_screen_unavailable">تعذّر فتح إعدادات النظام على هذا الجهاز.</string>
 
     <!-- Notification Channel Blocked Prompt -->
-    <string name="notification_channel_blocked_title">قناة تنبيهات الأذان مكتومة</string>
-    <string name="notification_channel_blocked_desc">تنبيهات الصلاة مفعّلة في التطبيق، لكن قناة إشعارات الأذان متوقفة في إعدادات النظام.</string>
-    <string name="notification_channel_blocked_button">فتح إعدادات القناة</string>
+    <string name="notification_channel_blocked_title">تنبيهات الأذان متوقفة</string>
+    <string name="notification_channel_blocked_desc">تنبيهات الصلاة مفعّلة في التطبيق، لكن تنبيهات الأذان متوقفة في إعدادات النظام.</string>
+    <string name="notification_channel_blocked_button">إعدادات الإشعارات</string>
 
     <!-- Exact Alarm Permission Prompt -->
-    <string name="exact_alarm_permission_title">إذن المنبه الدقيق مطلوب</string>
+    <string name="exact_alarm_permission_title">تفعيل التنبيه الدقيق</string>
     <string name="exact_alarm_permission_desc">لضمان انطلاق تنبيهات الأذان في وقت الصلاة بدقة دون تأخير من النظام، يرجى تفعيل المنبهات الدقيقة في إعدادات النظام.</string>
-    <string name="exact_alarm_permission_button">تفعيل في الإعدادات</string>
+    <string name="exact_alarm_permission_button">فتح الإعدادات</string>
 
     <!-- Battery Optimization Prompt -->
-    <string name="battery_optimization_title">تعطيل تحسين البطارية</string>
+    <string name="battery_optimization_title">منع تأخير التنبيهات</string>
     <string name="battery_optimization_desc">لمنع هاتفك من تأخير إشعارات الأذان أو تفويتها في أثناء وضع السكون، يرجى ضبط استخدام البطارية على غير مقيّد.</string>
-    <string name="battery_optimization_button">تعطيل في الإعدادات</string>
+    <string name="battery_optimization_button">فتح الإعدادات</string>
 
     <!-- Widget -->
     <string name="widget_prayer_times_title">مواقيت الصلاة</string>
     <string name="widget_next_prayer_prefix">التالي: %1$s في %2$s</string>
     <string name="widget_tap_to_open">اضغط لفتح التطبيق</string>
     <string name="widget_location_loading">جارٍ تحديد الموقع…</string>
-    <string name="widget_size_too_small">حجم الويدجت صغير جداً</string>
+    <string name="widget_size_too_small">حجم الأداة صغير جداً</string>
     <string name="widget_refresh_content_description">تحديث مواقيت الصلاة</string>
-    <string name="widget_next_prayer_tomorrow">التالية (غداً)</string>
+    <string name="widget_next_prayer_tomorrow">التالي (غداً)</string>
     <string name="widget_next_prayer_tomorrow_prefix">غداً: %1$s في %2$s</string>
 
     <!-- Widget Configuration -->
-    <string name="widget_config_title">إعدادات الويدجت</string>
-    <string name="widget_config_theme_title">مظهر الويدجت</string>
-    <string name="widget_config_theme_desc">اختر وضع المظهر الخاص بهذه النسخة من الويدجت</string>
+    <string name="widget_config_title">تخصيص الأداة</string>
+    <string name="widget_config_theme_title">السمة</string>
+    <string name="widget_config_theme_desc">اختر سمة لهذه الأداة</string>
     <string name="widget_config_preview_label">معاينة</string>
-    <string name="widget_theme_system">حسب النظام</string>
+    <string name="widget_theme_system">تلقائي حسب النظام</string>
     <string name="widget_theme_system_short">النظام</string>
-    <string name="widget_theme_system_desc">يتطابق تلقائياً مع مظهر جهازك</string>
-    <string name="widget_theme_light">الوضع الفاتح</string>
+    <string name="widget_theme_system_desc">يتطابق تلقائياً مع سمة جهازك</string>
+    <string name="widget_theme_light">فاتح</string>
     <string name="widget_theme_light_short">فاتح</string>
-    <string name="widget_theme_light_desc">استخدام الألوان الفاتحة دائماً لهذا الويدجت</string>
-    <string name="widget_theme_dark">الوضع الداكن</string>
+    <string name="widget_theme_light_desc">استخدام الألوان الفاتحة دائماً لهذه الأداة</string>
+    <string name="widget_theme_dark">داكن</string>
     <string name="widget_theme_dark_short">داكن</string>
-    <string name="widget_theme_dark_desc">استخدام الألوان الداكنة دائماً لهذا الويدجت</string>
+    <string name="widget_theme_dark_desc">استخدام الألوان الداكنة دائماً لهذه الأداة</string>
     <string name="widget_config_save">حفظ</string>
     <string name="widget_config_cancel">إلغاء</string>
-    <string name="widget_config_city_title">مدينة الويدجت</string>
-    <string name="widget_config_city_desc">اختر ما إذا كان هذا الويدجت يتبع موقعك الرئيسي أو مدينة محفوظة</string>
+    <string name="widget_config_city_title">المدينة</string>
+    <string name="widget_config_city_desc">اختر ما إذا كانت هذه الأداة تتبع موقعك الرئيسي أو مدينة محفوظة</string>
     <string name="widget_config_city_primary">الموقع الرئيسي</string>
     <string name="widget_config_city_primary_desc">الحالي: %1$s</string>
-    <string name="widget_config_city_empty_saved">أضف مدناً أخرى من تبويب المدن لتخصيص مدينة مستقلة لهذا الويدجت.</string>
+    <string name="widget_config_city_empty_saved">أضف مدناً من تبويب المدن لاختيار مدينة لهذه الأداة.</string>
     <string name="widget_config_display_title">خيارات العرض</string>
-    <string name="widget_config_display_desc">اختر العناصر التي تظهر في أعلى هذا الويدجت</string>
+    <string name="widget_config_display_desc">اختر العناصر التي تظهر في أعلى هذه الأداة</string>
     <string name="widget_config_show_city_title">إظهار اسم المدينة</string>
-    <string name="widget_config_show_city_desc">عرض اسم الموقع المحدد على الويدجت</string>
+    <string name="widget_config_show_city_desc">عرض اسم الموقع المحدد على الأداة</string>
     <string name="widget_config_show_refresh_title">إظهار زر التحديث</string>
-    <string name="widget_config_show_refresh_desc">إظهار زر التحديث اليدوي في أعلى الويدجت</string>
-    <string name="widget_config_option_hidden_at_size">مخفي في حجم الويدجت الحالي</string>
-    <string name="widget_config_save_error">تعذّر حفظ إعدادات الويدجت. يرجى المحاولة مرة أخرى.</string>
-    <string name="widget_config_saving_in_progress">جارٍ حفظ إعدادات الويدجت…</string>
-    <string name="widget_config_preview_a11y">معاينة الويدجت، %1$s</string>
+    <string name="widget_config_show_refresh_desc">إظهار زر تحديث في أعلى الأداة</string>
+    <string name="widget_config_option_hidden_at_size">مخفي عند حجم الأداة الحالي</string>
+    <string name="widget_config_save_error">تعذّر حفظ التغييرات. يرجى المحاولة مرة أخرى.</string>
+    <string name="widget_config_saving_in_progress">جارٍ الحفظ…</string>
+    <string name="widget_config_preview_a11y">معاينة الأداة، %1$s</string>
     <string name="widget_preview_time_fajr">&#x2066;04:42&#x2069; ص</string>
     <string name="widget_preview_time_sunrise">&#x2066;06:05&#x2069; ص</string>
     <string name="widget_preview_time_dhuhr">&#x2066;12:15&#x2069; م</string>
@@ -313,7 +313,7 @@
     <string name="qibla_aligned_status">متجه نحو القبلة</string>
     <string name="qibla_turn_right">استدر يميناً</string>
     <string name="qibla_turn_left">استدر يساراً</string>
-    <string name="qibla_static_bearing_status">من الشمال الحقيقي</string>
+    <string name="qibla_static_bearing_status">الزاوية من الشمال</string>
     <string name="qibla_at_kaaba_title">أنت في مكة المكرمة</string>
     <string name="qibla_at_kaaba_desc">أنت بالقرب من المسجد الحرام. اتجه مباشرة نحو الكعبة المشرفة.</string>
     <string name="qibla_compass_dial_a11y">بوصلة اتجاه القبلة</string>
@@ -321,18 +321,18 @@
     <string name="qibla_sensor_accuracy_label">دقة البوصلة</string>
     <string name="qibla_accuracy_high">عالية</string>
     <string name="qibla_accuracy_medium">متوسطة</string>
-    <string name="qibla_accuracy_low">منخفضة — يُنصح بالمعايرة</string>
-    <string name="qibla_accuracy_unreliable">غير مستقرة — يلزم المعايرة</string>
-    <string name="qibla_accuracy_unavailable">غير متوفر</string>
-    <string name="qibla_no_sensor_desc">لا يحتوي جهازك على مستشعر بوصلة مغناطيسي. يعرض القرص اتجاه القبلة الثابت نسبةً إلى الشمال الحقيقي.</string>
+    <string name="qibla_accuracy_low">منخفضة</string>
+    <string name="qibla_accuracy_unreliable">ضعيفة جداً</string>
+    <string name="qibla_accuracy_unavailable">غير متوفرة</string>
+    <string name="qibla_no_sensor_desc">لا يحتوي جهازك على مستشعر بوصلة. يعرض القرص اتجاه القبلة الثابت من الشمال.</string>
     <string name="qibla_low_accuracy_banner">دقة البوصلة منخفضة. حرّك هاتفك على شكل رقم 8 للمعايرة.</string>
-    <string name="qibla_gps_loading">جاري تحديد الموقع عبر &#x2066;GPS&#x2069;…</string>
-    <string name="qibla_gps_permission_title">موقع &#x2066;GPS&#x2069; مطلوب</string>
+    <string name="qibla_gps_loading">جارٍ تحديد الموقع عبر &#x2066;GPS&#x2069;…</string>
+    <string name="qibla_gps_permission_title">الموقع مطلوب للقبلة</string>
     <string name="qibla_gps_permission_desc">تستخدم القبلة موقع &#x2066;GPS&#x2069; المباشر دائماً لضمان الدقة. لن يتغير إعداد مدينة مواقيت الصلاة.</string>
-    <string name="qibla_gps_enable_button">تفعيل &#x2066;GPS&#x2069;</string>
-    <string name="qibla_gps_settings_title">إذن الموقع مطلوب</string>
-    <string name="qibla_gps_settings_desc">اسمح بإذن الموقع من إعدادات التطبيق ليتمكن تطبيق القبلة من تحديد اتجاهك الدقيق عبر &#x2066;GPS&#x2069;.</string>
-    <string name="qibla_gps_unavailable_title">تعذّر الحصول على موقع &#x2066;GPS&#x2069;</string>
+    <string name="qibla_gps_enable_button">السماح بالموقع</string>
+    <string name="qibla_gps_settings_title">تفعيل إذن الموقع</string>
+    <string name="qibla_gps_settings_desc">اسمح بإذن الموقع من إعدادات التطبيق لتتمكن ميزة القبلة من تحديد اتجاهك الدقيق عبر &#x2066;GPS&#x2069;.</string>
+    <string name="qibla_gps_unavailable_title">تعذّر تحديد موقع &#x2066;GPS&#x2069;</string>
     <string name="qibla_gps_unavailable_desc">تأكد من تفعيل خدمات الموقع (&#x2066;GPS&#x2069;) في جهازك ثم حاول مرة أخرى.</string>
     <string name="qibla_gps_retry_button">إعادة المحاولة</string>
 
@@ -346,12 +346,12 @@
     <string name="qibla_calibration_sheet_title">معايرة البوصلة</string>
     <string name="qibla_calibration_sheet_subtitle">تحسين دقة الاتجاه وتقليل التداخل المغناطيسي</string>
     <string name="qibla_calibration_step_1_title">1. ابتعد عن المعادن والمغناطيس</string>
-    <string name="qibla_calibration_step_1_desc">أغطية الهاتف المغناطيسية والسماعات والأسطح المعدنية تؤثر على قراءة المستشعر.</string>
+    <string name="qibla_calibration_step_1_desc">أغطية الهاتف المغناطيسية والسماعات والأسطح المعدنية تؤثر على دقة البوصلة.</string>
     <string name="qibla_calibration_step_2_title">2. حرّك الهاتف على شكل رقم 8</string>
     <string name="qibla_calibration_step_2_desc">امسك هاتفك وحرّكه بسلاسة في الهواء على شكل رقم 8 عدة مرات.</string>
     <string name="qibla_calibration_step_3_title">3. اجعل الهاتف مستوياً</string>
     <string name="qibla_calibration_step_3_desc">حافظ على الهاتف موازياً للأرض للحصول على أدق تثبيت للاتجاه.</string>
-    <string name="qibla_calibration_done">حسناً</string>
+    <string name="qibla_calibration_done">فهمت</string>
 
     <!-- Saved Cities Detail & Desktop Shortcuts -->
     <string name="saved_cities_detail_title">مواقيت المدينة</string>
@@ -367,8 +367,8 @@
     <string name="shortcut_group_actions">الإجراءات</string>
     <string name="shortcut_refresh_location">تحديث الموقع</string>
     <string name="shortcut_add_city">إضافة مدينة</string>
-    <string name="shortcut_focus_search">التركيز على البحث</string>
+    <string name="shortcut_focus_search">البحث عن مدينة</string>
     <string name="shortcut_dismiss_mode">إنهاء وضع التعديل أو مسح البحث</string>
-    <string name="shortcut_save_widget">حفظ إعدادات الويدجت</string>
-    <string name="shortcut_cancel_widget">إلغاء إعدادات الويدجت</string>
+    <string name="shortcut_save_widget">حفظ الأداة</string>
+    <string name="shortcut_cancel_widget">إلغاء</string>
 </resources>

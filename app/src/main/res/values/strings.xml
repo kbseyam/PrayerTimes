@@ -12,7 +12,7 @@
 
     <!-- Calculation Methods -->
     <string name="calc_method_mwl">Muslim World League</string>
-    <string name="calc_method_egyptian">Egyptian General Authority</string>
+    <string name="calc_method_egyptian">Egyptian Survey Authority</string>
     <string name="calc_method_karachi">University of Islamic Sciences, Karachi</string>
     <string name="calc_method_umm_al_qura">Umm Al-Qura University, Makkah</string>
     <string name="calc_method_dubai">Dubai (UAE)</string>
@@ -22,28 +22,28 @@
     <string name="calc_method_qatar">Qatar</string>
     <string name="calc_method_singapore">Majlis Ugama Islam Singapura (MUIS)</string>
     <string name="calc_method_tehran">Institute of Geophysics, University of Tehran</string>
-    <string name="calc_method_turkey">Diyanet İşleri Başkanlığı, Turkey</string>
-    <string name="calc_method_other">Custom / Other</string>
+    <string name="calc_method_turkey">Diyanet (Turkey)</string>
+    <string name="calc_method_other">Other</string>
 
     <!-- Juristic Schools -->
-    <string name="juristic_shafi">Shafi, Maliki, Hanbali (Standard)</string>
+    <string name="juristic_shafi">Shafi\'i, Maliki, Hanbali (Standard)</string>
     <string name="juristic_hanafi">Hanafi</string>
 
     <!-- High Latitude Rules -->
     <string name="high_latitude_middle_night">Middle of the Night</string>
     <string name="high_latitude_seventh_night">One Seventh of the Night</string>
-    <string name="high_latitude_angle_based">Angle Based</string>
+    <string name="high_latitude_angle_based">Angle-Based</string>
 
     <!-- Default Location -->
     <string name="default_city_makkah">Makkah</string>
 
     <!-- Location Errors & Status -->
     <string name="location_error_permission_denied">Location permission denied</string>
-    <string name="location_error_unavailable">Could not retrieve current location</string>
-    <string name="location_error_failed">Failed to get location</string>
-    <string name="location_permission_rationale_title">Location Permission Needed</string>
+    <string name="location_error_unavailable">Couldn\'t find your location</string>
+    <string name="location_error_failed">Couldn\'t get location</string>
+    <string name="location_permission_rationale_title">Location Access Needed</string>
     <string name="location_permission_rationale_desc">Prayer Times uses your location to calculate accurate local prayer times and Qibla direction.</string>
-    <string name="location_permission_rationale_confirm">Continue</string>
+    <string name="location_permission_rationale_confirm">Allow</string>
     <string name="location_permission_rationale_dismiss">Not now</string>
     <string name="location_permission_denied_settings_message">Location permission was denied. Enable it in app settings to use GPS.</string>
     <string name="permission_open_settings">Open Settings</string>
@@ -54,7 +54,7 @@
 
     <!-- Hijri Date Formatting -->
     <string name="hijri_date_suffix">%1$s AH</string>
-    <string name="hijri_date_fallback">%1$d Hijri %2$d</string>
+    <string name="hijri_date_fallback">Day %1$d, %2$d AH</string>
 
     <!-- Themes -->
     <string name="theme_system">System Default</string>
@@ -63,14 +63,14 @@
     <string name="theme_dark">Dark</string>
 
     <!-- Navigation -->
-    <string name="nav_prayer_times">Prayer Times</string>
+    <string name="nav_prayer_times">Prayers</string>
     <string name="nav_qibla">Qibla</string>
     <string name="nav_saved_cities">Cities</string>
     <string name="nav_settings">Settings</string>
 
     <!-- UI Labels & Messages -->
     <string name="next_prayer">Next Prayer</string>
-    <string name="next_time">Next Time</string>
+    <string name="next_time">Up Next</string>
     <string name="current_prayer">Current</string>
     <string name="nav_previous_day">Previous Day</string>
     <string name="nav_next_day">Next Day</string>
@@ -103,31 +103,31 @@
         <item quantity="one">%1$s second</item>
         <item quantity="other">%1$s seconds</item>
     </plurals>
-    <string name="prayer_card_expand_action">Show time to prayer</string>
-    <string name="prayer_card_collapse_action">Hide time to prayer</string>
+    <string name="prayer_card_expand_action">Show details</string>
+    <string name="prayer_card_collapse_action">Hide details</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
-    <string name="settings_section_calculation">Calculation &amp; Juristic</string>
+    <string name="settings_section_calculation">Prayer Calculation</string>
     <string name="settings_calc_method_label">Calculation Method</string>
     <string name="settings_calc_method_desc">Standard used for prayer times</string>
-    <string name="settings_madhab_label">Juristic School (Madhab)</string>
+    <string name="settings_madhab_label">Asr Calculation</string>
     <string name="settings_madhab_desc">School of thought for Asr time</string>
-    <string name="settings_high_latitude_label">High Latitude Adjustment</string>
-    <string name="settings_high_latitude_desc">Adjustment for far north or south regions</string>
+    <string name="settings_high_latitude_label">High Latitudes</string>
+    <string name="settings_high_latitude_desc">For regions with very long days or nights</string>
 
     <!-- Hijri Settings -->
     <string name="settings_section_hijri">Hijri Calendar</string>
-    <string name="settings_hijri_offset_label">Hijri Date Offset</string>
-    <string name="settings_hijri_offset_desc">Adjust Hijri date by -2 to +2 days</string>
+    <string name="settings_hijri_offset_label">Date Adjustment</string>
+    <string name="settings_hijri_offset_desc">Shift by -2 to +2 days</string>
     <string name="settings_hijri_offset_short_zero">%1$d</string>
     <string name="settings_hijri_offset_short_plus">+%1$d</string>
     <string name="settings_hijri_offset_short_minus">%1$d</string>
 
     <!-- Location Settings -->
     <string name="settings_section_location">Location</string>
-    <string name="settings_location_mode_label">Location Mode</string>
-    <string name="settings_location_mode_desc">Use automatic GPS or choose a city</string>
+    <string name="settings_location_mode_label">Location Source</string>
+    <string name="settings_location_mode_desc">Use GPS or pick a city</string>
     <string name="settings_location_mode_gps">Automatic (GPS)</string>
     <string name="settings_location_mode_custom">Manual</string>
     <string name="settings_current_location">Current Location: %1$s, %2$s</string>
@@ -152,13 +152,13 @@
     <string name="city_search_added">Added</string>
 
     <!-- Saved Cities -->
-    <string name="saved_cities_title">World Prayer Times</string>
+    <string name="saved_cities_title">Cities</string>
     <string name="saved_cities_add_city">Add city</string>
-    <string name="saved_cities_edit">Edit list</string>
+    <string name="saved_cities_edit">Edit</string>
     <string name="saved_cities_done">Done</string>
-    <string name="saved_cities_empty_title">No Cities Added Yet</string>
+    <string name="saved_cities_empty_title">No Saved Cities</string>
     <string name="saved_cities_empty_desc">Add cities around the world to follow their local time, next prayer countdown, and daily prayer schedule.</string>
-    <string name="saved_cities_empty_cta">Add first city</string>
+    <string name="saved_cities_empty_cta">Add a city</string>
     <string name="saved_cities_same_time">Same time</string>
     <string name="saved_cities_offset_hours_ahead">%1$sh</string>
     <string name="saved_cities_offset_hours_behind">%1$sh</string>
@@ -180,39 +180,39 @@
     <string name="saved_cities_bullet_separator">&#160;•&#160;</string>
 
     <!-- Auto-configuration -->
-    <string name="settings_auto_configure_title">Auto-Configure Method &amp; Madhab</string>
-    <string name="settings_auto_configure_desc">Recommended settings for %1$s</string>
-    <string name="settings_auto_configure_button">Apply Presets for %1$s</string>
-    <string name="settings_preset_matched">Preset active for %1$s</string>
+    <string name="settings_auto_configure_title">Recommended Settings</string>
+    <string name="settings_auto_configure_desc">Based on %1$s defaults</string>
+    <string name="settings_auto_configure_button">Use %1$s Settings</string>
+    <string name="settings_preset_matched">Using %1$s settings</string>
 
     <!-- Location Change Preset Prompt Dialog -->
-    <string name="preset_prompt_dialog_title">Apply %1$s Prayer Presets?</string>
+    <string name="preset_prompt_dialog_title">Use %1$s Prayer Settings?</string>
     <string name="preset_prompt_dialog_desc">Your location changed to %1$s. Would you like to update your prayer calculation settings to match this region?</string>
     <string name="preset_prompt_method_label">Calculation Method: %1$s</string>
-    <string name="preset_prompt_madhab_label">Juristic School (Madhab): %1$s</string>
-    <string name="preset_prompt_btn_apply">Apply Presets</string>
+    <string name="preset_prompt_madhab_label">Asr Calculation: %1$s</string>
+    <string name="preset_prompt_btn_apply">Apply Settings</string>
     <string name="preset_prompt_btn_keep">Keep Current</string>
 
     <!-- Appearance Settings -->
-    <string name="settings_section_appearance">Appearance &amp; Format</string>
-    <string name="settings_theme_label">App Theme</string>
-    <string name="settings_theme_desc">Light, Dark, or System default</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_desc">Light, Dark, or System Default</string>
 
     <!-- Alarms & Notifications Settings -->
-    <string name="settings_alarms_title">Prayer Alarms &amp; Notifications</string>
-    <string name="settings_alarms_desc">Manage prayer alerts and notifications</string>
-    <string name="alarm_settings_title">Alarms &amp; Notifications</string>
-    <string name="alarm_settings_master_title">All Prayer Reminders</string>
-    <string name="alarm_settings_master_desc">Turn all prayer alerts on or off</string>
-    <string name="alarm_settings_prayers_section">Individual Alerts</string>
+    <string name="settings_alarms_title">Prayer Alerts</string>
+    <string name="settings_alarms_desc">Choose which prayers notify you</string>
+    <string name="alarm_settings_title">Prayer Alerts</string>
+    <string name="alarm_settings_master_title">All Alerts</string>
+    <string name="alarm_settings_master_desc">Turn all alerts on or off</string>
+    <string name="alarm_settings_prayers_section">By Prayer</string>
     <string name="alarm_settings_back">Back to Settings</string>
-    <string name="alarm_settings_reminder_prefix">Reminder</string>
-    <string name="alarm_settings_status_active">active</string>
-    <string name="alarm_settings_status_muted">muted</string>
+    <string name="alarm_settings_reminder_prefix">Alert</string>
+    <string name="alarm_settings_status_active">on</string>
+    <string name="alarm_settings_status_muted">off</string>
     <string name="alarm_settings_status_paused_all_off">paused (all off)</string>
-    <string name="alarm_settings_status_paused_permission">paused (no permission)</string>
+    <string name="alarm_settings_status_paused_permission">paused (permission needed)</string>
     <string name="alarm_prayer_dhuhr_days">Dhuhr (Sat–Thu)</string>
-    <string name="alarm_prayer_jumuah_days">Jumu\'ah (Fridays)</string>
+    <string name="alarm_prayer_jumuah_days">Jumu\'ah (Fri)</string>
 
     <!-- Notification Channel & Messages -->
     <string name="prayer_notification_channel_name">Prayer Times &amp; Adhan</string>
@@ -223,10 +223,10 @@
     <string name="sunrise_notification_text">It is now sunrise in %1$s</string>
 
     <!-- Notification Permission Prompt -->
-    <string name="notification_permission_title">Notification Permission Required</string>
-    <string name="notification_permission_desc">To receive Adhan alerts and daily prayer reminders, please allow notifications for Prayer Times.</string>
+    <string name="notification_permission_title">Notifications Needed</string>
+    <string name="notification_permission_desc">To receive Adhan and daily prayer alerts, please allow notifications for Prayer Times.</string>
     <string name="notification_permission_button">Allow Notifications</string>
-    <string name="notification_permission_rationale_title">Notification Permission Needed</string>
+    <string name="notification_permission_rationale_title">Notifications Needed</string>
     <string name="notification_permission_rationale_desc">Allow notifications so Prayer Times can alert you when each prayer time begins.</string>
     <string name="notification_permission_rationale_confirm">Allow</string>
     <string name="notification_permission_rationale_dismiss">Not now</string>
@@ -234,19 +234,19 @@
     <string name="settings_screen_unavailable">Unable to open system settings on this device.</string>
 
     <!-- Notification Channel Blocked Prompt -->
-    <string name="notification_channel_blocked_title">Adhan Channel Muted</string>
-    <string name="notification_channel_blocked_desc">Prayer alerts are enabled in the app, but the Adhan notification channel is turned off in system settings.</string>
-    <string name="notification_channel_blocked_button">Open Channel Settings</string>
+    <string name="notification_channel_blocked_title">Adhan Alerts Blocked</string>
+    <string name="notification_channel_blocked_desc">Prayer alerts are enabled here, but Adhan alerts are turned off in system settings.</string>
+    <string name="notification_channel_blocked_button">Notification Settings</string>
 
     <!-- Exact Alarm Permission Prompt -->
-    <string name="exact_alarm_permission_title">Exact Alarm Permission Required</string>
+    <string name="exact_alarm_permission_title">Allow On-Time Alerts</string>
     <string name="exact_alarm_permission_desc">To ensure Adhan alerts trigger precisely on time without system delay, please enable exact alarms in system settings.</string>
-    <string name="exact_alarm_permission_button">Enable in Settings</string>
+    <string name="exact_alarm_permission_button">Open Settings</string>
 
     <!-- Battery Optimization Prompt -->
-    <string name="battery_optimization_title">Disable Battery Optimization</string>
+    <string name="battery_optimization_title">Prevent Delayed Alerts</string>
     <string name="battery_optimization_desc">To prevent your device from delaying or skipping Adhan notifications in deep sleep, set battery usage to Unrestricted.</string>
-    <string name="battery_optimization_button">Disable in Settings</string>
+    <string name="battery_optimization_button">Open Settings</string>
 
     <!-- Widget -->
     <string name="widget_prayer_times_title">Prayer Times</string>
@@ -259,35 +259,35 @@
     <string name="widget_next_prayer_tomorrow_prefix">Tomorrow: %1$s at %2$s</string>
 
     <!-- Widget Configuration -->
-    <string name="widget_config_title">Widget Settings</string>
-    <string name="widget_config_theme_title">Widget Theme</string>
-    <string name="widget_config_theme_desc">Choose a theme mode specifically for this widget instance</string>
+    <string name="widget_config_title">Customize Widget</string>
+    <string name="widget_config_theme_title">Theme</string>
+    <string name="widget_config_theme_desc">Choose a theme for this widget</string>
     <string name="widget_config_preview_label">Preview</string>
-    <string name="widget_theme_system">Follow System</string>
+    <string name="widget_theme_system">System Default</string>
     <string name="widget_theme_system_short">System</string>
     <string name="widget_theme_system_desc">Automatically matches your device theme</string>
-    <string name="widget_theme_light">Light Mode</string>
+    <string name="widget_theme_light">Light</string>
     <string name="widget_theme_light_short">Light</string>
     <string name="widget_theme_light_desc">Always use light colors on this widget</string>
-    <string name="widget_theme_dark">Dark Mode</string>
+    <string name="widget_theme_dark">Dark</string>
     <string name="widget_theme_dark_short">Dark</string>
     <string name="widget_theme_dark_desc">Always use dark colors on this widget</string>
     <string name="widget_config_save">Save</string>
     <string name="widget_config_cancel">Cancel</string>
-    <string name="widget_config_city_title">Widget City</string>
+    <string name="widget_config_city_title">City</string>
     <string name="widget_config_city_desc">Choose whether this widget follows your primary location or a saved city</string>
     <string name="widget_config_city_primary">Primary Location</string>
     <string name="widget_config_city_primary_desc">Current: %1$s</string>
-    <string name="widget_config_city_empty_saved">Add more cities in the Cities tab to assign a dedicated city to this widget.</string>
+    <string name="widget_config_city_empty_saved">Add cities in the Cities tab to pick one for this widget.</string>
     <string name="widget_config_display_title">Display Options</string>
-    <string name="widget_config_display_desc">Choose which header elements appear on this widget</string>
+    <string name="widget_config_display_desc">Choose what appears at the top of this widget</string>
     <string name="widget_config_show_city_title">Show city name</string>
     <string name="widget_config_show_city_desc">Display the selected location name on the widget</string>
     <string name="widget_config_show_refresh_title">Show refresh button</string>
-    <string name="widget_config_show_refresh_desc">Show a manual refresh button in the widget header</string>
+    <string name="widget_config_show_refresh_desc">Show a refresh button at the top of the widget</string>
     <string name="widget_config_option_hidden_at_size">Hidden at the current widget size</string>
-    <string name="widget_config_save_error">Couldn\'t save widget settings. Please try again.</string>
-    <string name="widget_config_saving_in_progress">Saving widget settings…</string>
+    <string name="widget_config_save_error">Couldn\'t save widget changes. Please try again.</string>
+    <string name="widget_config_saving_in_progress">Saving changes…</string>
     <string name="widget_config_preview_a11y">Widget preview, %1$s</string>
     <string name="widget_preview_time_fajr">04:42 AM</string>
     <string name="widget_preview_time_sunrise">06:05 AM</string>
@@ -301,7 +301,7 @@
     <string name="qibla_aligned_status">Facing Qibla</string>
     <string name="qibla_turn_right">Turn right</string>
     <string name="qibla_turn_left">Turn left</string>
-    <string name="qibla_static_bearing_status">From True North</string>
+    <string name="qibla_static_bearing_status">Angle from north</string>
     <string name="qibla_at_kaaba_title">You are in Makkah</string>
     <string name="qibla_at_kaaba_desc">You are near the Sacred Mosque. Face the Kaaba directly.</string>
     <string name="qibla_compass_dial_a11y">Qibla compass dial</string>
@@ -309,20 +309,20 @@
     <string name="qibla_sensor_accuracy_label">Compass Accuracy</string>
     <string name="qibla_accuracy_high">High</string>
     <string name="qibla_accuracy_medium">Medium</string>
-    <string name="qibla_accuracy_low">Low — Calibrate</string>
-    <string name="qibla_accuracy_unreliable">Unreliable — Calibrate</string>
+    <string name="qibla_accuracy_low">Low</string>
+    <string name="qibla_accuracy_unreliable">Very low</string>
     <string name="qibla_accuracy_unavailable">Unavailable</string>
-    <string name="qibla_no_sensor_desc">Your device lacks a magnetometer sensor. The dial shows the fixed Qibla direction relative to True North.</string>
+    <string name="qibla_no_sensor_desc">Your device doesn\'t have a compass sensor. The dial shows the fixed Qibla direction from north.</string>
     <string name="qibla_low_accuracy_banner">Compass accuracy is low. Move your phone in a figure-8 motion.</string>
-    <string name="qibla_gps_loading">Getting GPS location…</string>
-    <string name="qibla_gps_permission_title">GPS location required</string>
+    <string name="qibla_gps_loading">Finding GPS location…</string>
+    <string name="qibla_gps_permission_title">Location Needed for Qibla</string>
     <string name="qibla_gps_permission_desc">Qibla always uses your live GPS location to stay accurate. Your Prayer Times city setting won\'t change.</string>
-    <string name="qibla_gps_enable_button">Enable GPS</string>
-    <string name="qibla_gps_settings_title">Location permission required</string>
+    <string name="qibla_gps_enable_button">Allow Location</string>
+    <string name="qibla_gps_settings_title">Location Access Needed</string>
     <string name="qibla_gps_settings_desc">Allow location permission in app settings so Qibla can determine your exact direction using GPS.</string>
     <string name="qibla_gps_unavailable_title">Couldn\'t get GPS location</string>
     <string name="qibla_gps_unavailable_desc">Make sure device location services (GPS) are turned on and try again.</string>
-    <string name="qibla_gps_retry_button">Retry GPS</string>
+    <string name="qibla_gps_retry_button">Try Again</string>
 
     <!-- Qibla Cardinals -->
     <string name="qibla_cardinal_n">N</string>
@@ -334,7 +334,7 @@
     <string name="qibla_calibration_sheet_title">Calibrate Compass</string>
     <string name="qibla_calibration_sheet_subtitle">Improve heading accuracy by reducing magnetic interference</string>
     <string name="qibla_calibration_step_1_title">1. Move away from metal &amp; magnets</string>
-    <string name="qibla_calibration_step_1_desc">Magnetic cases, speakers, and metal surfaces can skew the magnetometer reading.</string>
+    <string name="qibla_calibration_step_1_desc">Magnetic cases, speakers, and metal surfaces can affect compass accuracy.</string>
     <string name="qibla_calibration_step_2_title">2. Wave in a figure-8 pattern</string>
     <string name="qibla_calibration_step_2_desc">Hold your phone and smoothly rotate it through a figure-8 motion in the air several times.</string>
     <string name="qibla_calibration_step_3_title">3. Keep the phone flat</string>
@@ -342,7 +342,7 @@
     <string name="qibla_calibration_done">Got it</string>
 
     <!-- Saved Cities Detail & Desktop Shortcuts -->
-    <string name="saved_cities_detail_title">City Prayer Times</string>
+    <string name="saved_cities_detail_title">City Schedule</string>
     <string name="saved_cities_detail_back">Back to Cities</string>
     <string name="saved_cities_add_city_tooltip">Add city (Ctrl+N)</string>
     <string name="refresh_location_tooltip">Refresh Location (Ctrl+R)</string>
@@ -355,8 +355,8 @@
     <string name="shortcut_group_actions">Actions</string>
     <string name="shortcut_refresh_location">Refresh location</string>
     <string name="shortcut_add_city">Add city</string>
-    <string name="shortcut_focus_search">Focus city search</string>
+    <string name="shortcut_focus_search">Search cities</string>
     <string name="shortcut_dismiss_mode">Exit edit mode or clear search</string>
-    <string name="shortcut_save_widget">Save widget settings</string>
-    <string name="shortcut_cancel_widget">Cancel widget settings</string>
+    <string name="shortcut_save_widget">Save widget</string>
+    <string name="shortcut_cancel_widget">Cancel</string>
 </resources>
