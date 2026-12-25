@@ -191,7 +191,7 @@ class MainTabStatePreservationTest {
                                 icon = {
                                     Icon(
                                         imageVector = if (isSelected) destination.selectedIcon else destination.icon,
-                                        contentDescription = stringResource(destination.contentDescriptionId),
+                                        contentDescription = null,
                                     )
                                 },
                                 label = { Text(stringResource(destination.titleTextId)) },

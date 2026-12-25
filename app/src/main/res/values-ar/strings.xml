@@ -69,10 +69,6 @@
     <string name="nav_qibla">القبلة</string>
     <string name="nav_saved_cities">المدن</string>
     <string name="nav_settings">الإعدادات</string>
-    <string name="nav_prayer_times_desc">الانتقال إلى مواقيت الصلاة</string>
-    <string name="nav_qibla_desc">الانتقال إلى اتجاه القبلة</string>
-    <string name="nav_saved_cities_desc">الانتقال إلى مواقيت المدن</string>
-    <string name="nav_settings_desc">الانتقال إلى الإعدادات</string>
 
     <!-- UI Labels & Messages -->
     <string name="next_prayer">الصلاة القادمة</string>

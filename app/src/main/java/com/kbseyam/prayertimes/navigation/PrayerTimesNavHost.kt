@@ -348,7 +348,7 @@ fun PrayerTimesNavHost(
                     icon = {
                         Icon(
                             imageVector = if (isSelected) destination.selectedIcon else destination.icon,
-                            contentDescription = stringResource(destination.contentDescriptionId),
+                            contentDescription = null,
                         )
                     },
                     label = {
