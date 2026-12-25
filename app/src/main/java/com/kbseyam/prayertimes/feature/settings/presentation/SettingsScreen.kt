@@ -1,28 +1,19 @@
 package com.kbseyam.prayertimes.feature.settings.presentation
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Contrast
@@ -56,7 +47,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -232,79 +222,75 @@ fun SettingsScreen(
             )
         },
     ) { innerPadding ->
-        val scrollState = rememberScrollState()
+        val listState = rememberLazyListState()
         val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-        val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-        Box(
+        val itemModifier = Modifier.widthIn(max = 840.dp).fillMaxWidth()
+
+        LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .consumeWindowInsets(innerPadding)
-                .verticalScroll(scrollState),
-            contentAlignment = Alignment.TopCenter,
+                .consumeWindowInsets(innerPadding),
+            contentPadding = innerPadding + PaddingValues(
+                start = horizontalPadding,
+                top = 16.dp,
+                end = horizontalPadding,
+                bottom = 16.dp,
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 840.dp)
-                    .fillMaxWidth()
-                    .padding(
-                        innerPadding + PaddingValues(
-                            start = horizontalPadding,
-                            top = 16.dp,
-                            end = horizontalPadding,
-                            bottom = 16.dp,
-                        ),
-                    ),
-            ) {
-                AnimatedVisibility(
-                    visible = !uiState.isPresetMatched,
-                    enter = fadeIn(animationSpec = effectsFloatSpec) +
-                        expandVertically(animationSpec = spatialSizeSpec),
-                    exit = fadeOut(animationSpec = effectsFloatSpec) +
-                        shrinkVertically(animationSpec = spatialSizeSpec),
-                ) {
+            if (!uiState.isPresetMatched) {
+                item(key = "auto_config") {
                     val countryName = remember(uiState.locationData, activeLocale, context) {
                         uiState.locationData.getLocalizedCountryName(context)
                     }
-                    Column {
-                        AutoConfigurationCard(
-                            countryName = countryName,
-                            recommendedPreset = uiState.recommendedPreset,
-                            isPresetMatched = uiState.isPresetMatched,
-                            onAutoConfigure = onAutoConfigureForCountry,
-                            haptic = haptic,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
+                    AutoConfigurationCard(
+                        countryName = countryName,
+                        recommendedPreset = uiState.recommendedPreset,
+                        isPresetMatched = uiState.isPresetMatched,
+                        onAutoConfigure = onAutoConfigureForCountry,
+                        haptic = haptic,
+                        modifier = itemModifier.animateItem(
+                            fadeInSpec = effectsFloatSpec,
+                            placementSpec = null,
+                            fadeOutSpec = effectsFloatSpec,
+                        ),
+                    )
                 }
+            }
 
+            item(key = "alarms_header") {
                 SectionHeader(
                     icon = Icons.Rounded.Notifications,
                     title = stringResource(R.string.settings_alarms_title),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "alarms_card") {
                 AlarmSettingsNavigationCard(
                     onClick = onNavigateToAlarmSettings,
                     haptic = haptic,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "calculation_header") {
                 SectionHeader(
                     icon = Icons.Rounded.Tune,
                     title = stringResource(R.string.settings_section_calculation),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "calculation_grid") {
                 AdaptiveGrid(
                     minCellWidth = 340.dp,
                     rowGap = 16.dp,
                     columnGap = 16.dp,
                     equalizeRowHeights = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 ) {
                     CalculationMethodDropdown(
                         selectedMethod = uiState.selectedMethod,
@@ -323,30 +309,34 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "hijri_header") {
                 SectionHeader(
                     icon = Icons.Rounded.CalendarMonth,
                     title = stringResource(R.string.settings_section_hijri),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "hijri_card") {
                 HijriOffsetCard(
                     currentOffset = uiState.hijriOffsetDays,
                     onUpdateOffset = onUpdateHijriOffset,
                     haptic = haptic,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "location_header") {
                 SectionHeader(
                     icon = Icons.Rounded.LocationOn,
                     title = stringResource(R.string.settings_section_location),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "location_card") {
                 LocationModeCard(
                     locationData = uiState.locationData,
                     savedManualCity = uiState.savedManualCity,
@@ -360,22 +350,24 @@ fun SettingsScreen(
                     haptic = haptic,
                     context = context,
                     activeLocale = activeLocale,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "appearance_header") {
                 SectionHeader(
                     icon = Icons.Rounded.Contrast,
                     title = stringResource(R.string.settings_section_appearance),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
 
+            item(key = "appearance_card") {
                 ThemeSelectionCard(
                     selectedTheme = uiState.darkThemeConfig,
                     onSelectTheme = onSelectDarkTheme,
                     haptic = haptic,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = itemModifier,
                 )
             }
         }
