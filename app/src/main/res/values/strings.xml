@@ -371,6 +371,7 @@
     <string name="saved_cities_detail_back">Back to Cities</string>
     <string name="saved_cities_add_city_tooltip">Add city (Ctrl+N)</string>
     <string name="refresh_location_tooltip">Refresh Location (Ctrl+R)</string>
+    <string name="use_gps_location_tooltip">Use GPS (Ctrl+R)</string>
     <string name="city_search_clear_tooltip">Clear search (Esc)</string>
     <string name="saved_cities_done_tooltip">Done (Esc)</string>
     <string name="widget_config_cancel_tooltip">Cancel (Esc)</string>

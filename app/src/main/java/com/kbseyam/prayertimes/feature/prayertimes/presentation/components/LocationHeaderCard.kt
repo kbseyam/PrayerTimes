@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -50,6 +51,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 import java.util.Locale
+
+private enum class LocationHeaderActionState {
+    LOADING,
+    USE_GPS,
+    REFRESH,
+}
 
 @Composable
 fun LocationHeaderCard(
@@ -146,12 +153,24 @@ fun LocationHeaderCard(
                     HijriDatePartsRow(schedule = schedule, locale = locale)
                 }
 
-                val refreshLabel = stringResource(R.string.refresh_location)
-                val refreshTooltip = stringResource(
-                    if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
+                val isCustomLocation = schedule.locationData.isCustomLocation
+                val actionLabel = stringResource(
+                    if (isCustomLocation) {
+                        R.string.switch_to_gps_dialog_confirm
+                    } else {
+                        R.string.refresh_location
+                    },
+                )
+                val actionTooltip = stringResource(
+                    when {
+                        isDesktop && isCustomLocation -> R.string.use_gps_location_tooltip
+                        isDesktop -> R.string.refresh_location_tooltip
+                        isCustomLocation -> R.string.switch_to_gps_dialog_confirm
+                        else -> R.string.refresh_location
+                    },
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                AdaptivePlainTooltip(tooltipText = refreshTooltip) {
+                AdaptivePlainTooltip(tooltipText = actionTooltip) {
                     FilledTonalIconButton(
                         onClick = onRefreshLocation,
                         enabled = !isLoadingLocation,
@@ -164,24 +183,39 @@ fun LocationHeaderCard(
                             },
                         ),
                     ) {
+                        val actionState = when {
+                            isLoadingLocation -> LocationHeaderActionState.LOADING
+                            isCustomLocation -> LocationHeaderActionState.USE_GPS
+                            else -> LocationHeaderActionState.REFRESH
+                        }
                         AnimatedContent(
-                            targetState = isLoadingLocation,
+                            targetState = actionState,
                             transitionSpec = {
                                 fadeIn(floatEffectsSpec) togetherWith fadeOut(floatEffectsSpec)
                             },
                             label = "PrayerTimesLocationRefreshIcon",
-                        ) { loading ->
-                            if (loading) {
-                                ExpressiveLoadingIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = refreshLabel,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
+                        ) { state ->
+                            when (state) {
+                                LocationHeaderActionState.LOADING -> {
+                                    ExpressiveLoadingIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                LocationHeaderActionState.USE_GPS -> {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MyLocation,
+                                        contentDescription = actionLabel,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                LocationHeaderActionState.REFRESH -> {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = actionLabel,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
                         }
                     }
