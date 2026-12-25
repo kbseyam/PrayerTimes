@@ -111,7 +111,7 @@ class SettingsViewModel @Inject constructor(
         isCustomLocation: Boolean,
         fallbackErrorMessage: String = "",
     ) {
-        if (isCustomLocation && _uiState.value.savedManualCity == null) {
+        if (isCustomLocation && _uiState.value.isCustomLocation) {
             return
         }
         viewModelScope.launch(ioDispatcher) {

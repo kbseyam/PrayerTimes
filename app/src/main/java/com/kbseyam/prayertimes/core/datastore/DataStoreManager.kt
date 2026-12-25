@@ -489,6 +489,20 @@ class DataStoreManager @Inject constructor(
         return switched
     }
 
+    suspend fun switchToManualModeCleared() {
+        editUserPreferences { preferences ->
+            preferences.remove(PreferencesKeys.MANUAL_CITY_ID)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_AR)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_EN)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_COUNTRY_CODE)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_LATITUDE)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_LONGITUDE)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_ELEVATION)
+            preferences.remove(PreferencesKeys.MANUAL_CITY_TIMEZONE_ID)
+            preferences[PreferencesKeys.IS_AUTO_GPS] = false
+        }
+    }
+
     suspend fun updateLocation(
         locationData: LocationData,
         triggerPresetPrompt: Boolean = true,

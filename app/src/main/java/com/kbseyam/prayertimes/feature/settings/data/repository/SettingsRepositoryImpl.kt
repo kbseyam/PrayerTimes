@@ -78,10 +78,7 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun updateLocationMode(isCustomLocation: Boolean): Resource<Unit> = withContext(ioDispatcher) {
         if (isCustomLocation) {
             return@withContext withContext(NonCancellable) {
-                if (dataStoreManager.switchToSavedManualCity()) {
-                    refreshAlarmsAsync()
-                    refreshWidget()
-                }
+                dataStoreManager.switchToManualModeCleared()
                 Resource.Success(Unit)
             }
         }

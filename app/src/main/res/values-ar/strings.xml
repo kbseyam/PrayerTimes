@@ -156,8 +156,8 @@
     <string name="settings_section_location">الموقع الجغرافي</string>
     <string name="settings_location_mode_label">وضع الموقع</string>
     <string name="settings_location_mode_desc">استخدام GPS التلقائي أو اختيار مدينة</string>
-    <string name="settings_location_mode_gps">استخدام GPS</string>
-    <string name="settings_location_mode_custom">موقع يدوي</string>
+    <string name="settings_location_mode_gps">تلقائي (&#x2066;GPS&#x2069;)</string>
+    <string name="settings_location_mode_custom">يدوي</string>
     <string name="settings_current_location">الموقع الحالي: %1$s، %2$s</string>
     <string name="settings_select_city">اختر مدينة</string>
     <string name="settings_manual_city_desc">اختيار المدينة يدوياً</string>

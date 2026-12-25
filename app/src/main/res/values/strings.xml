@@ -144,8 +144,8 @@
     <string name="settings_section_location">Location</string>
     <string name="settings_location_mode_label">Location Mode</string>
     <string name="settings_location_mode_desc">Use automatic GPS or choose a city</string>
-    <string name="settings_location_mode_gps">Use GPS</string>
-    <string name="settings_location_mode_custom">Manual Location</string>
+    <string name="settings_location_mode_gps">Automatic (GPS)</string>
+    <string name="settings_location_mode_custom">Manual</string>
     <string name="settings_current_location">Current Location: %1$s, %2$s</string>
     <string name="settings_select_city">Select a city</string>
     <string name="settings_manual_city_desc">Choose city manually</string>

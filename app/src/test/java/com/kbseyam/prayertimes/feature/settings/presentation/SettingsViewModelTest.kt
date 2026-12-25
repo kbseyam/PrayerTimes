@@ -61,17 +61,18 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun onToggleLocationMode_customWithNoSavedManualCity_doesNotSwitchMode() {
+    fun onToggleLocationMode_customWithNoSavedManualCity_switchesToManualWithEmptyCity() {
         assertFalse(viewModel.uiState.value.isCustomLocation)
 
         viewModel.onToggleLocationMode(true)
 
-        assertFalse(viewModel.uiState.value.isCustomLocation)
-        assertTrue(fakeRepository.locationModeCalls.isEmpty())
+        assertTrue(viewModel.uiState.value.isCustomLocation)
+        assertNull(viewModel.uiState.value.savedManualCity)
+        assertEquals(listOf(true), fakeRepository.locationModeCalls)
     }
 
     @Test
-    fun onToggleLocationMode_customWithSavedManualCity_switchesBetweenManualAndGps() {
+    fun onToggleLocationMode_customWithSavedManualCity_clearsSavedCityAndKeepsCurrentLocation() {
         val manualCity = SavedManualCity(
             cityId = 108410,
             cityNameAr = "الرياض",
@@ -83,10 +84,16 @@ class SettingsViewModelTest {
             timeZoneId = "Asia/Riyadh",
         )
         fakeRepository.setSavedManualCity(manualCity)
+        val initialCityName = viewModel.uiState.value.locationData.cityName
 
         viewModel.onToggleLocationMode(true)
         assertTrue(viewModel.uiState.value.isCustomLocation)
-        assertEquals("Riyadh", viewModel.uiState.value.locationData.cityName)
+        assertNull(viewModel.uiState.value.savedManualCity)
+        assertEquals(initialCityName, viewModel.uiState.value.locationData.cityName)
+
+        // Calling manual again while already in manual mode is a no-op
+        viewModel.onToggleLocationMode(true)
+        assertEquals(listOf(true), fakeRepository.locationModeCalls)
 
         viewModel.onToggleLocationMode(false)
         assertFalse(viewModel.uiState.value.isCustomLocation)
@@ -116,9 +123,7 @@ class SettingsViewModelTest {
             elevation = 8,
             timeZoneId = "Asia/Karachi",
         )
-        fakeRepository.setSavedManualCity(manualCity)
-
-        viewModel.onToggleLocationMode(true)
+        fakeRepository.setManualLocation(manualCity)
 
         val stateAfterLocationChange = viewModel.uiState.value
         assertEquals(CalculationMethod.UMM_AL_QURA, stateAfterLocationChange.selectedMethod)
@@ -192,6 +197,17 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
         prefsFlow.update { it.copy(savedManualCity = city) }
     }
 
+    fun setManualLocation(city: SavedManualCity) {
+        val location = city.toUserLocation(isAutoGps = false)
+        prefsFlow.update {
+            it.copy(
+                savedManualCity = city,
+                userLocation = location,
+                locationData = location.toLocationData(),
+            )
+        }
+    }
+
     override fun getUserPreferences(): Flow<UserPreferences> = prefsFlow
 
     override suspend fun updateLocationMode(isCustomLocation: Boolean): Resource<Unit> {
@@ -200,15 +216,20 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
             return nextLocationModeResult
         }
         prefsFlow.update { current ->
-            val updatedLocation = if (isCustomLocation) {
-                current.savedManualCity?.toUserLocation(isAutoGps = false) ?: current.userLocation
+            if (isCustomLocation) {
+                val updatedLocation = current.userLocation.copy(isAutoGps = false)
+                current.copy(
+                    savedManualCity = null,
+                    userLocation = updatedLocation,
+                    locationData = updatedLocation.toLocationData(),
+                )
             } else {
-                UserLocation.MAKKAH_DEFAULT.copy(isAutoGps = true)
+                val updatedLocation = UserLocation.MAKKAH_DEFAULT.copy(isAutoGps = true)
+                current.copy(
+                    userLocation = updatedLocation,
+                    locationData = updatedLocation.toLocationData(),
+                )
             }
-            current.copy(
-                userLocation = updatedLocation,
-                locationData = updatedLocation.toLocationData(),
-            )
         }
         return Resource.Success(Unit)
     }

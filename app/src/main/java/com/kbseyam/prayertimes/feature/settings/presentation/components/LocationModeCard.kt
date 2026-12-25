@@ -166,74 +166,84 @@ fun LocationModeCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            val manualCityName = remember(savedManualCity, activeLocale) {
-                savedManualCity?.getLocalizedCityName(activeLocale)
-            }
-            val manualCountryName = remember(savedManualCity, activeLocale) {
-                savedManualCity?.getLocalizedCountryName(activeLocale)
-            }
-            val manualCityText = if (manualCityName != null) {
-                if (!manualCountryName.isNullOrBlank()) {
-                    stringResource(R.string.location_city_country_format, manualCityName, manualCountryName)
-                } else {
-                    manualCityName
-                }
-            } else {
-                stringResource(R.string.settings_select_city)
-            }
-
-            ExpressiveSegmentedListItem(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelectManualCityClick()
-                },
-                enabled = isCustomLocation,
-                shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
-                colors = expressiveSegmentedColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                    disabledLeadingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                    disabledTrailingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                leadingContent = {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = stringResource(R.string.settings_manual_city_desc),
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                trailingContent = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp)
-                    .defaultMinSize(minHeight = 48.dp)
-                    .pointerHoverIcon(if (isCustomLocation) PointerIcon.Hand else PointerIcon.Default)
-                    .semantics(mergeDescendants = true) {
-                        role = Role.Button
-                    },
-            ) {
-                Text(
-                    text = manualCityText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
             val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+
+            AnimatedVisibility(
+                visible = isCustomLocation,
+                enter = fadeIn(animationSpec = effectsFloatSpec) +
+                    expandVertically(animationSpec = spatialSizeSpec),
+                exit = fadeOut(animationSpec = effectsFloatSpec) +
+                    shrinkVertically(animationSpec = spatialSizeSpec),
+            ) {
+                val manualCityName = remember(savedManualCity, activeLocale) {
+                    savedManualCity?.getLocalizedCityName(activeLocale)
+                }
+                val manualCountryName = remember(savedManualCity, activeLocale) {
+                    savedManualCity?.getLocalizedCountryName(activeLocale)
+                }
+                val manualCityText = if (manualCityName != null) {
+                    if (!manualCountryName.isNullOrBlank()) {
+                        stringResource(R.string.location_city_country_format, manualCityName, manualCountryName)
+                    } else {
+                        manualCityName
+                    }
+                } else {
+                    stringResource(R.string.settings_select_city)
+                }
+
+                Column {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ExpressiveSegmentedListItem(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectManualCityClick()
+                        },
+                        enabled = isCustomLocation,
+                        shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
+                        colors = expressiveSegmentedColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            leadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            trailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                            disabledLeadingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                            disabledTrailingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = stringResource(R.string.settings_manual_city_desc),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp)
+                            .defaultMinSize(minHeight = 48.dp)
+                            .pointerHoverIcon(if (isCustomLocation) PointerIcon.Hand else PointerIcon.Default)
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Button
+                            },
+                    ) {
+                        Text(
+                            text = manualCityText,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
             AnimatedVisibility(
                 visible = !locationErrorMessage.isNullOrBlank(),
                 enter = fadeIn(animationSpec = effectsFloatSpec) +
