@@ -22,6 +22,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.abs
 
 @Singleton
 class PrayerCalculator @Inject constructor(
@@ -248,7 +249,12 @@ class PrayerCalculator @Inject constructor(
         return Instant.ofEpochMilli(toEpochMilliseconds())
     }
 
-    private companion object {
-        const val TEHRAN_MAGHRIB_ANGLE = 4.5
+    companion object {
+        private const val TEHRAN_MAGHRIB_ANGLE = 4.5
+        const val HIGH_LATITUDE_THRESHOLD_DEGREES = 48.0
+
+        fun isHighLatitude(latitude: Double): Boolean {
+            return abs(latitude) in HIGH_LATITUDE_THRESHOLD_DEGREES..90.0
+        }
     }
 }

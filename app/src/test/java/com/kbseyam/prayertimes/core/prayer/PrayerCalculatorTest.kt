@@ -242,4 +242,21 @@ class PrayerCalculatorTest {
         assertEquals(true, fridayDisabledDhuhrEnabledJumuah.prayers.first { it.type == PrayerType.DHUHR }.isNotificationEnabled)
         assertEquals(false, fridayEnabledDhuhrDisabledJumuah.prayers.first { it.type == PrayerType.DHUHR }.isNotificationEnabled)
     }
+
+    @Test
+    fun `isHighLatitude enforces 48 degree threshold for north and south hemispheres`() {
+        assertEquals(false, PrayerCalculator.isHighLatitude(0.0))
+        assertEquals(false, PrayerCalculator.isHighLatitude(LocationData.MAKKAH_LATITUDE))
+        assertEquals(false, PrayerCalculator.isHighLatitude(47.9999))
+        assertEquals(false, PrayerCalculator.isHighLatitude(-47.9999))
+        assertEquals(true, PrayerCalculator.isHighLatitude(48.0))
+        assertEquals(true, PrayerCalculator.isHighLatitude(-48.0))
+        assertEquals(true, PrayerCalculator.isHighLatitude(59.3293))
+        assertEquals(true, PrayerCalculator.isHighLatitude(-54.8019))
+        assertEquals(true, PrayerCalculator.isHighLatitude(90.0))
+        assertEquals(true, PrayerCalculator.isHighLatitude(-90.0))
+        assertEquals(false, PrayerCalculator.isHighLatitude(90.1))
+        assertEquals(false, PrayerCalculator.isHighLatitude(-90.1))
+        assertEquals(false, PrayerCalculator.isHighLatitude(Double.NaN))
+    }
 }
