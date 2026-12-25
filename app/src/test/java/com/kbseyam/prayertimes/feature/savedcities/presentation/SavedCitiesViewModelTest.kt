@@ -301,4 +301,6 @@ private class FakeSavedCitiesRepository(
             savedManualCity = manualCity,
         )
     }
+
+    override suspend fun getCityById(cityId: Int): CityEntity? = citiesFlow.value.firstOrNull { it.id == cityId }
 }

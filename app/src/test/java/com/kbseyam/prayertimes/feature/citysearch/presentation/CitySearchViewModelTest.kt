@@ -281,4 +281,5 @@ private class FakeCitySearchSavedCitiesRepository : SavedCitiesRepository {
     override suspend fun removeSavedCity(cityId: Int) = Unit
     override suspend fun moveSavedCity(cityId: Int, moveUp: Boolean) = Unit
     override suspend fun selectPrimaryManualCity(city: CityEntity) = Unit
+    override suspend fun getCityById(cityId: Int): CityEntity? = null
 }

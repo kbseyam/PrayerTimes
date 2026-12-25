@@ -12,4 +12,5 @@ interface SavedCitiesRepository {
     suspend fun removeSavedCity(cityId: Int)
     suspend fun moveSavedCity(cityId: Int, moveUp: Boolean)
     suspend fun selectPrimaryManualCity(city: CityEntity)
+    suspend fun getCityById(cityId: Int): CityEntity?
 }

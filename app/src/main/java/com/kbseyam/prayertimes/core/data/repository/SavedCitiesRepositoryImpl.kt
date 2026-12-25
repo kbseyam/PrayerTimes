@@ -81,4 +81,8 @@ class SavedCitiesRepositoryImpl @Inject constructor(
         runCatching { widgetUpdater.updateWidget() }
         Unit
     }
+
+    override suspend fun getCityById(cityId: Int): CityEntity? = withContext(ioDispatcher) {
+        cityDao.getCityById(cityId)
+    }
 }

@@ -162,6 +162,7 @@ class FusedLocationTrackerImplSecurityTest {
         override fun getTopCities(): Flow<List<CityEntity>> = emptyFlow()
         override fun getCitiesByCountry(countryCode: String, limit: Int): Flow<List<CityEntity>> = emptyFlow()
         override fun getCitiesByIds(ids: List<Int>): Flow<List<CityEntity>> = emptyFlow()
+        override suspend fun getCityById(id: Int): CityEntity? = null
         override fun searchCitiesFast(ftsQuery: String): Flow<List<CityEntity>> = emptyFlow()
         override suspend fun getNearestCityInBounds(
             lat: Double,

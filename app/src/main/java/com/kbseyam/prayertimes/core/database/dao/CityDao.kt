@@ -17,6 +17,9 @@ interface CityDao {
     @Query("SELECT * FROM cities WHERE id IN (:ids)")
     fun getCitiesByIds(ids: List<Int>): Flow<List<CityEntity>>
 
+    @Query("SELECT * FROM cities WHERE id = :id LIMIT 1")
+    suspend fun getCityById(id: Int): CityEntity?
+
     @Query(
         """
         SELECT cities.* FROM cities

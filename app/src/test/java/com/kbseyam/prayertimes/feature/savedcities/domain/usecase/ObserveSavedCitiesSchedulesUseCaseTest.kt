@@ -186,4 +186,5 @@ private class FakeSavedCitiesRepoForUseCase : SavedCitiesRepository {
     override suspend fun removeSavedCity(cityId: Int) {}
     override suspend fun moveSavedCity(cityId: Int, moveUp: Boolean) {}
     override suspend fun selectPrimaryManualCity(city: CityEntity) {}
+    override suspend fun getCityById(cityId: Int): CityEntity? = citiesFlow.value.firstOrNull { it.id == cityId }
 }
