@@ -424,6 +424,7 @@ fun WidgetConfigScreen(
                         )
 
                         WidgetDisplayOptionsCard(
+                            widgetSize = previewWidgetSize,
                             showCityName = showCityName,
                             onToggleShowCityName = onToggleShowCityName,
                             showRefreshButton = showRefreshButton,
@@ -479,6 +480,7 @@ fun WidgetConfigScreen(
                         )
 
                         WidgetDisplayOptionsCard(
+                            widgetSize = previewWidgetSize,
                             showCityName = showCityName,
                             onToggleShowCityName = onToggleShowCityName,
                             showRefreshButton = showRefreshButton,
@@ -1626,6 +1628,7 @@ private fun WidgetThemeOptionCard(
 
 @Composable
 private fun WidgetDisplayOptionsCard(
+    widgetSize: DpSize,
     showCityName: Boolean,
     onToggleShowCityName: (Boolean) -> Unit,
     showRefreshButton: Boolean,
@@ -1633,6 +1636,25 @@ private fun WidgetDisplayOptionsCard(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
+    val tier = resolveWidgetLayoutTier(widgetSize)
+    val isCityNameVisibleAtSize = when (tier) {
+        WidgetLayoutTier.STANDARD_VERTICAL,
+        WidgetLayoutTier.WIDE_HERO_SPLIT,
+        -> true
+        WidgetLayoutTier.HORIZONTAL_STRIP -> widgetSize.height >= 74.dp
+        WidgetLayoutTier.COMPACT_VERTICAL,
+        WidgetLayoutTier.TOO_SMALL,
+        -> false
+    }
+    val isRefreshButtonVisibleAtSize = when (tier) {
+        WidgetLayoutTier.STANDARD_VERTICAL -> true
+        WidgetLayoutTier.WIDE_HERO_SPLIT -> widgetSize.height >= 210.dp
+        WidgetLayoutTier.HORIZONTAL_STRIP -> widgetSize.height >= 74.dp
+        WidgetLayoutTier.COMPACT_VERTICAL,
+        WidgetLayoutTier.TOO_SMALL,
+        -> false
+    }
+    val hiddenAtSizeNote = stringResource(R.string.widget_config_option_hidden_at_size)
 
     Card(
         modifier = modifier,
@@ -1664,6 +1686,7 @@ private fun WidgetDisplayOptionsCard(
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_city_title),
                     subtitle = stringResource(R.string.widget_config_show_city_desc),
+                    sizeNote = if (!isCityNameVisibleAtSize) hiddenAtSizeNote else null,
                     icon = Icons.Rounded.LocationOn,
                     checked = showCityName,
                     onCheckedChange = { checked ->
@@ -1676,6 +1699,7 @@ private fun WidgetDisplayOptionsCard(
                 WidgetDisplayToggleRow(
                     title = stringResource(R.string.widget_config_show_refresh_title),
                     subtitle = stringResource(R.string.widget_config_show_refresh_desc),
+                    sizeNote = if (!isRefreshButtonVisibleAtSize) hiddenAtSizeNote else null,
                     icon = Icons.Rounded.Refresh,
                     checked = showRefreshButton,
                     onCheckedChange = { checked ->
@@ -1698,6 +1722,7 @@ private fun WidgetDisplayToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    sizeNote: String? = null,
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
@@ -1726,10 +1751,18 @@ private fun WidgetDisplayToggleRow(
             )
         },
         supportingContent = {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (sizeNote != null) {
+                    Text(
+                        text = sizeNote,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
         },
         trailingContent = {
             Switch(

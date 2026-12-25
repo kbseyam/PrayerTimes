@@ -323,6 +323,7 @@
     <string name="widget_config_show_city_desc">عرض اسم الموقع المحدد على الويدجت</string>
     <string name="widget_config_show_refresh_title">إظهار زر التحديث</string>
     <string name="widget_config_show_refresh_desc">إظهار زر التحديث اليدوي في أعلى الويدجت</string>
+    <string name="widget_config_option_hidden_at_size">مخفي في حجم الويدجت الحالي</string>
     <string name="widget_config_save_error">تعذّر حفظ إعدادات الويدجت. يرجى المحاولة مرة أخرى.</string>
     <string name="widget_config_saving_in_progress">جارٍ حفظ إعدادات الويدجت…</string>
     <string name="widget_config_preview_a11y">معاينة الويدجت، %1$s</string>
