@@ -11,7 +11,6 @@ import com.kbseyam.prayertimes.core.ui.model.messageResId
 import com.kbseyam.prayertimes.feature.qibla.data.sensor.CompassSensorManager
 import com.kbseyam.prayertimes.feature.qibla.domain.model.CompassAccuracy
 import com.kbseyam.prayertimes.feature.qibla.domain.usecase.CalculateQiblaUseCase
-import com.kbseyam.prayertimes.feature.qibla.domain.usecase.ObserveQiblaLocationUseCase
 import com.kbseyam.prayertimes.feature.qibla.domain.usecase.RefreshQiblaLocationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -19,7 +18,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -27,7 +25,6 @@ import javax.inject.Inject
 
 @HiltViewModel
 class QiblaViewModel @Inject constructor(
-    private val observeQiblaLocationUseCase: ObserveQiblaLocationUseCase,
     private val refreshQiblaLocationUseCase: RefreshQiblaLocationUseCase,
     private val calculateQiblaUseCase: CalculateQiblaUseCase,
     private val compassSensorManager: CompassSensorManager,
@@ -35,16 +32,15 @@ class QiblaViewModel @Inject constructor(
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val initialLocation: LocationData = observeQiblaLocationUseCase.getInitial()
-    private val initialQiblaInfo = calculateQiblaUseCase(initialLocation)
     private val hasSensor: Boolean = compassSensorManager.hasCompassSensor()
 
     private val _uiState = MutableStateFlow(
         QiblaUiState(
-            locationData = initialLocation,
-            qiblaInfo = initialQiblaInfo,
+            locationData = LocationData.MAKKAH_DEFAULT,
+            qiblaInfo = calculateQiblaUseCase(LocationData.MAKKAH_DEFAULT),
             sensorAccuracy = if (hasSensor) CompassAccuracy.HIGH else CompassAccuracy.UNAVAILABLE,
             hasCompassSensor = hasSensor,
+            hasGpsLocation = false,
         ),
     )
     val uiState: StateFlow<QiblaUiState> = _uiState.asStateFlow()
@@ -53,26 +49,8 @@ class QiblaViewModel @Inject constructor(
     val azimuthDegrees: StateFlow<Float> = _azimuthDegrees.asStateFlow()
 
     private var compassJob: Job? = null
-
-    init {
-        observeLocationUpdates()
-    }
-
-    private fun observeLocationUpdates() {
-        viewModelScope.launch(ioDispatcher) {
-            observeQiblaLocationUseCase().collectLatest { location ->
-                val info = calculateQiblaUseCase(location)
-                withContext(mainDispatcher) {
-                    _uiState.update { state ->
-                        state.copy(
-                            locationData = location,
-                            qiblaInfo = info,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    private var refreshJob: Job? = null
+    private var lastPermissionStatus: PermissionStatus? = null
 
     fun startCompass() {
         if (!hasSensor || compassJob?.isActive == true) return
@@ -98,15 +76,24 @@ class QiblaViewModel @Inject constructor(
     }
 
     fun onRefreshLocation() {
-        viewModelScope.launch(ioDispatcher) {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch(ioDispatcher) {
             withContext(mainDispatcher) {
                 _uiState.update { it.copy(isLoadingLocation = true, userErrorMessage = null, userErrorResId = null) }
             }
 
             when (val result = refreshQiblaLocationUseCase()) {
                 is Resource.Success<LocationData> -> {
+                    val info = calculateQiblaUseCase(result.data)
                     withContext(mainDispatcher) {
-                        _uiState.update { it.copy(isLoadingLocation = false) }
+                        _uiState.update {
+                            it.copy(
+                                locationData = result.data,
+                                qiblaInfo = info,
+                                hasGpsLocation = true,
+                                isLoadingLocation = false,
+                            )
+                        }
                     }
                 }
                 is Resource.Error<LocationData> -> {
@@ -126,7 +113,21 @@ class QiblaViewModel @Inject constructor(
     }
 
     fun onLocationPermissionStatusChanged(status: PermissionStatus) {
-        _uiState.update { it.copy(locationPermissionStatus = status) }
+        val previousStatus = lastPermissionStatus
+        lastPermissionStatus = status
+        val isGranted = status == PermissionStatus.GRANTED
+        _uiState.update { state ->
+            state.copy(
+                locationPermissionStatus = status,
+                hasGpsLocation = if (isGranted) state.hasGpsLocation else false,
+            )
+        }
+        val shouldAutoFetch = isGranted &&
+            !_uiState.value.isLoadingLocation &&
+            (!_uiState.value.hasGpsLocation || (previousStatus != PermissionStatus.GRANTED))
+        if (shouldAutoFetch) {
+            onRefreshLocation()
+        }
     }
 
     fun clearErrorMessage() {

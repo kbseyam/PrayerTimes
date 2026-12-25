@@ -333,6 +333,15 @@
     <string name="qibla_accuracy_unavailable">Unavailable</string>
     <string name="qibla_no_sensor_desc">Your device lacks a magnetometer sensor. The dial shows the fixed Qibla direction relative to True North.</string>
     <string name="qibla_low_accuracy_banner">Compass accuracy is low. Move your phone in a figure-8 motion.</string>
+    <string name="qibla_gps_loading">Getting GPS location…</string>
+    <string name="qibla_gps_permission_title">GPS location required</string>
+    <string name="qibla_gps_permission_desc">Qibla always uses your live GPS location to stay accurate. Your Prayer Times city setting won\'t change.</string>
+    <string name="qibla_gps_enable_button">Enable GPS</string>
+    <string name="qibla_gps_settings_title">Location permission required</string>
+    <string name="qibla_gps_settings_desc">Allow location permission in app settings so Qibla can determine your exact direction using GPS.</string>
+    <string name="qibla_gps_unavailable_title">Couldn\'t get GPS location</string>
+    <string name="qibla_gps_unavailable_desc">Make sure device location services (GPS) are turned on and try again.</string>
+    <string name="qibla_gps_retry_button">Retry GPS</string>
 
     <!-- Qibla Cardinals -->
     <string name="qibla_cardinal_n">N</string>

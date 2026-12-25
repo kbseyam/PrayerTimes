@@ -26,7 +26,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocationOff
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -64,9 +71,13 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -79,12 +90,14 @@ import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -150,9 +163,9 @@ fun QiblaScreen(
 
     val resolvedErrorMessage = uiState.userErrorMessage?.takeIf { it.isNotBlank() }
         ?: uiState.userErrorResId?.let { stringResource(it) }
-    resolvedErrorMessage?.let { message ->
-        LaunchedEffect(message) {
-            snackbarHostState.showSnackbar(message)
+    if (uiState.hasGpsLocation && (resolvedErrorMessage != null)) {
+        LaunchedEffect(resolvedErrorMessage) {
+            snackbarHostState.showSnackbar(resolvedErrorMessage)
             onClearError()
         }
     }
@@ -201,12 +214,20 @@ fun QiblaScreen(
         },
     )
 
+    var showCalibrationSheet by rememberSaveable { mutableStateOf(value = false) }
+    val currentOnModalVisibilityChanged by rememberUpdatedState(onModalVisibilityChanged)
+
     val handleRefreshLocationClick: () -> Unit = {
         locationPermissionController.requestLocationWithFlow()
     }
 
-    var showCalibrationSheet by rememberSaveable { mutableStateOf(value = false) }
-    val currentOnModalVisibilityChanged by rememberUpdatedState(onModalVisibilityChanged)
+    val handleOpenAppSettingsClick: () -> Unit = {
+        if (!openAppDetailsSettings(context)) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(settingsUnavailableMessage)
+            }
+        }
+    }
 
     SideEffect(showCalibrationSheet) {
         currentOnModalVisibilityChanged(showCalibrationSheet)
@@ -302,32 +323,77 @@ fun QiblaScreen(
                 top = 16.dp,
                 bottom = 16.dp,
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .consumeWindowInsets(innerPadding)
-                    .verticalScroll(scrollState),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                if (isExpandedTwoPane) {
-                    Row(
+            if (!uiState.hasGpsLocation) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .consumeWindowInsets(innerPadding)
+                        .verticalScroll(scrollState)
+                        .padding(contentInsetPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    QiblaGpsRequiredContent(
+                        isLoading = uiState.isLoadingLocation,
+                        permissionStatus = uiState.locationPermissionStatus,
+                        onEnableGps = handleRefreshLocationClick,
+                        onOpenSettings = handleOpenAppSettingsClick,
                         modifier = Modifier
-                            .widthIn(max = 1040.dp)
-                            .fillMaxWidth()
-                            .padding(contentInsetPadding),
-                        horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        QiblaCompassDial(
-                            qiblaInfo = uiState.qiblaInfo,
-                            hasCompassSensor = uiState.hasCompassSensor,
-                            azimuthDegrees = azimuthDegrees,
-                            modifier = Modifier.weight(1.05f),
-                        )
+                            .widthIn(max = 480.dp)
+                            .fillMaxWidth(),
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .consumeWindowInsets(innerPadding)
+                        .verticalScroll(scrollState),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    if (isExpandedTwoPane) {
+                        Row(
+                            modifier = Modifier
+                                .widthIn(max = 1040.dp)
+                                .fillMaxWidth()
+                                .padding(contentInsetPadding),
+                            horizontalArrangement = Arrangement.spacedBy(twoPaneSpacing),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            QiblaCompassDial(
+                                qiblaInfo = uiState.qiblaInfo,
+                                hasCompassSensor = uiState.hasCompassSensor,
+                                azimuthDegrees = azimuthDegrees,
+                                modifier = Modifier.weight(1.05f),
+                            )
 
+                            Column(
+                                modifier = Modifier.weight(0.95f),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                QiblaLocationCard(
+                                    locationData = uiState.locationData,
+                                    sensorAccuracy = uiState.sensorAccuracy,
+                                    isLoadingLocation = uiState.isLoadingLocation,
+                                    onRefreshLocation = handleRefreshLocationClick,
+                                    onCalibrationClick = onCalibrationClick,
+                                    activeLocale = activeLocale,
+                                    isDesktop = isDesktop,
+                                    context = context,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+
+                                LowAccuracyBanner(
+                                    visible = showLowAccuracyBanner,
+                                )
+                            }
+                        }
+                    } else {
                         Column(
-                            modifier = Modifier.weight(0.95f),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier
+                                .widthIn(max = 600.dp)
+                                .fillMaxWidth()
+                                .padding(contentInsetPadding),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             QiblaLocationCard(
                                 locationData = uiState.locationData,
@@ -343,42 +409,18 @@ fun QiblaScreen(
 
                             LowAccuracyBanner(
                                 visible = showLowAccuracyBanner,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+
+                            Spacer(modifier = Modifier.height(24.dp))
+
+                            QiblaCompassDial(
+                                qiblaInfo = uiState.qiblaInfo,
+                                hasCompassSensor = uiState.hasCompassSensor,
+                                azimuthDegrees = azimuthDegrees,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = 600.dp)
-                            .fillMaxWidth()
-                            .padding(contentInsetPadding),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        QiblaLocationCard(
-                            locationData = uiState.locationData,
-                            sensorAccuracy = uiState.sensorAccuracy,
-                            isLoadingLocation = uiState.isLoadingLocation,
-                            onRefreshLocation = handleRefreshLocationClick,
-                            onCalibrationClick = onCalibrationClick,
-                            activeLocale = activeLocale,
-                            isDesktop = isDesktop,
-                            context = context,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        LowAccuracyBanner(
-                            visible = showLowAccuracyBanner,
-                            modifier = Modifier.padding(top = 12.dp),
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        QiblaCompassDial(
-                            qiblaInfo = uiState.qiblaInfo,
-                            hasCompassSensor = uiState.hasCompassSensor,
-                            azimuthDegrees = azimuthDegrees,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
                 }
             }
@@ -425,6 +467,111 @@ private fun LowAccuracyBanner(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QiblaGpsRequiredContent(
+    isLoading: Boolean,
+    permissionStatus: PermissionStatus,
+    onEnableGps: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (isLoading) {
+                ExpressiveContainedLoadingIndicator()
+                Text(
+                    text = stringResource(R.string.qibla_gps_loading),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            } else {
+                val isPermanentlyDenied = permissionStatus == PermissionStatus.PERMANENTLY_DENIED
+                val isPermissionDenied = permissionStatus == PermissionStatus.DENIED
+
+                val icon = when {
+                    isPermanentlyDenied -> Icons.Rounded.Settings
+                    isPermissionDenied -> Icons.Rounded.MyLocation
+                    else -> Icons.Rounded.LocationOff
+                }
+                val titleRes = when {
+                    isPermanentlyDenied -> R.string.qibla_gps_settings_title
+                    isPermissionDenied -> R.string.qibla_gps_permission_title
+                    else -> R.string.qibla_gps_unavailable_title
+                }
+                val descRes = when {
+                    isPermanentlyDenied -> R.string.qibla_gps_settings_desc
+                    isPermissionDenied -> R.string.qibla_gps_permission_desc
+                    else -> R.string.qibla_gps_unavailable_desc
+                }
+                val buttonRes = when {
+                    isPermanentlyDenied -> R.string.permission_open_settings
+                    isPermissionDenied -> R.string.qibla_gps_enable_button
+                    else -> R.string.qibla_gps_retry_button
+                }
+                val onAction = if (isPermanentlyDenied) onOpenSettings else onEnableGps
+
+                Surface(
+                    shape = rememberCookie9SidedBadgeShape(),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+
+                Text(
+                    text = stringResource(descRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = onAction,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    Text(
+                        text = stringResource(buttonRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

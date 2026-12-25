@@ -14,6 +14,7 @@ data class QiblaUiState(
     val sensorAccuracy: CompassAccuracy = CompassAccuracy.HIGH,
     val hasCompassSensor: Boolean = true,
     val isLoadingLocation: Boolean = false,
+    val hasGpsLocation: Boolean = true,
     val locationPermissionStatus: PermissionStatus = PermissionStatus.DENIED,
     val userErrorMessage: String? = null,
     @StringRes val userErrorResId: Int? = null,

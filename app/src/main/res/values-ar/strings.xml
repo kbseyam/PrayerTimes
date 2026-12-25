@@ -345,6 +345,15 @@
     <string name="qibla_accuracy_unavailable">غير متوفر</string>
     <string name="qibla_no_sensor_desc">لا يحتوي جهازك على مستشعر بوصلة مغناطيسي. يعرض القرص اتجاه القبلة الثابت نسبةً إلى الشمال الحقيقي.</string>
     <string name="qibla_low_accuracy_banner">دقة البوصلة منخفضة. حرّك هاتفك على شكل رقم 8 للمعايرة.</string>
+    <string name="qibla_gps_loading">جاري تحديد الموقع عبر &#x2066;GPS&#x2069;…</string>
+    <string name="qibla_gps_permission_title">موقع &#x2066;GPS&#x2069; مطلوب</string>
+    <string name="qibla_gps_permission_desc">تستخدم القبلة موقع &#x2066;GPS&#x2069; المباشر دائماً لضمان الدقة. لن يتغير إعداد مدينة مواقيت الصلاة.</string>
+    <string name="qibla_gps_enable_button">تفعيل &#x2066;GPS&#x2069;</string>
+    <string name="qibla_gps_settings_title">إذن الموقع مطلوب</string>
+    <string name="qibla_gps_settings_desc">اسمح بإذن الموقع من إعدادات التطبيق ليتمكن تطبيق القبلة من تحديد اتجاهك الدقيق عبر &#x2066;GPS&#x2069;.</string>
+    <string name="qibla_gps_unavailable_title">تعذّر الحصول على موقع &#x2066;GPS&#x2069;</string>
+    <string name="qibla_gps_unavailable_desc">تأكد من تفعيل خدمات الموقع (&#x2066;GPS&#x2069;) في جهازك ثم حاول مرة أخرى.</string>
+    <string name="qibla_gps_retry_button">إعادة المحاولة</string>
 
     <!-- Qibla Cardinals -->
     <string name="qibla_cardinal_n">ش</string>

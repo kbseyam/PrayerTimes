@@ -58,14 +58,28 @@ class FusedLocationTrackerImpl @Inject constructor(
         return fineLocation || coarseLocation
     }
 
+    override suspend fun getCurrentLocation(): Resource<LocationData> =
+        fetchCurrentLocation(persistToDataStore = true)
+
+    override suspend fun getCurrentGpsLocationOnly(): Resource<LocationData> =
+        fetchCurrentLocation(persistToDataStore = false)
+
     @SuppressLint("MissingPermission")
-    override suspend fun getCurrentLocation(): Resource<LocationData> = withContext(ioDispatcher) {
+    private suspend fun fetchCurrentLocation(
+        persistToDataStore: Boolean,
+    ): Resource<LocationData> = withContext(ioDispatcher) {
         val activeLocale = context.resources.configuration.locales[0]
-        val cachedPrefs = runCatching {
-            dataStoreManager.userPreferencesFlow.first()
-        }.getOrNull()
+        val cachedPrefs = if (persistToDataStore) {
+            runCatching { dataStoreManager.userPreferencesFlow.first() }.getOrNull()
+        } else {
+            null
+        }
         val cachedUserLocation = cachedPrefs?.userLocation ?: UserLocation.MAKKAH_DEFAULT
-        val fallbackLocation = cachedPrefs?.locationData ?: cachedUserLocation.toLocationData(activeLocale)
+        val fallbackLocation = if (persistToDataStore) {
+            cachedPrefs?.locationData ?: cachedUserLocation.toLocationData(activeLocale)
+        } else {
+            null
+        }
 
         if (!hasLocationPermission()) {
             return@withContext Resource.Error(
@@ -137,9 +151,9 @@ class FusedLocationTrackerImpl @Inject constructor(
             } else {
                 val addressResult = getAddressFromGeocoder(lat, lng, activeLocale)
                 val cityName = addressResult?.first?.takeIf { it.isNotBlank() }
-                    ?: cachedUserLocation.cityNameEn
+                    ?: if (persistToDataStore) cachedUserLocation.cityNameEn else ""
                 val countryCode = addressResult?.third?.takeIf { it.isNotBlank() }
-                    ?: cachedUserLocation.countryCode
+                    ?: if (persistToDataStore) cachedUserLocation.countryCode else ""
                 UserLocation(
                     cityNameAr = null,
                     cityNameEn = cityName,
@@ -152,7 +166,9 @@ class FusedLocationTrackerImpl @Inject constructor(
                 )
             }
 
-            dataStoreManager.updateUserLocation(newUserLocation)
+            if (persistToDataStore) {
+                dataStoreManager.updateUserLocation(newUserLocation)
+            }
             Resource.Success(newUserLocation.toLocationData(activeLocale))
         } catch (e: SecurityException) {
             Resource.Error(
