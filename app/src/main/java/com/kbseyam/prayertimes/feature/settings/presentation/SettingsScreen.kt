@@ -186,7 +186,6 @@ fun SettingsScreen(
 
     val handleToggleLocationMode: (Boolean) -> Unit = { isCustom ->
         if (isCustom) {
-            onToggleLocationMode(true)
             onNavigateToCitySearch()
         } else {
             locationPermissionController.requestLocationWithFlow()
