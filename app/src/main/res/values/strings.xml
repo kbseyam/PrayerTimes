@@ -80,7 +80,7 @@
     <string name="current_prayer">Current</string>
     <string name="nav_previous_day">Previous Day</string>
     <string name="nav_next_day">Next Day</string>
-    <string name="nav_today">Today</string>
+    <string name="nav_today">Back to Today</string>
     <string name="progress_bar_desc">Time elapsed until next prayer</string>
     <string name="time_remaining">Time Remaining</string>
     <string name="refresh_location">Refresh Location</string>

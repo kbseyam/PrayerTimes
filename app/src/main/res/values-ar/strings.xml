@@ -80,7 +80,7 @@
     <string name="current_prayer">الحالية</string>
     <string name="nav_previous_day">اليوم السابق</string>
     <string name="nav_next_day">اليوم التالي</string>
-    <string name="nav_today">اليوم</string>
+    <string name="nav_today">العودة إلى اليوم</string>
     <string name="progress_bar_desc">الوقت المنقضي حتى موعد الصلاة القادمة</string>
     <string name="time_remaining">الوقت المتبقي</string>
     <string name="refresh_location">تحديث الموقع</string>
