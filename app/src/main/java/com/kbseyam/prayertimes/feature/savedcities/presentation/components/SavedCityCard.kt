@@ -13,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.GridTrackSize
@@ -32,7 +33,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -165,21 +166,11 @@ fun SavedCityCard(
         }
     }
 
-    ElevatedCard(
-        onClick = {
-            if (!isEditMode) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
-            onCardClick()
-        },
-        modifier = modifier
-            .pointerHoverIcon(if (isEditMode) PointerIcon.Default else PointerIcon.Hand),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
+    val cardColors = CardDefaults.elevatedCardColors(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+    val cardContent: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -596,7 +587,7 @@ fun SavedCityCard(
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.MyLocation,
+                                    imageVector = Icons.Rounded.PushPin,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -636,6 +627,26 @@ fun SavedCityCard(
                 }
             }
         }
+    }
+
+    if (isEditMode) {
+        ElevatedCard(
+            modifier = modifier,
+            shape = MaterialTheme.shapes.large,
+            colors = cardColors,
+            content = cardContent,
+        )
+    } else {
+        ElevatedCard(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCardClick()
+            },
+            modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
+            shape = MaterialTheme.shapes.large,
+            colors = cardColors,
+            content = cardContent,
+        )
     }
 }
 

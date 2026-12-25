@@ -109,8 +109,6 @@ import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.prayer.DateNavigationButtonGroup
-import com.kbseyam.prayertimes.core.ui.prayer.formatLocalizedNumber
-import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCitiesEmptyState
@@ -124,7 +122,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import kotlin.math.abs
 
 @Composable
 fun SavedCitiesRoute(
@@ -591,35 +588,17 @@ private fun DayComparisonBar(
     onToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activeLocale = LocalConfiguration.current.locales[0]
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        val todayLabel = stringResource(R.string.nav_today)
         val isToday = dayOffset == 0L
         val buttonLabel = if (isToday) {
             stringResource(R.string.today)
         } else {
-            val offsetLabel = when {
-                dayOffset == 1L -> stringResource(R.string.tomorrow)
-                dayOffset == -1L -> stringResource(R.string.saved_cities_day_yesterday)
-                dayOffset > 0L -> stringResource(
-                    R.string.saved_cities_day_offset_ahead,
-                    isolateLtr("+${formatLocalizedNumber(dayOffset, activeLocale)}"),
-                )
-                else -> stringResource(
-                    R.string.saved_cities_day_offset_behind,
-                    isolateLtr("-${formatLocalizedNumber(abs(dayOffset), activeLocale)}"),
-                )
-            }
-            stringResource(
-                R.string.saved_cities_bullet_format,
-                offsetLabel,
-                todayLabel,
-            )
+            stringResource(R.string.nav_today)
         }
 
         DateNavigationButtonGroup(
