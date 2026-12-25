@@ -78,6 +78,7 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.SwitchToGpsDialog
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
@@ -215,8 +216,31 @@ fun PrayerTimesScreen(
         },
     )
 
+    val isCustomLocation = uiState.schedule?.locationData?.isCustomLocation == true
+    var showSwitchToGpsDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(isCustomLocation) {
+        if (!isCustomLocation) {
+            showSwitchToGpsDialog = false
+        }
+    }
+
+    if (showSwitchToGpsDialog && isCustomLocation) {
+        SwitchToGpsDialog(
+            onConfirm = {
+                showSwitchToGpsDialog = false
+                locationPermissionController.requestLocationWithFlow()
+            },
+            onDismiss = { showSwitchToGpsDialog = false },
+        )
+    }
+
     val handleRefreshLocationClick: () -> Unit = {
-        locationPermissionController.requestLocationWithFlow()
+        if (isCustomLocation) {
+            showSwitchToGpsDialog = true
+        } else {
+            locationPermissionController.requestLocationWithFlow()
+        }
     }
 
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }

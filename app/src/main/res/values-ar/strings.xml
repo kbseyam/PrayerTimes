@@ -162,6 +162,10 @@
     <string name="settings_select_city">اختر مدينة</string>
     <string name="settings_manual_city_desc">اختيار المدينة يدوياً</string>
     <string name="settings_location_error_dismiss">إغلاق تنبيه خطأ الموقع</string>
+    <string name="switch_to_gps_dialog_title">العودة إلى &#x2066;GPS&#x2069; التلقائي؟</string>
+    <string name="switch_to_gps_dialog_desc">أنت تستخدم حالياً مدينة تم اختيارها يدوياً. سيؤدي تحديث الموقع إلى العودة إلى نظام &#x2066;GPS&#x2069; التلقائي واستبدالها.</string>
+    <string name="switch_to_gps_dialog_confirm">استخدام &#x2066;GPS&#x2069;</string>
+    <string name="switch_to_gps_dialog_cancel">إبقاء اليدوي</string>
 
     <!-- City Search -->
     <string name="city_search_title">اختر المدينة</string>

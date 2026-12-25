@@ -150,6 +150,10 @@
     <string name="settings_select_city">Select a city</string>
     <string name="settings_manual_city_desc">Choose city manually</string>
     <string name="settings_location_error_dismiss">Dismiss location error</string>
+    <string name="switch_to_gps_dialog_title">Switch back to GPS?</string>
+    <string name="switch_to_gps_dialog_desc">You are currently using a manually selected city. Refreshing your location will switch back to automatic GPS and replace it.</string>
+    <string name="switch_to_gps_dialog_confirm">Use GPS</string>
+    <string name="switch_to_gps_dialog_cancel">Keep Manual</string>
 
     <!-- City Search -->
     <string name="city_search_title">Select City</string>
