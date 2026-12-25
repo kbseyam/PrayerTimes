@@ -31,7 +31,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.BatteryAlert
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.NotificationsPaused
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -86,11 +90,8 @@ import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberNotificationPermissionController
 import com.kbseyam.prayertimes.core.ui.model.nameResId
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
-import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.BatteryOptimizationCard
-import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.ExactAlarmPermissionCard
+import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.AlarmActionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.MasterNotificationCard
-import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationChannelBlockedCard
-import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.NotificationPermissionCard
 import com.kbseyam.prayertimes.feature.settings.presentation.alarms.components.PrayerAlarmCard
 import com.kbseyam.prayertimes.feature.settings.presentation.components.SectionHeader
 import kotlinx.coroutines.launch
@@ -274,8 +275,12 @@ fun AlarmSettingsScreen(
                         shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
-                        NotificationPermissionCard(
-                            onRequestPermission = handleRequestNotificationPermission,
+                        AlarmActionCard(
+                            icon = Icons.Rounded.NotificationsOff,
+                            title = stringResource(R.string.notification_permission_title),
+                            description = stringResource(R.string.notification_permission_desc),
+                            buttonLabel = stringResource(R.string.notification_permission_button),
+                            onActionClick = handleRequestNotificationPermission,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
@@ -299,8 +304,12 @@ fun AlarmSettingsScreen(
                         shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
-                        NotificationChannelBlockedCard(
-                            onOpenChannelSettings = {
+                        AlarmActionCard(
+                            icon = Icons.Rounded.NotificationsPaused,
+                            title = stringResource(R.string.notification_channel_blocked_title),
+                            description = stringResource(R.string.notification_channel_blocked_desc),
+                            buttonLabel = stringResource(R.string.notification_channel_blocked_button),
+                            onActionClick = {
                                 if (!openNotificationChannelSettings(context = context)) {
                                     showSettingsUnavailableSnackbar()
                                 }
@@ -319,8 +328,12 @@ fun AlarmSettingsScreen(
                         shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
-                        ExactAlarmPermissionCard(
-                            onRequestPermission = {
+                        AlarmActionCard(
+                            icon = Icons.Rounded.Warning,
+                            title = stringResource(R.string.exact_alarm_permission_title),
+                            description = stringResource(R.string.exact_alarm_permission_desc),
+                            buttonLabel = stringResource(R.string.exact_alarm_permission_button),
+                            onActionClick = {
                                 val intent = Intent(
                                     Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
                                     "package:${context.packageName}".toUri(),
@@ -343,8 +356,12 @@ fun AlarmSettingsScreen(
                         shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
                     Column {
-                        BatteryOptimizationCard(
-                            onRequestDisableOptimization = {
+                        AlarmActionCard(
+                            icon = Icons.Rounded.BatteryAlert,
+                            title = stringResource(R.string.battery_optimization_title),
+                            description = stringResource(R.string.battery_optimization_desc),
+                            buttonLabel = stringResource(R.string.battery_optimization_button),
+                            onActionClick = {
                                 val batterySettingsIntent = Intent(
                                     Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS,
                                 )
@@ -354,6 +371,7 @@ fun AlarmSettingsScreen(
                                     showSettingsUnavailableSnackbar()
                                 }
                             },
+                            isErrorTone = false,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
