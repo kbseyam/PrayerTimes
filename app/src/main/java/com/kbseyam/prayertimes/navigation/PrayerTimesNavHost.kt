@@ -68,7 +68,10 @@ import com.kbseyam.prayertimes.core.ui.components.CountryPresetDialog
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchRoute
 import com.kbseyam.prayertimes.feature.citysearch.presentation.CitySearchViewModel
+import com.kbseyam.prayertimes.feature.monthlytimes.presentation.MonthlyPrayerTimesRoute
+import com.kbseyam.prayertimes.feature.monthlytimes.presentation.MonthlyPrayerTimesViewModel
 import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesRoute
+import com.kbseyam.prayertimes.feature.prayertimes.presentation.PrayerTimesViewModel
 import com.kbseyam.prayertimes.feature.qibla.presentation.QiblaRoute
 import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCitiesRoute
 import com.kbseyam.prayertimes.feature.savedcities.presentation.SavedCitiesViewModel
@@ -112,6 +115,7 @@ fun PrayerTimesNavHost(
 ) {
     val context = LocalContext.current
     val presetPromptState by mainViewModel.presetPromptState.collectAsStateWithLifecycle()
+    val prayerTimesViewModel: PrayerTimesViewModel = hiltViewModel()
     val savedCitiesViewModel: SavedCitiesViewModel = hiltViewModel()
     val savedCitiesFlags by remember(savedCitiesViewModel) {
         savedCitiesViewModel.uiState
@@ -162,14 +166,24 @@ fun PrayerTimesNavHost(
         directive = directive,
     )
 
-    val entryProvider = remember(navigator, isExpandedMultiPane, savedCitiesViewModel) {
+    val entryProvider = remember(navigator, isExpandedMultiPane, prayerTimesViewModel, savedCitiesViewModel) {
         entryProvider {
             entry<PrayerTimesDestination>(
                 metadata = tabOrderMetadata(TopLevelDestination.PRAYER_TIMES),
             ) {
                 PrayerTimesRoute(
-                    viewModel = hiltViewModel(),
+                    viewModel = prayerTimesViewModel,
                     refreshShortcutTick = refreshShortcutTick,
+                    onOpenMonthlyTimes = { date ->
+                        if (navigator.state.currentRoute == PrayerTimesDestination) {
+                            navigator.navigate(
+                                MonthlyPrayerTimesDestination(
+                                    cityId = null,
+                                    initialDateIso = date.toString(),
+                                ),
+                            )
+                        }
+                    },
                 )
             }
             entry<SavedCitiesDestination>(
@@ -213,6 +227,16 @@ fun PrayerTimesNavHost(
                     onNavigateBack = {
                         if (navigator.state.currentRoute == key) {
                             navigator.goBack()
+                        }
+                    },
+                    onOpenMonthlyTimes = { cityId, date ->
+                        if (navigator.state.currentRoute == key) {
+                            navigator.navigate(
+                                MonthlyPrayerTimesDestination(
+                                    cityId = cityId,
+                                    initialDateIso = date.toString(),
+                                ),
+                            )
                         }
                     },
                 )
@@ -270,6 +294,34 @@ fun PrayerTimesNavHost(
                         }
                     },
                     onHasSearchQueryChanged = { hasCitySearchQuery = it },
+                )
+            }
+            entry<MonthlyPrayerTimesDestination> { key ->
+                val viewModel = hiltViewModel<MonthlyPrayerTimesViewModel, MonthlyPrayerTimesViewModel.Factory>(
+                    creationCallback = { factory ->
+                        factory.create(
+                            cityId = key.cityId,
+                            initialDateIso = key.initialDateIso,
+                        )
+                    },
+                )
+                MonthlyPrayerTimesRoute(
+                    viewModel = viewModel,
+                    onNavigateBack = {
+                        if (navigator.state.currentRoute == key) {
+                            navigator.goBack()
+                        }
+                    },
+                    onDaySelected = { selectedDate ->
+                        if (navigator.state.currentRoute == key) {
+                            if (key.cityId == null) {
+                                prayerTimesViewModel.onSelectDate(selectedDate)
+                            } else {
+                                savedCitiesViewModel.onSelectDateForCity(key.cityId, selectedDate)
+                            }
+                            navigator.goBack()
+                        }
+                    },
                 )
             }
         }

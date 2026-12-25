@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Public
@@ -82,6 +83,7 @@ import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
+import com.kbseyam.prayertimes.core.ui.prayer.DateNavigationButtonGroup
 import com.kbseyam.prayertimes.core.ui.prayer.ExpandablePrayerTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
@@ -144,6 +146,10 @@ fun SavedCityDetailPane(
     onSetAsPrimary: (SavedCitySchedule) -> Unit,
     onRemove: (SavedCitySchedule) -> Unit,
     modifier: Modifier = Modifier,
+    onPreviousDay: () -> Unit = {},
+    onNextDay: () -> Unit = {},
+    onToday: () -> Unit = {},
+    onOpenMonthlyTimes: (SavedCitySchedule) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
     itemScaleProvider: () -> Float = { 1f },
     maxContentWidth: Dp = Dp.Unspecified,
@@ -349,6 +355,29 @@ fun SavedCityDetailPane(
                     }
                     OutlinedButton(
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenMonthlyTimes(citySchedule)
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .pointerHoverIcon(PointerIcon.Hand),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CalendarMonth,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.monthly_times_open_short),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onRemove(citySchedule)
                         },
@@ -373,6 +402,24 @@ fun SavedCityDetailPane(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        DateNavigationButtonGroup(
+            isToday = isToday,
+            centerLabel = if (isToday) {
+                stringResource(R.string.today)
+            } else {
+                stringResource(R.string.nav_today)
+            },
+            onPreviousDay = onPreviousDay,
+            onToday = onToday,
+            onNextDay = onNextDay,
+            modifier = Modifier.graphicsLayer {
+                val scale = itemScaleProvider()
+                scaleX = scale
+                scaleY = scale
+            },
+        )
 
         val nextPrayer = schedule.nextPrayer
         AnimatedVisibility(

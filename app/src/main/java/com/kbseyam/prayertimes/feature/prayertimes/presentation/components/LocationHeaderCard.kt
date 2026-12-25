@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
@@ -67,6 +68,7 @@ fun LocationHeaderCard(
     onNextDay: () -> Unit,
     onToday: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenMonthlyTimes: () -> Unit = {},
     use24HourFormat: Boolean = false,
     currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
     isCurrentDay: Boolean = (schedule.date == resolveCityLocalDate(Instant.now(), schedule.locationData.timeZoneId)),
@@ -169,20 +171,38 @@ fun LocationHeaderCard(
                         else -> R.string.refresh_location
                     },
                 )
+                val monthlyLabel = stringResource(R.string.monthly_times_open)
                 Spacer(modifier = Modifier.width(8.dp))
-                AdaptivePlainTooltip(tooltipText = actionTooltip) {
-                    FilledTonalIconButton(
-                        onClick = onRefreshLocation,
-                        enabled = !isLoadingLocation,
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.pointerHoverIcon(
-                            if (isLoadingLocation) {
-                                PointerIcon(android.view.PointerIcon.TYPE_WAIT)
-                            } else {
-                                PointerIcon.Hand
-                            },
-                        ),
-                    ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AdaptivePlainTooltip(tooltipText = monthlyLabel) {
+                        FilledTonalIconButton(
+                            onClick = onOpenMonthlyTimes,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = monthlyLabel,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    AdaptivePlainTooltip(tooltipText = actionTooltip) {
+                        FilledTonalIconButton(
+                            onClick = onRefreshLocation,
+                            enabled = !isLoadingLocation,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.pointerHoverIcon(
+                                if (isLoadingLocation) {
+                                    PointerIcon(android.view.PointerIcon.TYPE_WAIT)
+                                } else {
+                                    PointerIcon.Hand
+                                },
+                            ),
+                        ) {
                         val actionState = when {
                             isLoadingLocation -> LocationHeaderActionState.LOADING
                             isCustomLocation -> LocationHeaderActionState.USE_GPS
@@ -219,6 +239,7 @@ fun LocationHeaderCard(
                             }
                         }
                     }
+                }
                 }
             }
         }

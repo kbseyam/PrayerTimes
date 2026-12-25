@@ -105,6 +105,7 @@ fun PrayerTimesRoute(
     viewModel: PrayerTimesViewModel,
     modifier: Modifier = Modifier,
     refreshShortcutTick: Int = 0,
+    onOpenMonthlyTimes: (LocalDate) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -145,6 +146,7 @@ fun PrayerTimesRoute(
         currentInstant = viewModel.currentInstant,
         refreshShortcutTick = refreshShortcutTick,
         activeLocale = currentLocale,
+        onOpenMonthlyTimes = onOpenMonthlyTimes,
         modifier = modifier,
     )
 }
@@ -163,6 +165,7 @@ fun PrayerTimesScreen(
     currentInstant: StateFlow<Instant> = MutableStateFlow(Instant.now()),
     refreshShortcutTick: Int = 0,
     activeLocale: Locale = LocalConfiguration.current.locales[0],
+    onOpenMonthlyTimes: (LocalDate) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -343,6 +346,7 @@ fun PrayerTimesScreen(
                             onPreviousDay = onPreviousDay,
                             onNextDay = onNextDay,
                             onToday = onToday,
+                            onOpenMonthlyTimes = { onOpenMonthlyTimes(schedule.date) },
                             modifier = Modifier.fillMaxWidth(),
                         )
 

@@ -55,6 +55,7 @@ import com.kbseyam.prayertimes.feature.savedcities.presentation.components.sampl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
+import java.time.LocalDate
 
 @Composable
 fun SavedCityDetailRoute(
@@ -63,6 +64,7 @@ fun SavedCityDetailRoute(
     showBackButton: Boolean,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenMonthlyTimes: (Int, LocalDate) -> Unit = { _, _ -> },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -107,6 +109,12 @@ fun SavedCityDetailRoute(
             viewModel.onRemoveCity(city)
             onNavigateBack()
         },
+        onPreviousDay = viewModel::onPreviousDay,
+        onNextDay = viewModel::onNextDay,
+        onToday = viewModel::onToday,
+        onOpenMonthlyTimes = { schedule ->
+            onOpenMonthlyTimes(schedule.city.id, schedule.schedule.date)
+        },
         onNavigateBack = onNavigateBack,
         modifier = modifier,
     )
@@ -121,6 +129,10 @@ fun SavedCityDetailScreen(
     onRemoveCity: (CityEntity) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onPreviousDay: () -> Unit = {},
+    onNextDay: () -> Unit = {},
+    onToday: () -> Unit = {},
+    onOpenMonthlyTimes: (SavedCitySchedule) -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -188,6 +200,10 @@ fun SavedCityDetailScreen(
                 currentInstant = currentInstant,
                 onSetAsPrimary = { onSetAsPrimaryCity(it.city) },
                 onRemove = { onRemoveCity(it.city) },
+                onPreviousDay = onPreviousDay,
+                onNextDay = onNextDay,
+                onToday = onToday,
+                onOpenMonthlyTimes = onOpenMonthlyTimes,
                 contentPadding = innerPadding,
                 maxContentWidth = 840.dp,
             )

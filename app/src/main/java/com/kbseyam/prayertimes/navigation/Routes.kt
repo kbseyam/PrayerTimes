@@ -28,3 +28,9 @@ data object AlarmSettingsDestination : NavKey
 data class CitySearchDestination(
     val purpose: CitySearchPurpose = CitySearchPurpose.SELECT_PRIMARY_CITY,
 ) : NavKey
+
+@Serializable
+data class MonthlyPrayerTimesDestination(
+    val cityId: Int? = null,
+    val initialDateIso: String? = null,
+) : NavKey

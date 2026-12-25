@@ -159,6 +159,21 @@ class PrayerTimesViewModel @Inject constructor(
         )
     }
 
+    fun onSelectDate(date: LocalDate) {
+        val now = clock.instant()
+        _currentInstant.value = now
+        val state = _uiState.value
+        val cityZoneId = state.schedule?.locationData?.getZoneId() ?: ZoneId.systemDefault()
+        val cityToday = now.atZone(cityZoneId).toLocalDate()
+        val newOffset = ChronoUnit.DAYS.between(cityToday, date)
+        savedStateHandle[KEY_DAY_OFFSET] = newOffset
+        _uiState.update { it.copy(selectedDate = date, cityToday = cityToday) }
+        scheduleTrigger.value = ScheduleTrigger(
+            dayOffset = newOffset,
+            cityTodayMarker = cityToday,
+        )
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeScheduleUpdates() {
         viewModelScope.launch(ioDispatcher) {

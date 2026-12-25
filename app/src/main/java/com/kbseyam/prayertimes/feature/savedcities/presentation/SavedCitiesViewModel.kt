@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -134,6 +136,17 @@ class SavedCitiesViewModel @Inject constructor(
     fun onToday() {
         savedStateHandle[KEY_DAY_OFFSET] = 0L
         recalculationTriggerFlow.value = clock.instant()
+    }
+
+    fun onSelectDateForCity(cityId: Int, date: LocalDate) {
+        val now = clock.instant()
+        val citySchedule = uiState.value.cities.firstOrNull { it.city.id == cityId }
+        val cityZoneId = citySchedule?.city?.timezone?.let {
+            runCatching { ZoneId.of(it) }.getOrNull()
+        } ?: ZoneId.systemDefault()
+        val cityToday = now.atZone(cityZoneId).toLocalDate()
+        savedStateHandle[KEY_DAY_OFFSET] = ChronoUnit.DAYS.between(cityToday, date)
+        recalculationTriggerFlow.value = now
     }
 
     fun onToggleEditMode() {
