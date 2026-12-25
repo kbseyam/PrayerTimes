@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -70,6 +73,7 @@ fun ExpandablePrayerTimeRow(
 ) {
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val spatialFloatSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
 
     val targetContainerColor = when {
@@ -130,6 +134,11 @@ fun ExpandablePrayerTimeRow(
         targetValue = if (prayerItem.isNext) 1f else 0f,
         animationSpec = effectsFloatSpec,
         label = "PrayerRowBadgeMorphProgress",
+    )
+    val chevronRotationState = animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = spatialFloatSpec,
+        label = "PrayerRowChevronRotation",
     )
 
     val rowContent: @Composable () -> Unit = {
@@ -244,6 +253,20 @@ fun ExpandablePrayerTimeRow(
                     colorProducer = { contentColorState.value },
                     locale = locale,
                 )
+
+                if (isExpandable) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        painter = rememberVectorPainter(Icons.Rounded.ExpandMore),
+                        tint = { contentColorState.value.copy(alpha = 0.65f) },
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer {
+                                rotationZ = chevronRotationState.value
+                            },
+                    )
+                }
             }
 
             relativeTimeStripContent(

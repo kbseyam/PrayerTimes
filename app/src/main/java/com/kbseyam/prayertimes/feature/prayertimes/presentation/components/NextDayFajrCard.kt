@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -18,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -66,6 +70,11 @@ fun NextDayFajrCard(
     val colors = expressiveSegmentedColors(
         containerColor = subtleContainerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+    val chevronRotationState = animateFloatAsState(
+        targetValue = if (isExpanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>(),
+        label = "NextDayFajrChevronRotation",
     )
     val cardContent: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -118,6 +127,20 @@ fun NextDayFajrCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     locale = locale,
                 )
+
+                if (isExpandable) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .graphicsLayer {
+                                rotationZ = chevronRotationState.value
+                            },
+                    )
+                }
             }
 
             AnimatedPrayerRelativeTimeStrip(
