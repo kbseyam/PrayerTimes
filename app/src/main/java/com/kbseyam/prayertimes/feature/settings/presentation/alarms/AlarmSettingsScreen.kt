@@ -274,13 +274,30 @@ fun AlarmSettingsScreen(
                     exit = fadeOut(animationSpec = effectsFloatSpec) +
                         shrinkVertically(animationSpec = spatialSizeSpec),
                 ) {
+                    val shouldOpenNotificationSettings =
+                        (uiState.notificationPermissionStatus == PermissionStatus.PERMANENTLY_DENIED) ||
+                            !uiState.areSystemNotificationsEnabled
                     Column {
                         AlarmActionCard(
                             icon = Icons.Rounded.NotificationsOff,
                             title = stringResource(R.string.notification_permission_title),
                             description = stringResource(R.string.notification_permission_desc),
-                            buttonLabel = stringResource(R.string.notification_permission_button),
-                            onActionClick = handleRequestNotificationPermission,
+                            buttonLabel = stringResource(
+                                if (shouldOpenNotificationSettings) {
+                                    R.string.permission_open_settings
+                                } else {
+                                    R.string.notification_permission_button
+                                },
+                            ),
+                            onActionClick = {
+                                if (shouldOpenNotificationSettings) {
+                                    if (!openAppNotificationSettings(context)) {
+                                        showSettingsUnavailableSnackbar()
+                                    }
+                                } else {
+                                    handleRequestNotificationPermission()
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
