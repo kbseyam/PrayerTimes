@@ -67,7 +67,7 @@ class QiblaScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.qibla_low_accuracy_banner))
             .assertIsDisplayed()
 
-        composeRule.onNodeWithText(context.getString(R.string.qibla_calibrate_button))
+        composeRule.onNodeWithText(context.getString(R.string.qibla_accuracy_low))
             .performClick()
 
         composeRule.onNodeWithText(context.getString(R.string.qibla_calibration_sheet_title))
@@ -121,7 +121,7 @@ class QiblaScreenTest {
             }
         }
 
-        composeRule.onNodeWithText(context.getString(R.string.qibla_calibrate_button))
+        composeRule.onNodeWithText(context.getString(R.string.qibla_low_accuracy_banner))
             .assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.qibla_accuracy_unavailable))
             .assertIsNotEnabled()

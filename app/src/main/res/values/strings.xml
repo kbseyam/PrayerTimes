@@ -333,7 +333,6 @@
     <string name="qibla_accuracy_unavailable">Unavailable</string>
     <string name="qibla_no_sensor_desc">Your device lacks a magnetometer sensor. The dial shows the fixed Qibla direction relative to True North.</string>
     <string name="qibla_low_accuracy_banner">Compass accuracy is low. Move your phone in a figure-8 motion.</string>
-    <string name="qibla_calibrate_button">Guide</string>
 
     <!-- Qibla Cardinals -->
     <string name="qibla_cardinal_n">N</string>

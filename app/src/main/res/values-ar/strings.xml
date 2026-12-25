@@ -345,7 +345,6 @@
     <string name="qibla_accuracy_unavailable">غير متوفر</string>
     <string name="qibla_no_sensor_desc">لا يحتوي جهازك على مستشعر بوصلة مغناطيسي. يعرض القرص اتجاه القبلة الثابت نسبةً إلى الشمال الحقيقي.</string>
     <string name="qibla_low_accuracy_banner">دقة البوصلة منخفضة. حرّك هاتفك على شكل رقم 8 للمعايرة.</string>
-    <string name="qibla_calibrate_button">الإرشادات</string>
 
     <!-- Qibla Cardinals -->
     <string name="qibla_cardinal_n">ش</string>

@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -37,7 +36,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -66,8 +64,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -347,7 +343,6 @@ fun QiblaScreen(
 
                             LowAccuracyBanner(
                                 visible = showLowAccuracyBanner,
-                                onGuideClick = onCalibrationClick,
                             )
                         }
                     }
@@ -373,7 +368,6 @@ fun QiblaScreen(
 
                         LowAccuracyBanner(
                             visible = showLowAccuracyBanner,
-                            onGuideClick = onCalibrationClick,
                             modifier = Modifier.padding(top = 12.dp),
                         )
 
@@ -399,7 +393,6 @@ fun QiblaScreen(
 @Composable
 private fun LowAccuracyBanner(
     visible: Boolean,
-    onGuideClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
@@ -418,7 +411,7 @@ private fun LowAccuracyBanner(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -432,17 +425,6 @@ private fun LowAccuracyBanner(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                TextButton(
-                    onClick = onGuideClick,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                ) {
-                    Text(
-                        text = stringResource(R.string.qibla_calibrate_button),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
             }
         }
     }
