@@ -37,7 +37,6 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocationCity
@@ -50,10 +49,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -292,35 +289,6 @@ fun WidgetConfigScreen(
         topBar = {
             ExpressiveMediumTopAppBar(
                 title = stringResource(R.string.widget_config_title),
-                navigationIcon = {
-                    val cancelLabel = stringResource(R.string.widget_config_cancel)
-                    val cancelTooltip = stringResource(
-                        if (isDesktop) {
-                            R.string.widget_config_cancel_tooltip
-                        } else {
-                            R.string.widget_config_cancel
-                        },
-                    )
-                    AdaptivePlainTooltip(tooltipText = cancelTooltip) {
-                        FilledTonalIconButton(
-                            onClick = onCancel,
-                            enabled = !isSaving,
-                            shapes = IconButtonDefaults.shapes(),
-                            modifier = Modifier.pointerHoverIcon(
-                                if (isSaving) {
-                                    PointerIcon(android.view.PointerIcon.TYPE_WAIT)
-                                } else {
-                                    PointerIcon.Hand
-                                },
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = cancelLabel,
-                            )
-                        }
-                    }
-                },
                 scrollBehavior = scrollBehavior,
             )
         },

@@ -48,7 +48,7 @@ class WidgetConfigScreenTest {
         get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun whileSaving_topCloseAndBottomCancelButtonsAreDisabled() {
+    fun whileSaving_bottomCancelButtonIsDisabledAndTopCloseIsRemoved() {
         var cancelCount = 0
 
         composeRule.setContent {
@@ -65,9 +65,7 @@ class WidgetConfigScreenTest {
 
         val cancelLabel = context.getString(R.string.widget_config_cancel)
         composeRule.onNodeWithContentDescription(cancelLabel)
-            .assertIsDisplayed()
-            .assertIsNotEnabled()
-            .performClick()
+            .assertDoesNotExist()
 
         composeRule.onNodeWithText(cancelLabel)
             .assertIsDisplayed()
