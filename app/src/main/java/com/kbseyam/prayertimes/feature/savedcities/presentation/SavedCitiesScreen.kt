@@ -11,7 +11,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,10 +38,6 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Today
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -53,7 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -114,6 +108,7 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
+import com.kbseyam.prayertimes.core.ui.prayer.DateNavigationButtonGroup
 import com.kbseyam.prayertimes.core.ui.prayer.formatLocalizedNumber
 import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -603,16 +598,8 @@ private fun DayComparisonBar(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        val prevLabel = stringResource(R.string.nav_previous_day)
-        val nextLabel = stringResource(R.string.nav_next_day)
         val todayLabel = stringResource(R.string.nav_today)
         val isToday = dayOffset == 0L
-        val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-        val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
-        val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-        val prevInteractionSource = remember { MutableInteractionSource() }
-        val todayInteractionSource = remember { MutableInteractionSource() }
-        val nextInteractionSource = remember { MutableInteractionSource() }
         val buttonLabel = if (isToday) {
             stringResource(R.string.today)
         } else {
@@ -635,135 +622,14 @@ private fun DayComparisonBar(
             )
         }
 
-        ButtonGroup(
-            overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            customItem(
-                buttonGroupContent = {
-                    AdaptivePlainTooltip(
-                        tooltipText = prevLabel,
-                        modifier = Modifier.animateWidth(
-                            interactionSource = prevInteractionSource,
-                            compressionLimit = 8.dp,
-                        ),
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = onPreviousDay,
-                            shapes = IconButtonDefaults.shapes(
-                                shape = leadingShapes.shape,
-                                pressedShape = leadingShapes.pressedShape,
-                            ),
-                            interactionSource = prevInteractionSource,
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                contentDescription = prevLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                },
-                menuContent = { menuState ->
-                    DropdownMenuItem(
-                        text = { Text(prevLabel) },
-                        onClick = {
-                            menuState.dismiss()
-                            onPreviousDay()
-                        },
-                    )
-                },
-            )
-
-            customItem(
-                buttonGroupContent = {
-                    ToggleButton(
-                        checked = isToday,
-                        onCheckedChange = {
-                            if (!isToday) {
-                                onToday()
-                            }
-                        },
-                        shapes = middleShapes,
-                        interactionSource = todayInteractionSource,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .animateWidth(
-                                interactionSource = todayInteractionSource,
-                                compressionLimit = 16.dp,
-                            )
-                            .pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Today,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = buttonLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                menuContent = { menuState ->
-                    if (!isToday) {
-                        DropdownMenuItem(
-                            text = { Text(todayLabel) },
-                            onClick = {
-                                menuState.dismiss()
-                                onToday()
-                            },
-                        )
-                    }
-                },
-            )
-
-            customItem(
-                buttonGroupContent = {
-                    AdaptivePlainTooltip(
-                        tooltipText = nextLabel,
-                        modifier = Modifier.animateWidth(
-                            interactionSource = nextInteractionSource,
-                            compressionLimit = 8.dp,
-                        ),
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = onNextDay,
-                            shapes = IconButtonDefaults.shapes(
-                                shape = trailingShapes.shape,
-                                pressedShape = trailingShapes.pressedShape,
-                            ),
-                            interactionSource = nextInteractionSource,
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = nextLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                },
-                menuContent = { menuState ->
-                    DropdownMenuItem(
-                        text = { Text(nextLabel) },
-                        onClick = {
-                            menuState.dismiss()
-                            onNextDay()
-                        },
-                    )
-                },
-            )
-        }
+        DateNavigationButtonGroup(
+            isToday = isToday,
+            centerLabel = buttonLabel,
+            onPreviousDay = onPreviousDay,
+            onToday = onToday,
+            onNextDay = onNextDay,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 
