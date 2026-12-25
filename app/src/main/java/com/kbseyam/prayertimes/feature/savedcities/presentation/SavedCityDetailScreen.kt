@@ -23,7 +23,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -83,6 +85,12 @@ fun SavedCityDetailRoute(
     val citySchedule = remember(uiState.cities, cityId) {
         uiState.cities.firstOrNull { it.city.id == cityId }
     }
+    var lastDisplayedSchedule by remember(cityId) { mutableStateOf(citySchedule) }
+    SideEffect(citySchedule) {
+        if (citySchedule != null) {
+            lastDisplayedSchedule = citySchedule
+        }
+    }
 
     LaunchedEffect(uiState.isLoading, citySchedule) {
         if ((!uiState.isLoading) && (citySchedule == null)) {
@@ -91,7 +99,7 @@ fun SavedCityDetailRoute(
     }
 
     SavedCityDetailScreen(
-        citySchedule = citySchedule,
+        citySchedule = citySchedule ?: lastDisplayedSchedule,
         currentInstant = viewModel.currentInstant,
         showBackButton = showBackButton,
         onSetAsPrimaryCity = viewModel::onSetAsPrimaryCity,

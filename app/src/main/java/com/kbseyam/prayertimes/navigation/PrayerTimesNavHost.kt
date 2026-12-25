@@ -210,8 +210,10 @@ fun PrayerTimesNavHost(
                     cityId = key.cityId,
                     viewModel = savedCitiesViewModel,
                     showBackButton = !isExpandedMultiPane,
-                    onNavigateBack = dropUnlessResumed {
-                        navigator.goBack()
+                    onNavigateBack = {
+                        if (navigator.state.currentRoute == key) {
+                            navigator.goBack()
+                        }
                     },
                 )
             }

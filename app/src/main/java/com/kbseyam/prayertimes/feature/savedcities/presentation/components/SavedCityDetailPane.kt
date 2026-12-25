@@ -2,6 +2,8 @@ package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -185,6 +187,12 @@ fun SavedCityDetailPane(
 
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
+    val smoothButtonSizeSpec = remember {
+        spring<IntSize>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        )
+    }
 
     Box(
         modifier = modifier
@@ -300,36 +308,43 @@ fun SavedCityDetailPane(
 
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     AnimatedVisibility(
                         visible = !citySchedule.isPrimaryCity,
                         enter = fadeIn(animationSpec = effectsFloatSpec) +
-                            expandHorizontally(animationSpec = spatialSizeSpec),
+                            expandHorizontally(
+                                animationSpec = smoothButtonSizeSpec,
+                                expandFrom = Alignment.Start,
+                            ),
                         exit = fadeOut(animationSpec = effectsFloatSpec) +
-                            shrinkHorizontally(animationSpec = spatialSizeSpec),
+                            shrinkHorizontally(
+                                animationSpec = smoothButtonSizeSpec,
+                                shrinkTowards = Alignment.Start,
+                            ),
                     ) {
-                        FilledTonalButton(
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSetAsPrimary(citySchedule)
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PushPin,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.saved_cities_set_primary),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Box(modifier = Modifier.padding(end = 8.dp)) {
+                            FilledTonalButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSetAsPrimary(citySchedule)
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.PushPin,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.saved_cities_set_primary),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                     OutlinedButton(
