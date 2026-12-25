@@ -43,8 +43,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
@@ -70,7 +68,6 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
@@ -91,7 +88,6 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.findActivity
@@ -257,7 +253,6 @@ fun QiblaScreen(
     )
     val horizontalPadding = if (isMediumOrExpanded) 24.dp else 16.dp
     val twoPaneSpacing = directive.horizontalPartitionSpacerSize.coerceAtLeast(24.dp)
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val scrollState = rememberScrollState()
     val screenFocusRequester = remember { FocusRequester() }
     var lastHandledRefreshTick by rememberSaveable { mutableIntStateOf(refreshShortcutTick) }
@@ -302,16 +297,9 @@ fun QiblaScreen(
                 } else {
                     false
                 }
-            }
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+            },
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            ExpressiveMediumTopAppBar(
-                title = stringResource(R.string.qibla_title),
-                scrollBehavior = scrollBehavior,
-            )
-        },
     ) { innerPadding ->
         Box(
             modifier = Modifier.fillMaxSize(),
