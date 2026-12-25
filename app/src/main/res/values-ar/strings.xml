@@ -371,4 +371,24 @@
     <string name="shortcut_dismiss_mode">إنهاء وضع التعديل أو مسح البحث</string>
     <string name="shortcut_save_widget">حفظ الأداة</string>
     <string name="shortcut_cancel_widget">إلغاء</string>
+
+    <!-- Monthly Prayer Times -->
+    <string name="monthly_times_title">مواقيت الشهر</string>
+    <string name="monthly_times_open">مواقيت الصلاة الشهرية</string>
+    <string name="monthly_times_open_short">الشهري</string>
+    <string name="monthly_times_back">رجوع</string>
+    <string name="monthly_times_calendar_gregorian">ميلادي</string>
+    <string name="monthly_times_calendar_hijri">هجري</string>
+    <string name="monthly_times_previous_month">الشهر السابق</string>
+    <string name="monthly_times_next_month">الشهر التالي</string>
+    <string name="monthly_times_current_month">الشهر الحالي</string>
+    <string name="monthly_times_col_date">التاريخ</string>
+    <string name="monthly_times_today_badge">اليوم</string>
+    <string name="monthly_times_jumuah_badge">الجمعة</string>
+    <string name="monthly_times_row_a11y_today">%1$s، اليوم. %2$s</string>
+    <string name="monthly_times_row_a11y">%1$s. %2$s</string>
+    <string name="monthly_times_row_click_label">عرض مواقيت اليوم كاملة</string>
+    <string name="monthly_times_error_city_not_found">تعذّر العثور على هذه المدينة.</string>
+    <string name="monthly_times_error_load">تعذّر تحميل مواقيت الشهر.</string>
+    <string name="monthly_times_retry">إعادة المحاولة</string>
 </resources>

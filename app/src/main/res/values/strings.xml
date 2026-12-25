@@ -359,4 +359,24 @@
     <string name="shortcut_dismiss_mode">Exit edit mode or clear search</string>
     <string name="shortcut_save_widget">Save widget</string>
     <string name="shortcut_cancel_widget">Cancel</string>
+
+    <!-- Monthly Prayer Times -->
+    <string name="monthly_times_title">Monthly Times</string>
+    <string name="monthly_times_open">Monthly prayer times</string>
+    <string name="monthly_times_open_short">Monthly</string>
+    <string name="monthly_times_back">Back</string>
+    <string name="monthly_times_calendar_gregorian">Gregorian</string>
+    <string name="monthly_times_calendar_hijri">Hijri</string>
+    <string name="monthly_times_previous_month">Previous month</string>
+    <string name="monthly_times_next_month">Next month</string>
+    <string name="monthly_times_current_month">Current month</string>
+    <string name="monthly_times_col_date">Date</string>
+    <string name="monthly_times_today_badge">Today</string>
+    <string name="monthly_times_jumuah_badge">Jumu\'ah</string>
+    <string name="monthly_times_row_a11y_today">%1$s, today. %2$s</string>
+    <string name="monthly_times_row_a11y">%1$s. %2$s</string>
+    <string name="monthly_times_row_click_label">View full day schedule</string>
+    <string name="monthly_times_error_city_not_found">Couldn\'t find this city.</string>
+    <string name="monthly_times_error_load">Couldn\'t load monthly prayer times.</string>
+    <string name="monthly_times_retry">Retry</string>
 </resources>
