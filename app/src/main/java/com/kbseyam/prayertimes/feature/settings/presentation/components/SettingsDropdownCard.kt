@@ -94,7 +94,6 @@ internal fun <T> SettingsDropdownCard(
                 OutlinedTextField(
                     state = textFieldState,
                     readOnly = true,
-                    label = { Text(text = stringResource(labelResId)) },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier
