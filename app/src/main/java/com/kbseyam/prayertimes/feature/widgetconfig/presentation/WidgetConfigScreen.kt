@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Grid
-import androidx.compose.foundation.layout.GridTrackSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -128,6 +126,7 @@ import kotlin.math.roundToInt
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
+import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveHorizontalFloatingToolbar
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
@@ -1824,23 +1823,14 @@ private fun WidgetCitySelectorCard(
 
             val optionCount = 1 + savedCities.size
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val cols = if ((optionCount > 1) && (maxWidth >= 560.dp)) 2 else 1
-                val isSingleColumn = cols == 1
+                val isSingleColumn = !((optionCount > 1) && (maxWidth >= 560.dp))
                 val gapDp = if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp
+                val minCellWidth = if (isSingleColumn) maxWidth else ((maxWidth - gapDp) / 2f - 1.dp).coerceAtLeast(1.dp)
 
-                Grid(
-                    config = {
-                        val maxWidthDp = if (constraints.hasBoundedWidth) {
-                            constraints.maxWidth.toDp()
-                        } else {
-                            360.dp
-                        }
-                        val rows = (optionCount + cols - 1) / cols
-                        val cellWidth = ((maxWidthDp - (gapDp * (cols - 1))) / cols).coerceAtLeast(0.dp)
-                        repeat(cols) { column(cellWidth) }
-                        repeat(rows) { row(GridTrackSize.Auto) }
-                        gap(gapDp)
-                    },
+                AdaptiveGrid(
+                    minCellWidth = minCellWidth,
+                    rowGap = gapDp,
+                    columnGap = gapDp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .selectableGroup(),
