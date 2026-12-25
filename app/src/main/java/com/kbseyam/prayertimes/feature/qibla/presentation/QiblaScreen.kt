@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Settings
@@ -62,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -72,7 +74,11 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -372,6 +378,7 @@ fun QiblaScreen(
 
                                 LowAccuracyBanner(
                                     visible = showLowAccuracyBanner,
+                                    onClick = onCalibrationClick,
                                 )
                             }
                         }
@@ -397,6 +404,7 @@ fun QiblaScreen(
 
                             LowAccuracyBanner(
                                 visible = showLowAccuracyBanner,
+                                onClick = onCalibrationClick,
                                 modifier = Modifier.padding(top = 12.dp),
                             )
 
@@ -423,8 +431,10 @@ fun QiblaScreen(
 @Composable
 private fun LowAccuracyBanner(
     visible: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = LocalHapticFeedback.current
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
@@ -434,9 +444,18 @@ private fun LowAccuracyBanner(
         modifier = modifier.fillMaxWidth(),
     ) {
         Surface(
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.errorContainer,
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                },
         ) {
             Row(
                 modifier = Modifier
@@ -454,6 +473,12 @@ private fun LowAccuracyBanner(
                     text = stringResource(R.string.qibla_low_accuracy_banner),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
