@@ -2,8 +2,6 @@ package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -58,8 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -67,8 +63,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -81,22 +75,15 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
-import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveMorphingCircleSunnyBadge
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
-import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
-import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
-import com.kbseyam.prayertimes.core.ui.prayer.AnimatedPrayerRelativeTimeStrip
 import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
+import com.kbseyam.prayertimes.core.ui.prayer.ExpandablePrayerTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.GregorianDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
 import com.kbseyam.prayertimes.core.ui.prayer.PrayerCountdownHeroCard
-import com.kbseyam.prayertimes.core.ui.prayer.getPrayerDisplayNameResId
-import com.kbseyam.prayertimes.core.ui.prayer.getPrayerIcon
 import com.kbseyam.prayertimes.core.ui.prayer.resolvePrayerWindowStart
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
@@ -432,7 +419,7 @@ fun SavedCityDetailPane(
             ) {
                 schedule.prayers.forEachIndexed { index, prayerItem ->
                     key(prayerItem.type) {
-                        DetailPrayerRow(
+                        ExpandablePrayerTimeRow(
                             prayerItem = prayerItem,
                             date = schedule.date,
                             use24HourFormat = use24HourFormat,
@@ -462,185 +449,6 @@ fun SavedCityDetailPane(
             }
         }
         }
-    }
-}
-
-@Composable
-private fun DetailPrayerRow(
-    prayerItem: PrayerItem,
-    date: LocalDate,
-    use24HourFormat: Boolean,
-    locale: Locale,
-    isExpanded: Boolean,
-    isExpandable: Boolean,
-    onToggleExpand: () -> Unit,
-    nowProvider: () -> Instant,
-    modifier: Modifier = Modifier,
-    segmentIndex: Int = 0,
-    segmentCount: Int = 1,
-) {
-    val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val containerColorState = animateColorAsState(
-        targetValue = when {
-            prayerItem.isNext -> MaterialTheme.colorScheme.secondaryContainer
-            prayerItem.isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = colorAnimationSpec,
-        label = "DetailPrayerRowContainer",
-    )
-    val contentColor = if (prayerItem.isNext) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val iconContainerColorState = animateColorAsState(
-        targetValue = when {
-            prayerItem.isNext -> MaterialTheme.colorScheme.primary
-            prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiaryContainer
-            else -> MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        animationSpec = colorAnimationSpec,
-        label = "DetailPrayerIconContainer",
-    )
-    val iconTintColor = when {
-        prayerItem.isNext -> MaterialTheme.colorScheme.onPrimary
-        prayerItem.isCurrent -> MaterialTheme.colorScheme.onTertiaryContainer
-        else -> MaterialTheme.colorScheme.primary
-    }
-
-    val haptic = LocalHapticFeedback.current
-    val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val badgeMorphProgressState = animateFloatAsState(
-        targetValue = if (prayerItem.isNext) 1f else 0f,
-        animationSpec = effectsFloatSpec,
-        label = "DetailPrayerBadgeMorph",
-    )
-    val shapes = rememberExpressiveSegmentedShapes(
-        index = segmentIndex,
-        count = segmentCount,
-    )
-    val listItemColors = expressiveSegmentedColors(
-        containerColor = Color.Transparent,
-        contentColor = contentColor,
-    )
-
-    val rowContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawRect(containerColorState.value)
-                },
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ExpressiveMorphingCircleSunnyBadge(
-                    progress = { badgeMorphProgressState.value },
-                    color = { iconContainerColorState.value },
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        imageVector = getPrayerIcon(prayerItem.type),
-                        contentDescription = null,
-                        tint = iconTintColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(getPrayerDisplayNameResId(prayerItem.type, date)),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = contentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (prayerItem.isNext) {
-                        Text(
-                            text = stringResource(
-                                if (prayerItem.type.isActualPrayer) R.string.next_prayer else R.string.next_time,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else if (prayerItem.isCurrent) {
-                        Text(
-                            text = stringResource(R.string.current_prayer),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                AnimatedTimeRow(
-                    localTime = prayerItem.localTime,
-                    use24HourFormat = use24HourFormat,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = contentColor,
-                    locale = locale,
-                )
-            }
-
-            AnimatedPrayerRelativeTimeStrip(
-                visible = isExpanded,
-                targetInstant = prayerItem.instant,
-                nowProvider = nowProvider,
-                locale = locale,
-                textColor = if (prayerItem.isNext) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                iconTint = when {
-                    prayerItem.isNext -> MaterialTheme.colorScheme.primary
-                    prayerItem.isCurrent -> MaterialTheme.colorScheme.tertiary
-                    else -> MaterialTheme.colorScheme.primary
-                },
-                dividerColor = if (prayerItem.isNext) {
-                    MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.14f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-                },
-            )
-        }
-    }
-
-    if (isExpandable) {
-        val clickActionLabel = stringResource(
-            if (isExpanded) R.string.prayer_card_collapse_action else R.string.prayer_card_expand_action,
-        )
-        ExpressiveSegmentedListItem(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onToggleExpand()
-            },
-            shapes = shapes,
-            colors = listItemColors,
-            contentPadding = PaddingValues(0.dp),
-            modifier = modifier
-                .pointerHoverIcon(PointerIcon.Hand)
-                .semantics(mergeDescendants = true) {
-                    onClick(label = clickActionLabel) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onToggleExpand()
-                        true
-                    }
-                },
-            content = rowContent,
-        )
-    } else {
-        ExpressiveSegmentedListItem(
-            shapes = shapes,
-            colors = listItemColors,
-            contentPadding = PaddingValues(0.dp),
-            modifier = modifier.semantics(mergeDescendants = true) {},
-            content = rowContent,
-        )
     }
 }
 
