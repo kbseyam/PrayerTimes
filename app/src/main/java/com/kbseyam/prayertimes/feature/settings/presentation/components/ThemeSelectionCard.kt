@@ -69,7 +69,7 @@ fun ThemeSelectionCard(
             Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
                 Text(
                     text = stringResource(R.string.settings_theme_label),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

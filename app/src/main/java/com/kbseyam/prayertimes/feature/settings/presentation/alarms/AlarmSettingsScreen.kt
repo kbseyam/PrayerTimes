@@ -422,12 +422,19 @@ fun AlarmSettingsScreen(
 
                     AdaptiveGrid(
                         minCellWidth = minCellWidth,
-                        rowGap = if (isSingleColumn) ExpressiveSegmentedListGap else 16.dp,
+                        rowGap = ExpressiveSegmentedListGap,
                         columnGap = columnGap,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         PrayerType.entries.forEach { prayerType ->
                             val itemIndex = currentIndex++
+                            val itemColumn = itemIndex % columnCount
+                            val itemSegmentIndex = if (isSingleColumn) itemIndex else itemIndex / columnCount
+                            val itemSegmentCount = if (isSingleColumn) {
+                                totalAlarmItems
+                            } else {
+                                (totalAlarmItems - itemColumn + columnCount - 1) / columnCount
+                            }
                             key(prayerType) {
                                 val isPrayerEnabled = uiState.isPrayerEnabled(prayerType)
                                 val titleResId = if (prayerType == PrayerType.DHUHR) {
@@ -445,13 +452,20 @@ fun AlarmSettingsScreen(
                                     },
                                     titleResId = titleResId,
                                     haptic = haptic,
-                                    segmentIndex = if (isSingleColumn) itemIndex else 0,
-                                    segmentCount = if (isSingleColumn) totalAlarmItems else 1,
+                                    segmentIndex = itemSegmentIndex,
+                                    segmentCount = itemSegmentCount,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                             if (prayerType == PrayerType.DHUHR) {
                                 val jumuahIndex = currentIndex++
+                                val jumuahColumn = jumuahIndex % columnCount
+                                val jumuahSegmentIndex = if (isSingleColumn) jumuahIndex else jumuahIndex / columnCount
+                                val jumuahSegmentCount = if (isSingleColumn) {
+                                    totalAlarmItems
+                                } else {
+                                    (totalAlarmItems - jumuahColumn + columnCount - 1) / columnCount
+                                }
                                 key("jumuah") {
                                     PrayerAlarmCard(
                                         prayerType = PrayerType.DHUHR,
@@ -461,8 +475,8 @@ fun AlarmSettingsScreen(
                                         onToggle = onToggleJumuahNotification,
                                         titleResId = R.string.alarm_prayer_jumuah_days,
                                         haptic = haptic,
-                                        segmentIndex = if (isSingleColumn) jumuahIndex else 0,
-                                        segmentCount = if (isSingleColumn) totalAlarmItems else 1,
+                                        segmentIndex = jumuahSegmentIndex,
+                                        segmentCount = jumuahSegmentCount,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }

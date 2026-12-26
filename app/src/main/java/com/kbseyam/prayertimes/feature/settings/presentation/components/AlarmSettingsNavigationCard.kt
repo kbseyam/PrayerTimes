@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 
 @Composable
@@ -48,7 +49,7 @@ fun AlarmSettingsNavigationCard(
         contentPadding = PaddingValues(16.dp),
         leadingContent = {
             Surface(
-                shape = MaterialTheme.shapes.full,
+                shape = rememberCookie9SidedBadgeShape(),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(44.dp),

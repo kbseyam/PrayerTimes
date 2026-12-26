@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Close
@@ -35,12 +36,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.SavedManualCity
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveCircularWavyProgressIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
@@ -90,7 +95,7 @@ fun LocationModeCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.settings_location_mode_label),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -124,13 +129,20 @@ fun LocationModeCard(
             val gpsLabel = stringResource(R.string.settings_location_mode_gps)
             val customLabel = stringResource(R.string.settings_location_mode_custom)
 
+            val gpsStrokeWidthPx = with(LocalDensity.current) { 2.dp.toPx() }
+            val gpsLoadingStroke = remember(gpsStrokeWidthPx) {
+                Stroke(width = gpsStrokeWidthPx, cap = StrokeCap.Round)
+            }
+
             ExpressiveToggleButtonGroup(
                 items = listOf(false, true),
                 selectedItem = isCustomLocation,
                 onSelectItem = onToggleLocationMode,
                 itemLabel = { useCustom -> if (useCustom) customLabel else gpsLabel },
                 haptic = haptic,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
             ) { useCustom, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
                 ToggleButton(
                     checked = isSelected,
@@ -138,16 +150,24 @@ fun LocationModeCard(
                     shapes = shapes,
                     interactionSource = interactionSource,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    modifier = itemModifier,
+                    modifier = itemModifier.semantics {
+                        role = Role.RadioButton
+                    },
                 ) {
                     if (!useCustom && isFetchingGps) {
-                        ExpressiveLoadingIndicator(
+                        ExpressiveCircularWavyProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             color = if (isSelected) {
                                 MaterialTheme.colorScheme.onPrimary
                             } else {
                                 MaterialTheme.colorScheme.primary
                             },
+                            trackColor = Color.Transparent,
+                            stroke = gpsLoadingStroke,
+                            trackStroke = gpsLoadingStroke,
+                            gapSize = 0.dp,
+                            amplitude = 0.6f,
+                            wavelength = 6.dp,
                         )
                     } else {
                         Icon(
