@@ -1,11 +1,17 @@
 package com.kbseyam.prayertimes.feature.widgetconfig.presentation
 
+import android.content.Context
 import android.content.res.Configuration
 import android.text.format.DateFormat
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,11 +38,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocationCity
@@ -50,35 +56,38 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.rememberFloatingToolbarState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +96,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -103,12 +114,14 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -119,19 +132,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveCircularWavyProgressIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveHorizontalFloatingToolbar
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
-import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.ThemeOptionMiniPreview
 import com.kbseyam.prayertimes.core.ui.components.cardOptionConnectedToggleButtonShapes
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
@@ -165,6 +176,7 @@ import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
+import kotlin.math.roundToInt
 
 @Immutable
 data class WidgetCityOption(
@@ -209,9 +221,22 @@ fun WidgetConfigScreen(
     val haptic = LocalHapticFeedback.current
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val isTouchExplorationEnabled = rememberIsTouchExplorationEnabled()
+    val toolbarState = rememberFloatingToolbarState()
+    val exitToolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
+        exitDirection = FloatingToolbarExitDirection.Bottom,
+        state = toolbarState,
+    )
+    val toolbarScrollBehavior = exitToolbarScrollBehavior.takeUnless {
+        isTouchExplorationEnabled || isSaving
+    }
+    LaunchedEffect(isSaving, isTouchExplorationEnabled) {
+        if (isSaving || isTouchExplorationEnabled) {
+            toolbarState.offset = 0f
+        }
+    }
     val previewScrollState = rememberScrollState()
     val optionsScrollState = rememberScrollState()
-    val compactScrollState = rememberScrollState()
     val screenFocusRequester = remember { FocusRequester() }
 
     SideEffect(Unit) {
@@ -282,6 +307,13 @@ fun WidgetConfigScreen(
                 },
             )
             .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .then(
+                if (toolbarScrollBehavior != null) {
+                    Modifier.nestedScroll(toolbarScrollBehavior)
+                } else {
+                    Modifier
+                },
+            )
             .graphicsLayer {
                 val scale = backScaleAnimatable.value
                 scaleX = scale
@@ -299,6 +331,7 @@ fun WidgetConfigScreen(
         floatingActionButton = {
             ExpressiveHorizontalFloatingToolbar(
                 expanded = true,
+                scrollBehavior = toolbarScrollBehavior,
                 colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
                     toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),
@@ -334,6 +367,11 @@ fun WidgetConfigScreen(
 
                 val saveButton: @Composable () -> Unit = {
                     val canSave = isSaveEnabled && !isSaving
+                    val saveButtonWidthSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.IntSize>()
+                    val savingStrokeWidthPx = with(LocalDensity.current) { 2.dp.toPx() }
+                    val savingStroke = remember(savingStrokeWidthPx) {
+                        Stroke(width = savingStrokeWidthPx, cap = StrokeCap.Round)
+                    }
                     Button(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -344,12 +382,19 @@ fun WidgetConfigScreen(
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
+                            .animateContentSize(animationSpec = saveButtonWidthSpec)
                             .pointerHoverIcon(if (canSave) PointerIcon.Hand else PointerIcon.Default),
                     ) {
                         if (isSaving) {
-                            ExpressiveLoadingIndicator(
+                            ExpressiveCircularWavyProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 color = LocalContentColor.current,
+                                trackColor = Color.Transparent,
+                                stroke = savingStroke,
+                                trackStroke = savingStroke,
+                                gapSize = 0.dp,
+                                amplitude = 0.6f,
+                                wavelength = 8.dp,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
@@ -446,7 +491,7 @@ fun WidgetConfigScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .consumeWindowInsets(innerPadding)
-                        .verticalScroll(compactScrollState),
+                        .verticalScroll(optionsScrollState),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     Column(
@@ -498,12 +543,31 @@ fun WidgetConfigScreen(
                     }
                 }
             }
-
-            StatusBarProtection(
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
         }
     }
+}
+
+@Composable
+private fun rememberIsTouchExplorationEnabled(): Boolean {
+    val context = LocalContext.current
+    val accessibilityManager = remember(context) {
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+    }
+    var enabled by remember(accessibilityManager) {
+        mutableStateOf(accessibilityManager?.isTouchExplorationEnabled == true)
+    }
+    DisposableEffect(accessibilityManager) {
+        val manager = accessibilityManager ?: return@DisposableEffect onDispose {}
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { isEnabled ->
+            enabled = isEnabled
+        }
+        manager.addTouchExplorationStateChangeListener(listener)
+        enabled = manager.isTouchExplorationEnabled
+        onDispose {
+            manager.removeTouchExplorationStateChangeListener(listener)
+        }
+    }
+    return enabled
 }
 
 internal fun resolvePreviewWidgetSize(
@@ -695,6 +759,7 @@ private fun WidgetLivePreviewSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -1505,7 +1570,7 @@ private fun WidgetThemeSelectorCard(
         ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+            Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
                 Text(
                     text = stringResource(R.string.widget_config_theme_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
@@ -1665,7 +1730,7 @@ private fun WidgetDisplayOptionsCard(
         ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+            Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
                 Text(
                     text = stringResource(R.string.widget_config_display_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
@@ -1768,6 +1833,17 @@ private fun WidgetDisplayToggleRow(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                thumbContent = if (checked) {
+                    {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         },
         modifier = modifier
@@ -1809,7 +1885,7 @@ private fun WidgetCitySelectorCard(
         ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+            Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
                 Text(
                     text = stringResource(R.string.widget_config_city_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
@@ -1829,13 +1905,17 @@ private fun WidgetCitySelectorCard(
             val optionCount = 1 + savedCities.size
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val isSingleColumn = !((optionCount > 1) && (maxWidth >= 560.dp))
-                val gapDp = if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp
-                val minCellWidth = if (isSingleColumn) maxWidth else ((maxWidth - gapDp) / 2f - 1.dp).coerceAtLeast(1.dp)
+                val columnGapDp = if (isSingleColumn) 0.dp else 8.dp
+                val minCellWidth = if (isSingleColumn) {
+                    maxWidth
+                } else {
+                    ((maxWidth - columnGapDp) / 2f - 1.dp).coerceAtLeast(1.dp)
+                }
 
                 AdaptiveGrid(
                     minCellWidth = minCellWidth,
-                    rowGap = gapDp,
-                    columnGap = gapDp,
+                    rowGap = ExpressiveSegmentedListGap,
+                    columnGap = columnGapDp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .selectableGroup(),
@@ -1852,11 +1932,19 @@ private fun WidgetCitySelectorCard(
                             onSelectCity(null)
                         },
                         segmentIndex = 0,
-                        segmentCount = if (isSingleColumn) optionCount else 1,
+                        segmentCount = if (isSingleColumn) optionCount else (optionCount + 1) / 2,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
                     savedCities.forEachIndexed { index, city ->
+                        val itemIndex = index + 1
+                        val itemColumn = itemIndex % 2
+                        val segmentIndex = if (isSingleColumn) itemIndex else itemIndex / 2
+                        val segmentCount = if (isSingleColumn) {
+                            optionCount
+                        } else {
+                            (optionCount - itemColumn + 1) / 2
+                        }
                         WidgetCityOptionRow(
                             title = city.name,
                             subtitle = city.countryName,
@@ -1866,8 +1954,8 @@ private fun WidgetCitySelectorCard(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onSelectCity(city.id)
                             },
-                            segmentIndex = if (isSingleColumn) index + 1 else 0,
-                            segmentCount = if (isSingleColumn) optionCount else 1,
+                            segmentIndex = segmentIndex,
+                            segmentCount = segmentCount,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -1934,18 +2022,25 @@ private fun WidgetCityOptionRow(
             null
         },
         trailingContent = {
-            RadioButton(
-                selected = isSelected,
-                onClick = null,
-                colors = RadioButtonDefaults.colors(
-                    selectedColor = MaterialTheme.colorScheme.primary,
-                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
+            val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+            AnimatedVisibility(
+                visible = isSelected,
+                enter = fadeIn(animationSpec = effectsSpec) + scaleIn(animationSpec = spatialSpec),
+                exit = fadeOut(animationSpec = effectsSpec) + scaleOut(animationSpec = spatialSpec),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         },
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
-            .pointerHoverIcon(PointerIcon.Hand),
+            .pointerHoverIcon(PointerIcon.Hand)
+            .semantics { role = Role.RadioButton },
     ) {
         Text(
             text = title,
