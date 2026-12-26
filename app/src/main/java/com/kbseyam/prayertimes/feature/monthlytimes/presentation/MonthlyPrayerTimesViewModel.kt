@@ -79,7 +79,7 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
     private val savedHijriMonth: HijriYearMonth? = run {
         val year = savedStateHandle.get<Int>(KEY_HIJRI_YEAR)
         val month = savedStateHandle.get<Int>(KEY_HIJRI_MONTH)
-        if (year != null && month != null) HijriYearMonth(year, month) else null
+        if ((year != null) && (month != null)) HijriYearMonth(year, month) else null
     }
 
     private val selectionFlow = MutableStateFlow(
@@ -111,7 +111,7 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
                 retryTrigger,
             ) { prefs, selection, _ ->
                 prefs to selection
-            }.collect { (prefs, selection) ->
+            }.collect { [prefs, selection] ->
                 try {
                     val target = resolveTarget(prefs)
                     if (target == null) {
@@ -124,7 +124,7 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
 
                     val now = clock.instant()
                     val cityToday = now.atZone(target.locationData.getZoneId()).toLocalDate()
-                    val effectiveSelection = if (!hasInitializedMonthForTarget) {
+                    if (!hasInitializedMonthForTarget) {
                         hasInitializedMonthForTarget = true
                         val anchorDate = parsedInitialDate ?: cityToday
                         val initSelection = MonthSelection(
@@ -138,22 +138,20 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
                         persistSelection(initSelection)
                         selectionFlow.value = initSelection
                         return@collect
-                    } else {
-                        selection
                     }
 
                     val table = withContext(defaultDispatcher) {
-                        when (effectiveSelection.calendarMode) {
+                        when (selection.calendarMode) {
                             MonthlyCalendarMode.GREGORIAN -> {
                                 calculateMonthlyPrayerTimesUseCase.forGregorianMonth(
-                                    yearMonth = effectiveSelection.gregorianMonth,
+                                    yearMonth = selection.gregorianMonth,
                                     locationData = target.locationData,
                                     config = target.config,
                                     referenceInstant = now,
                                 )
                             }
                             MonthlyCalendarMode.HIJRI -> {
-                                val hijriMonth = effectiveSelection.hijriMonth
+                                val hijriMonth = selection.hijriMonth
                                     ?: calculateMonthlyPrayerTimesUseCase.hijriMonthForDate(
                                         date = parsedInitialDate ?: cityToday,
                                         hijriOffsetDays = target.config.hijriOffsetDays,
