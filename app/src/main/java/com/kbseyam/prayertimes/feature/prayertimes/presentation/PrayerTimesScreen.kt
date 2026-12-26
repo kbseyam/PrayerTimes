@@ -386,11 +386,18 @@ fun PrayerTimesScreen(
 
                             AdaptiveGrid(
                                 minCellWidth = minCellWidth,
-                                rowGap = if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp,
+                                rowGap = ExpressiveSegmentedListGap,
                                 columnGap = columnGap,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 schedule.prayers.forEachIndexed { index, item ->
+                                    val itemColumn = index % columnCount
+                                    val segmentIndex = if (isSingleColumn) index else index / columnCount
+                                    val segmentCount = if (isSingleColumn) {
+                                        prayerCount
+                                    } else {
+                                        (prayerCount - itemColumn + columnCount - 1) / columnCount
+                                    }
                                     key(item.type) {
                                         val itemKey = item.type.toAccordionKey()
                                         PrayerCardItem(
@@ -398,8 +405,8 @@ fun PrayerTimesScreen(
                                             date = schedule.date,
                                             use24HourFormat = use24HourFormat,
                                             locale = activeLocale,
-                                            segmentIndex = if (isSingleColumn) index else 0,
-                                            segmentCount = if (isSingleColumn) prayerCount else 1,
+                                            segmentIndex = segmentIndex,
+                                            segmentCount = segmentCount,
                                             isExpanded = isToday && (expandedAccordionKey == itemKey),
                                             isExpandable = isToday,
                                             onToggleExpand = {

@@ -29,11 +29,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +46,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveCircularWavyProgressIndicator
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
@@ -126,7 +130,7 @@ fun LocationHeaderCard(
                         )
                         AnimatedRollingText(
                             text = locationString,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurface,
                             overflow = TextOverflow.Ellipsis,
                             label = "LocationTextAnimation",
@@ -173,23 +177,10 @@ fun LocationHeaderCard(
                 )
                 val monthlyLabel = stringResource(R.string.monthly_times_open)
                 Spacer(modifier = Modifier.width(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AdaptivePlainTooltip(tooltipText = monthlyLabel) {
-                        FilledTonalIconButton(
-                            onClick = onOpenMonthlyTimes,
-                            shapes = IconButtonDefaults.shapes(),
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CalendarMonth,
-                                contentDescription = monthlyLabel,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
                     AdaptivePlainTooltip(tooltipText = actionTooltip) {
                         FilledTonalIconButton(
                             onClick = onRefreshLocation,
@@ -203,43 +194,66 @@ fun LocationHeaderCard(
                                 },
                             ),
                         ) {
-                        val actionState = when {
-                            isLoadingLocation -> LocationHeaderActionState.LOADING
-                            isCustomLocation -> LocationHeaderActionState.USE_GPS
-                            else -> LocationHeaderActionState.REFRESH
-                        }
-                        AnimatedContent(
-                            targetState = actionState,
-                            transitionSpec = {
-                                fadeIn(floatEffectsSpec) togetherWith fadeOut(floatEffectsSpec)
-                            },
-                            label = "PrayerTimesLocationRefreshIcon",
-                        ) { state ->
-                            when (state) {
-                                LocationHeaderActionState.LOADING -> {
-                                    ExpressiveLoadingIndicator(
-                                        modifier = Modifier.size(24.dp),
-                                        color = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                                LocationHeaderActionState.USE_GPS -> {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MyLocation,
-                                        contentDescription = actionLabel,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                                LocationHeaderActionState.REFRESH -> {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = actionLabel,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
+                            val actionState = when {
+                                isLoadingLocation -> LocationHeaderActionState.LOADING
+                                isCustomLocation -> LocationHeaderActionState.USE_GPS
+                                else -> LocationHeaderActionState.REFRESH
+                            }
+                            AnimatedContent(
+                                targetState = actionState,
+                                transitionSpec = {
+                                    fadeIn(floatEffectsSpec) togetherWith fadeOut(floatEffectsSpec)
+                                },
+                                label = "PrayerTimesLocationRefreshIcon",
+                            ) { state ->
+                                when (state) {
+                                    LocationHeaderActionState.LOADING -> {
+                                        val strokeWidthPx = with(LocalDensity.current) { 2.dp.toPx() }
+                                        val loadingStroke = remember(strokeWidthPx) {
+                                            Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+                                        }
+                                        ExpressiveCircularWavyProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            trackColor = Color.Transparent,
+                                            stroke = loadingStroke,
+                                            trackStroke = loadingStroke,
+                                            gapSize = 0.dp,
+                                            amplitude = 0.6f,
+                                            wavelength = 8.dp,
+                                        )
+                                    }
+                                    LocationHeaderActionState.USE_GPS -> {
+                                        Icon(
+                                            imageVector = Icons.Rounded.MyLocation,
+                                            contentDescription = actionLabel,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    LocationHeaderActionState.REFRESH -> {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Refresh,
+                                            contentDescription = actionLabel,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
+                    AdaptivePlainTooltip(tooltipText = monthlyLabel) {
+                        FilledTonalIconButton(
+                            onClick = onOpenMonthlyTimes,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CalendarMonth,
+                                contentDescription = monthlyLabel,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
             }
         }
