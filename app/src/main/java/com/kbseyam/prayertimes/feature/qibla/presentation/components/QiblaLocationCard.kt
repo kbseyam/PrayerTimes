@@ -10,19 +10,24 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,10 +37,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,7 +52,7 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveCircularWavyProgressIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
@@ -151,15 +159,24 @@ fun QiblaLocationCard(
                             label = "QiblaLocationRefreshIcon",
                         ) { loading ->
                             if (loading) {
-                                ExpressiveLoadingIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.primary,
+                                val strokeWidthPx = with(LocalDensity.current) { 2.dp.toPx() }
+                                val loadingStroke = remember(strokeWidthPx) {
+                                    Stroke(width = strokeWidthPx, cap = StrokeCap.Round)
+                                }
+                                ExpressiveCircularWavyProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = LocalContentColor.current,
+                                    trackColor = Color.Transparent,
+                                    stroke = loadingStroke,
+                                    trackStroke = loadingStroke,
+                                    gapSize = 0.dp,
+                                    amplitude = 0.6f,
+                                    wavelength = 8.dp,
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Rounded.Refresh,
                                     contentDescription = refreshLabel,
-                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
@@ -170,7 +187,7 @@ fun QiblaLocationCard(
         ) {
             AnimatedRollingText(
                 text = locationText,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurface,
                 overflow = TextOverflow.Ellipsis,
                 label = "QiblaLocationName",
@@ -183,50 +200,64 @@ fun QiblaLocationCard(
             verticalAlignment = Alignment.CenterVertically,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             trailingContent = {
-                val accuracyChip: @Composable () -> Unit = {
-                    AssistChip(
-                        onClick = onCalibrationClick,
-                        enabled = isSensorAvailable,
-                        label = {
+                val accuracyIcon = if (isLowAccuracy) {
+                    Icons.Rounded.WarningAmber
+                } else {
+                    Icons.Rounded.Sensors
+                }
+                val accuracyLabel = stringResource(sensorAccuracy.toLabelResId())
+                if (isSensorAvailable) {
+                    AdaptivePlainTooltip(tooltipText = stringResource(R.string.qibla_calibrate_action)) {
+                        Button(
+                            onClick = onCalibrationClick,
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = badgeContainerColor,
+                                contentColor = badgeContentColor,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 1.dp, minHeight = 32.dp)
+                                .pointerHoverIcon(PointerIcon.Hand),
+                        ) {
+                            Icon(
+                                imageVector = accuracyIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(sensorAccuracy.toLabelResId()),
+                                text = accuracyLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = if (isLowAccuracy) {
-                                    Icons.Rounded.WarningAmber
-                                } else {
-                                    Icons.Rounded.Sensors
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(AssistChipDefaults.IconSize),
-                            )
-                        },
-                        shape = MaterialTheme.shapes.full,
-                        border = null,
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = badgeContainerColor,
-                            labelColor = badgeContentColor,
-                            leadingIconContentColor = badgeContentColor,
-                            disabledContainerColor = badgeContainerColor,
-                            disabledLabelColor = badgeContentColor,
-                            disabledLeadingIconContentColor = badgeContentColor,
-                        ),
-                        modifier = Modifier.pointerHoverIcon(
-                            if (isSensorAvailable) PointerIcon.Hand else PointerIcon.Default,
-                        ),
-                    )
-                }
-                if (isSensorAvailable) {
-                    AdaptivePlainTooltip(tooltipText = stringResource(R.string.qibla_calibrate_action)) {
-                        accuracyChip()
+                        }
                     }
                 } else {
-                    accuracyChip()
+                    Surface(
+                        shape = MaterialTheme.shapes.full,
+                        color = badgeContainerColor,
+                        contentColor = badgeContentColor,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = accuracyIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = accuracyLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
