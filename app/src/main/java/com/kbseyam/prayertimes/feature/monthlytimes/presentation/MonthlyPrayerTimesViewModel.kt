@@ -12,6 +12,7 @@ import com.kbseyam.prayertimes.core.model.CountryPreset
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.UserPreferences
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.HijriYearMonth
+import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyCalendarBounds
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyCalendarMode
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.usecase.CalculateMonthlyPrayerTimesUseCase
 import dagger.assisted.Assisted
@@ -282,6 +283,10 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
         val hijriOffset = content?.table?.calculationConfig?.hijriOffsetDays ?: 0
         val mode = selectionFlow.value.calendarMode
         lastScrollToTodayRequestId++
+        if (content != null && content.table.containsToday) {
+            _uiState.value = content.copy(scrollToTodayRequestId = lastScrollToTodayRequestId)
+            return
+        }
         val updated = MonthSelection(
             calendarMode = mode,
             gregorianMonth = YearMonth.from(cityToday),
@@ -305,6 +310,11 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
         val updated = when (current.calendarMode) {
             MonthlyCalendarMode.GREGORIAN -> {
                 val target = current.gregorianMonth.plusMonths(delta)
+                if (target < MonthlyCalendarBounds.minGregorianMonth ||
+                    target > MonthlyCalendarBounds.maxGregorianMonth
+                ) {
+                    return
+                }
                 current.copy(gregorianMonth = target)
             }
             MonthlyCalendarMode.HIJRI -> {
@@ -312,6 +322,11 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
                 val shifted = runCatching {
                     calculateMonthlyPrayerTimesUseCase.stepHijriMonth(baseHijri, delta)
                 }.getOrNull() ?: return
+                if (shifted < MonthlyCalendarBounds.minHijriMonth() ||
+                    shifted > MonthlyCalendarBounds.maxHijriMonth()
+                ) {
+                    return
+                }
                 current.copy(hijriMonth = shifted)
             }
         }

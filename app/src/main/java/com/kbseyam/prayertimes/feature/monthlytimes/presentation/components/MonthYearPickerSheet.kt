@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveScrollFieldS
 import com.kbseyam.prayertimes.core.ui.prayer.formatLocalizedNumber
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.HijriYearMonth
+import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyCalendarBounds
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyCalendarMode
 import java.time.LocalDate
 import java.time.YearMonth
@@ -48,8 +50,6 @@ import java.time.format.DecimalStyle
 import java.time.temporal.ChronoField
 import java.util.Locale
 
-private const val MIN_GREGORIAN_YEAR = 1900
-private const val MAX_GREGORIAN_YEAR = 2100
 private const val MONTHS_IN_YEAR = 12
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,13 +74,10 @@ fun MonthYearPickerSheet(
 
     val yearRange = remember(calendarMode) {
         when (calendarMode) {
-            MonthlyCalendarMode.GREGORIAN -> MIN_GREGORIAN_YEAR..MAX_GREGORIAN_YEAR
-            MonthlyCalendarMode.HIJRI -> {
-                val range = HijrahChronology.INSTANCE.range(ChronoField.YEAR)
-                val min = range.minimum.toInt().coerceAtLeast(1300)
-                val max = range.maximum.toInt().coerceAtMost(1600)
-                if (min < max) min..max else 1302..1600
+            MonthlyCalendarMode.GREGORIAN -> {
+                MonthlyCalendarBounds.MIN_GREGORIAN_YEAR..MonthlyCalendarBounds.MAX_GREGORIAN_YEAR
             }
+            MonthlyCalendarMode.HIJRI -> MonthlyCalendarBounds.hijriYearRange()
         }
     }
     val years = remember(yearRange) { yearRange.toList() }
@@ -139,6 +136,15 @@ fun MonthYearPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = {
+            Box(
+                modifier = Modifier.pointerHoverIcon(
+                    PointerIcon(android.view.PointerIcon.TYPE_GRAB),
+                ),
+            ) {
+                BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),

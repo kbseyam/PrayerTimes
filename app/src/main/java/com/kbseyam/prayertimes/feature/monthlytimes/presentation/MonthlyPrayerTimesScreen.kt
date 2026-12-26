@@ -6,7 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -37,7 +39,10 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -45,11 +50,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +64,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
@@ -65,6 +71,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -153,12 +162,26 @@ fun MonthlyPrayerTimesScreen(
     val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
     val layoutDirection = LocalLayoutDirection.current
 
+    val compactSubtitle = if (isCompactHeight && uiState is MonthlyPrayerTimesUiState.Content) {
+        val location = uiState.table.locationData
+        val cityName = remember(location, activeLocale, context) {
+            location.getLocalizedCityName(context)
+        }
+        val countryName = remember(location, activeLocale, context) {
+            location.getLocalizedCountryName(context)
+        }
+        stringResource(R.string.location_city_country_format, cityName, countryName)
+    } else {
+        null
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             ExpressiveTopAppBar(
                 title = stringResource(R.string.monthly_times_title),
+                subtitle = compactSubtitle,
                 navigationIcon = {
                     val backLabel = stringResource(R.string.monthly_times_back)
                     AdaptivePlainTooltip(tooltipText = backLabel) {
@@ -249,21 +272,41 @@ fun MonthlyPrayerTimesScreen(
                     val todayIndex = remember(table.days) {
                         table.days.indexOfFirst { it.isToday }
                     }
-                    val currentScrollKey = remember(
+                    val isTodayVisible by remember(listState, todayIndex) {
+                        derivedStateOf {
+                            if (todayIndex < 0) return@derivedStateOf false
+                            val visibleItems = listState.layoutInfo.visibleItemsInfo
+                            if (visibleItems.isEmpty()) return@derivedStateOf true
+                            visibleItems.any { it.index == todayIndex }
+                        }
+                    }
+                    val showJumpToToday = !table.containsToday || !isTodayVisible
+
+                    val currentMonthKey = remember(
                         table.calendarMode,
                         table.gregorianMonth,
                         table.hijriMonth,
-                        uiState.scrollToTodayRequestId,
                     ) {
-                        "${table.calendarMode.name}|${table.gregorianMonth}|${table.hijriMonth.year}-${table.hijriMonth.month}|${uiState.scrollToTodayRequestId}"
+                        "${table.calendarMode.name}|${table.gregorianMonth}|${table.hijriMonth.year}-${table.hijriMonth.month}"
+                    }
+                    val currentScrollKey = remember(currentMonthKey, uiState.scrollToTodayRequestId) {
+                        "$currentMonthKey|${uiState.scrollToTodayRequestId}"
                     }
                     var lastScrolledKey by rememberSaveable { mutableStateOf<String?>(null) }
+                    var lastScrolledMonthKey by rememberSaveable { mutableStateOf<String?>(null) }
 
                     LaunchedEffect(currentScrollKey, todayIndex) {
                         if (lastScrolledKey != currentScrollKey) {
+                            val isSameMonthJump = lastScrolledMonthKey == currentMonthKey
                             lastScrolledKey = currentScrollKey
+                            lastScrolledMonthKey = currentMonthKey
+                            val targetIndex = (todayIndex - 2).coerceAtLeast(0)
                             if (todayIndex >= 0) {
-                                listState.scrollToItem((todayIndex - 2).coerceAtLeast(0))
+                                if (isSameMonthJump) {
+                                    listState.animateScrollToItem(targetIndex)
+                                } else {
+                                    listState.scrollToItem(targetIndex)
+                                }
                             } else {
                                 listState.scrollToItem(0)
                             }
@@ -292,6 +335,7 @@ fun MonthlyPrayerTimesScreen(
                             locale = activeLocale,
                             formatters = formatters,
                             isCompactHeight = isCompactHeight,
+                            showJumpToToday = showJumpToToday,
                             onCalendarModeSelected = onCalendarModeSelected,
                             onPreviousMonth = onPreviousMonth,
                             onNextMonth = onNextMonth,
@@ -339,6 +383,7 @@ private fun MonthlyHeaderCard(
     locale: Locale,
     formatters: MonthlyTableFormatters,
     isCompactHeight: Boolean,
+    showJumpToToday: Boolean,
     onCalendarModeSelected: (MonthlyCalendarMode) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
@@ -450,14 +495,18 @@ private fun MonthlyHeaderCard(
                             },
                         )
                     },
-                    modifier = Modifier.weight(0.9f),
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .selectableGroup(),
                 ) { _, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
                     ToggleButton(
                         checked = isSelected,
                         onCheckedChange = { onSelect() },
                         shapes = shapes,
                         interactionSource = interactionSource,
-                        modifier = itemModifier,
+                        modifier = itemModifier.semantics {
+                            role = Role.RadioButton
+                        },
                     ) {
                         Text(
                             text = label,
@@ -475,6 +524,8 @@ private fun MonthlyHeaderCard(
                 MonthNavigationRow(
                     primaryMonthTitle = primaryMonthTitle,
                     secondaryMonthRange = secondaryMonthRange,
+                    canGoPrevious = table.canGoPreviousMonth,
+                    canGoNext = table.canGoNextMonth,
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
                     onOpenMonthPicker = onOpenMonthPicker,
@@ -482,12 +533,12 @@ private fun MonthlyHeaderCard(
                 )
 
                 AnimatedVisibility(
-                    visible = !table.containsToday,
+                    visible = showJumpToToday,
                     enter = fadeIn(effectsFloatSpec),
                     exit = fadeOut(effectsFloatSpec),
                 ) {
-                    val todayLabel = stringResource(R.string.monthly_times_current_month)
-                    AdaptivePlainTooltip(tooltipText = todayLabel) {
+                    val todayActionLabel = stringResource(R.string.monthly_times_go_to_today)
+                    AdaptivePlainTooltip(tooltipText = todayActionLabel) {
                         FilledTonalIconButton(
                             onClick = onCurrentMonth,
                             shapes = IconButtonDefaults.shapes(),
@@ -495,7 +546,7 @@ private fun MonthlyHeaderCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Today,
-                                contentDescription = todayLabel,
+                                contentDescription = todayActionLabel,
                             )
                         }
                     }
@@ -551,15 +602,20 @@ private fun MonthlyHeaderCard(
                         )
                     }
                     AnimatedVisibility(
-                        visible = !table.containsToday,
+                        visible = showJumpToToday,
                         enter = fadeIn(effectsFloatSpec),
                         exit = fadeOut(effectsFloatSpec),
                     ) {
+                        val todayActionLabel = stringResource(R.string.monthly_times_go_to_today)
                         FilledTonalButton(
                             onClick = onCurrentMonth,
                             shapes = ButtonDefaults.shapes(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                            modifier = Modifier
+                                .pointerHoverIcon(PointerIcon.Hand)
+                                .semantics {
+                                    onClick(label = todayActionLabel, action = null)
+                                },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Today,
@@ -588,14 +644,18 @@ private fun MonthlyHeaderCard(
                             },
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableGroup(),
                 ) { _, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
                     ToggleButton(
                         checked = isSelected,
                         onCheckedChange = { onSelect() },
                         shapes = shapes,
                         interactionSource = interactionSource,
-                        modifier = itemModifier,
+                        modifier = itemModifier.semantics {
+                            role = Role.RadioButton
+                        },
                     ) {
                         Text(
                             text = label,
@@ -613,6 +673,8 @@ private fun MonthlyHeaderCard(
                 MonthNavigationRow(
                     primaryMonthTitle = primaryMonthTitle,
                     secondaryMonthRange = secondaryMonthRange,
+                    canGoPrevious = table.canGoPreviousMonth,
+                    canGoNext = table.canGoNextMonth,
                     onPreviousMonth = onPreviousMonth,
                     onNextMonth = onNextMonth,
                     onOpenMonthPicker = onOpenMonthPicker,
@@ -627,6 +689,8 @@ private fun MonthlyHeaderCard(
 private fun MonthNavigationRow(
     primaryMonthTitle: String,
     secondaryMonthRange: String,
+    canGoPrevious: Boolean,
+    canGoNext: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onOpenMonthPicker: () -> Unit,
@@ -635,82 +699,163 @@ private fun MonthNavigationRow(
     val prevLabel = stringResource(R.string.monthly_times_previous_month)
     val nextLabel = stringResource(R.string.monthly_times_next_month)
     val pickMonthHint = stringResource(R.string.monthly_times_pick_month_hint)
+    val disabledIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+    val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
+    val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+    val prevInteractionSource = remember { MutableInteractionSource() }
+    val pickerInteractionSource = remember { MutableInteractionSource() }
+    val nextInteractionSource = remember { MutableInteractionSource() }
 
-    Row(
-        modifier = modifier,
+    ButtonGroup(
+        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = modifier.fillMaxWidth(),
     ) {
-        AdaptivePlainTooltip(tooltipText = prevLabel) {
-            FilledTonalIconButton(
-                onClick = onPreviousMonth,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                    contentDescription = prevLabel,
-                    tint = MaterialTheme.colorScheme.primary,
+        customItem(
+            buttonGroupContent = {
+                AdaptivePlainTooltip(
+                    tooltipText = prevLabel,
+                    modifier = Modifier.animateWidth(
+                        interactionSource = prevInteractionSource,
+                        compressionLimit = 8.dp,
+                    ),
+                ) {
+                    FilledTonalIconButton(
+                        onClick = onPreviousMonth,
+                        enabled = canGoPrevious,
+                        shapes = IconButtonDefaults.shapes(
+                            shape = leadingShapes.shape,
+                            pressedShape = leadingShapes.pressedShape,
+                        ),
+                        interactionSource = prevInteractionSource,
+                        modifier = if (canGoPrevious) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                            contentDescription = prevLabel,
+                            tint = if (canGoPrevious) MaterialTheme.colorScheme.primary else disabledIconTint,
+                        )
+                    }
+                }
+            },
+            menuContent = { menuState ->
+                DropdownMenuItem(
+                    text = { Text(prevLabel) },
+                    enabled = canGoPrevious,
+                    onClick = {
+                        menuState.dismiss()
+                        onPreviousMonth()
+                    },
                 )
-            }
-        }
+            },
+        )
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 6.dp)
-                .clip(MaterialTheme.shapes.medium)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = pickMonthHint,
+        customItem(
+            buttonGroupContent = {
+                Surface(
                     onClick = onOpenMonthPicker,
+                    shape = middleShapes.shape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    interactionSource = pickerInteractionSource,
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .animateWidth(
+                            interactionSource = pickerInteractionSource,
+                            compressionLimit = 12.dp,
+                        )
+                        .semantics {
+                            onClick(label = pickMonthHint, action = null)
+                        }
+                        .pointerHoverIcon(PointerIcon.Hand),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = primaryMonthTitle,
+                                style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowDropDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Text(
+                            text = secondaryMonthRange,
+                            style = MaterialTheme.typography.bodySmall.withTabularFigures(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            },
+            menuContent = { menuState ->
+                DropdownMenuItem(
+                    text = { Text(pickMonthHint) },
+                    onClick = {
+                        menuState.dismiss()
+                        onOpenMonthPicker()
+                    },
                 )
-                .pointerHoverIcon(PointerIcon.Hand)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = primaryMonthTitle,
-                    style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
-                Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Text(
-                text = secondaryMonthRange,
-                style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-        }
+            },
+        )
 
-        AdaptivePlainTooltip(tooltipText = nextLabel) {
-            FilledTonalIconButton(
-                onClick = onNextMonth,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = nextLabel,
-                    tint = MaterialTheme.colorScheme.primary,
+        customItem(
+            buttonGroupContent = {
+                AdaptivePlainTooltip(
+                    tooltipText = nextLabel,
+                    modifier = Modifier.animateWidth(
+                        interactionSource = nextInteractionSource,
+                        compressionLimit = 8.dp,
+                    ),
+                ) {
+                    FilledTonalIconButton(
+                        onClick = onNextMonth,
+                        enabled = canGoNext,
+                        shapes = IconButtonDefaults.shapes(
+                            shape = trailingShapes.shape,
+                            pressedShape = trailingShapes.pressedShape,
+                        ),
+                        interactionSource = nextInteractionSource,
+                        modifier = if (canGoNext) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                            contentDescription = nextLabel,
+                            tint = if (canGoNext) MaterialTheme.colorScheme.primary else disabledIconTint,
+                        )
+                    }
+                }
+            },
+            menuContent = { menuState ->
+                DropdownMenuItem(
+                    text = { Text(nextLabel) },
+                    enabled = canGoNext,
+                    onClick = {
+                        menuState.dismiss()
+                        onNextMonth()
+                    },
                 )
-            }
-        }
+            },
+        )
     }
 }
 

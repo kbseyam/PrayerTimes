@@ -1,5 +1,6 @@
 package com.kbseyam.prayertimes.feature.monthlytimes.presentation.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -31,8 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -133,13 +141,14 @@ internal fun MonthlyPrayerTimesTable(
     val rowA11yTemplate = stringResource(R.string.monthly_times_row_a11y)
     val rowA11yTodayTemplate = stringResource(R.string.monthly_times_row_a11y_today)
     val dateHeaderLabel = stringResource(R.string.monthly_times_col_date)
+    val tableSurfaceColor = MaterialTheme.colorScheme.surfaceContainerLowest
     val headerDividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
     val rowDividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = tableSurfaceColor,
         tonalElevation = 1.dp,
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -158,6 +167,13 @@ internal fun MonthlyPrayerTimesTable(
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
                 )
+
+                if (useHorizontalScroll) {
+                    MonthlyTableScrollIndicator(
+                        scrollState = horizontalScrollState,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 LazyColumn(
                     state = listState,
@@ -185,6 +201,7 @@ internal fun MonthlyPrayerTimesTable(
                             rowA11yTemplate = rowA11yTemplate,
                             rowA11yTodayTemplate = rowA11yTodayTemplate,
                             columnDividerColor = rowDividerColor,
+                            tableSurfaceColor = tableSurfaceColor,
                         )
                         if (index < table.days.lastIndex) {
                             HorizontalDivider(color = rowDividerColor)
@@ -192,6 +209,99 @@ internal fun MonthlyPrayerTimesTable(
                     }
                 }
             }
+        }
+    }
+}
+
+private fun Modifier.horizontalScrollEdgeFades(
+    scrollState: ScrollState,
+    fadeColor: Color,
+    fadeWidth: Dp = 20.dp,
+): Modifier = drawWithContent {
+    drawContent()
+    val maxScroll = scrollState.maxValue
+    if (maxScroll <= 0) return@drawWithContent
+
+    val fadePx = fadeWidth.toPx().coerceAtMost(size.width / 2f)
+    val scrollValue = scrollState.value
+    val isLtr = layoutDirection == LayoutDirection.Ltr
+
+    if (scrollValue > 0) {
+        val strength = (scrollValue / fadePx).coerceIn(0f, 1f)
+        val edgeColor = fadeColor.copy(alpha = fadeColor.alpha * strength)
+        val startX = if (isLtr) 0f else size.width - fadePx
+        drawRect(
+            brush = Brush.horizontalGradient(
+                colors = if (isLtr) listOf(edgeColor, Color.Transparent) else listOf(Color.Transparent, edgeColor),
+                startX = startX,
+                endX = startX + fadePx,
+            ),
+            topLeft = Offset(startX, 0f),
+            size = Size(fadePx, size.height),
+        )
+    }
+    if (scrollValue < maxScroll) {
+        val strength = ((maxScroll - scrollValue) / fadePx).coerceIn(0f, 1f)
+        val edgeColor = fadeColor.copy(alpha = fadeColor.alpha * strength)
+        val endX = if (isLtr) size.width - fadePx else 0f
+        drawRect(
+            brush = Brush.horizontalGradient(
+                colors = if (isLtr) listOf(Color.Transparent, edgeColor) else listOf(edgeColor, Color.Transparent),
+                startX = endX,
+                endX = endX + fadePx,
+            ),
+            topLeft = Offset(endX, 0f),
+            size = Size(fadePx, size.height),
+        )
+    }
+}
+
+@Composable
+private fun MonthlyTableScrollIndicator(
+    scrollState: ScrollState,
+    modifier: Modifier = Modifier,
+) {
+    val trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+    val thumbColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+    val barBg = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f)
+
+    Row(
+        modifier = modifier
+            .background(barBg)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(modifier = Modifier.width(DateColumnWidth))
+        Canvas(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp)
+                .height(3.dp),
+        ) {
+            val maxScroll = scrollState.maxValue.toFloat()
+            if (maxScroll <= 0f) return@Canvas
+            val radius = CornerRadius(size.height / 2f, size.height / 2f)
+            drawRoundRect(
+                color = trackColor,
+                size = size,
+                cornerRadius = radius,
+            )
+            val viewport = scrollState.viewportSize.toFloat().coerceAtLeast(1f)
+            val thumbFraction = (viewport / (viewport + maxScroll)).coerceIn(0.18f, 1f)
+            val thumbWidth = size.width * thumbFraction
+            val scrollFraction = (scrollState.value / maxScroll).coerceIn(0f, 1f)
+            val maxOffset = size.width - thumbWidth
+            val thumbX = if (layoutDirection == LayoutDirection.Ltr) {
+                maxOffset * scrollFraction
+            } else {
+                maxOffset * (1f - scrollFraction)
+            }
+            drawRoundRect(
+                color = thumbColor,
+                topLeft = Offset(thumbX, 0f),
+                size = Size(thumbWidth, size.height),
+                cornerRadius = radius,
+            )
         }
     }
 }
@@ -246,36 +356,47 @@ private fun MonthlyTableHeaderRow(
             )
         }
 
-        val prayerRowModifier = if (useHorizontalScroll) {
-            Modifier
-                .weight(1f)
-                .horizontalScroll(horizontalScrollState)
-        } else {
-            Modifier.weight(1f)
-        }
-
-        Row(
-            modifier = prayerRowModifier,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OrderedPrayerColumns.forEach { prayerType ->
-                val cellModifier = if (useHorizontalScroll) {
-                    Modifier.width(prayerColumnWidth)
-                } else {
-                    Modifier.weight(1f)
-                }
-                Box(
-                    modifier = cellModifier.padding(horizontal = 4.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = prayerNames[prayerType].orEmpty(),
-                        style = MaterialTheme.typography.labelMediumEmphasized,
-                        color = headerTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
+        Box(
+            modifier = if (useHorizontalScroll) {
+                Modifier
+                    .weight(1f)
+                    .horizontalScrollEdgeFades(
+                        scrollState = horizontalScrollState,
+                        fadeColor = headerBg,
                     )
+            } else {
+                Modifier.weight(1f)
+            },
+        ) {
+            Row(
+                modifier = if (useHorizontalScroll) {
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(horizontalScrollState)
+                } else {
+                    Modifier.fillMaxWidth()
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OrderedPrayerColumns.forEach { prayerType ->
+                    val cellModifier = if (useHorizontalScroll) {
+                        Modifier.width(prayerColumnWidth)
+                    } else {
+                        Modifier.weight(1f)
+                    }
+                    Box(
+                        modifier = cellModifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = prayerNames[prayerType].orEmpty(),
+                            style = MaterialTheme.typography.labelMediumEmphasized,
+                            color = headerTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
@@ -299,13 +420,15 @@ private fun MonthlyTableDayRow(
     rowA11yTemplate: String,
     rowA11yTodayTemplate: String,
     columnDividerColor: Color,
+    tableSurfaceColor: Color,
 ) {
     val containerColor = when {
         row.isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
         row.isFriday -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
         (index % 2 == 1) -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest
+        else -> tableSurfaceColor
     }
+    val fadeColor = containerColor.compositeOver(tableSurfaceColor)
     val primaryTextColor = if (row.isToday) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
@@ -444,67 +567,76 @@ private fun MonthlyTableDayRow(
             }
         }
 
-        val prayerRowModifier = if (useHorizontalScroll) {
-            Modifier
-                .weight(1f)
-                .horizontalScroll(horizontalScrollState)
-        } else {
-            Modifier.weight(1f)
-        }
-
-        Row(
-            modifier = prayerRowModifier,
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = if (useHorizontalScroll) {
+                Modifier
+                    .weight(1f)
+                    .horizontalScrollEdgeFades(
+                        scrollState = horizontalScrollState,
+                        fadeColor = fadeColor,
+                    )
+            } else {
+                Modifier.weight(1f)
+            },
         ) {
-            OrderedPrayerColumns.forEach { prayerType ->
-                val time = row.timeFor(prayerType)
-                val cellModifier = if (useHorizontalScroll) {
-                    Modifier.width(prayerColumnWidth)
+            Row(
+                modifier = if (useHorizontalScroll) {
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(horizontalScrollState)
                 } else {
-                    Modifier.weight(1f)
-                }
-                Box(
-                    modifier = cellModifier.padding(horizontal = 3.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val isSunrise = prayerType == PrayerType.SUNRISE
-                    val timeColor = when {
-                        row.isToday -> MaterialTheme.colorScheme.onPrimaryContainer
-                        isSunrise -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> primaryTextColor
-                    }
-                    val periodColor = if (row.isToday) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
+                    Modifier.fillMaxWidth()
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OrderedPrayerColumns.forEach { prayerType ->
+                    val time = row.timeFor(prayerType)
+                    val cellModifier = if (useHorizontalScroll) {
+                        Modifier.width(prayerColumnWidth)
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        Modifier.weight(1f)
                     }
-                    val formattedCell: AnnotatedString = remember(
-                        time,
-                        use24HourFormat,
-                        formatters,
-                        periodColor,
+                    Box(
+                        modifier = cellModifier.padding(horizontal = 3.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        formatTableTimeCell(
-                            localTime = time,
-                            use24HourFormat = use24HourFormat,
-                            formatters = formatters,
-                            periodColor = periodColor,
+                        val isSunrise = prayerType == PrayerType.SUNRISE
+                        val timeColor = when {
+                            row.isToday -> MaterialTheme.colorScheme.onPrimaryContainer
+                            isSunrise -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> primaryTextColor
+                        }
+                        val periodColor = if (row.isToday) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val formattedCell: AnnotatedString = remember(
+                            time,
+                            use24HourFormat,
+                            formatters,
+                            periodColor,
+                        ) {
+                            formatTableTimeCell(
+                                localTime = time,
+                                use24HourFormat = use24HourFormat,
+                                formatters = formatters,
+                                periodColor = periodColor,
+                            )
+                        }
+                        Text(
+                            text = formattedCell,
+                            style = if (row.isToday && !isSunrise) {
+                                MaterialTheme.typography.bodySmallEmphasized.withTabularFigures()
+                            } else {
+                                MaterialTheme.typography.bodySmall.withTabularFigures()
+                            },
+                            color = timeColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center,
                         )
                     }
-                    Text(
-                        text = formattedCell,
-                        style = if (row.isToday && !isSunrise) {
-                            MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            ).withTabularFigures()
-                        } else {
-                            MaterialTheme.typography.bodySmall.withTabularFigures()
-                        },
-                        color = timeColor,
-                        maxLines = 1,
-                        softWrap = false,
-                        textAlign = TextAlign.Center,
-                    )
                 }
             }
         }

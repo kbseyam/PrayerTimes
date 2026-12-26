@@ -369,7 +369,8 @@
     <string name="monthly_times_calendar_hijri">Hijri</string>
     <string name="monthly_times_previous_month">Previous month</string>
     <string name="monthly_times_next_month">Next month</string>
-    <string name="monthly_times_current_month">Current month</string>
+    <string name="monthly_times_current_month">Today</string>
+    <string name="monthly_times_go_to_today">Go to today</string>
     <string name="monthly_times_col_date">Date</string>
     <string name="monthly_times_today_badge">Today</string>
     <string name="monthly_times_jumuah_badge">Jumu\'ah</string>

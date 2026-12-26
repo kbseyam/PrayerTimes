@@ -381,7 +381,8 @@
     <string name="monthly_times_calendar_hijri">هجري</string>
     <string name="monthly_times_previous_month">الشهر السابق</string>
     <string name="monthly_times_next_month">الشهر التالي</string>
-    <string name="monthly_times_current_month">الشهر الحالي</string>
+    <string name="monthly_times_current_month">اليوم</string>
+    <string name="monthly_times_go_to_today">الانتقال إلى اليوم</string>
     <string name="monthly_times_col_date">التاريخ</string>
     <string name="monthly_times_today_badge">اليوم</string>
     <string name="monthly_times_jumuah_badge">الجمعة</string>
