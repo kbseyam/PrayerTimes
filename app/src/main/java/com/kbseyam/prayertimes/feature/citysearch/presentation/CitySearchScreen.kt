@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,9 +77,11 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -279,9 +283,14 @@ fun CitySearchScreen(
                 else -> {
                     val minCellWidth = 300.dp
                     val columnGap = 8.dp
+                    val layoutDirection = LocalLayoutDirection.current
+                    val insetStart = innerPadding.calculateStartPadding(layoutDirection)
+                    val insetEnd = innerPadding.calculateEndPadding(layoutDirection)
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        val extraHorizontalPadding = ((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp)
-                        val contentWidth = (maxWidth - ((horizontalPadding + extraHorizontalPadding) * 2))
+                        val extraHorizontalPadding = ((maxWidth - insetStart - insetEnd - 840.dp) / 2)
+                            .coerceAtLeast(0.dp)
+                        val contentWidth = (maxWidth - insetStart - insetEnd -
+                            ((horizontalPadding + extraHorizontalPadding) * 2))
                             .coerceAtLeast(0.dp)
                         val columnCount = calculateAdaptiveColumnCount(
                             availableWidth = contentWidth,
@@ -291,7 +300,7 @@ fun CitySearchScreen(
                         val isSingleColumn = columnCount == 1
 
                         LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minCellWidth),
+                            columns = GridCells.Fixed(columnCount),
                             state = gridState,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -303,9 +312,7 @@ fun CitySearchScreen(
                                 bottom = 16.dp,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(columnGap),
-                            verticalArrangement = Arrangement.spacedBy(
-                                if (isSingleColumn) ExpressiveSegmentedListGap else 8.dp,
-                            ),
+                            verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap),
                         ) {
                             val showLocalSection = !uiState.isSearchMode && uiState.localCities.isNotEmpty()
                             if (showLocalSection) {
@@ -320,12 +327,14 @@ fun CitySearchScreen(
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(
-                                            start = 4.dp,
-                                            end = 4.dp,
-                                            top = 4.dp,
-                                            bottom = if (isSingleColumn) 6.dp else 4.dp,
-                                        ),
+                                        modifier = Modifier
+                                            .padding(
+                                                start = 4.dp,
+                                                end = 4.dp,
+                                                top = 4.dp,
+                                                bottom = if (isSingleColumn) 6.dp else 4.dp,
+                                            )
+                                            .semantics { heading() },
                                     )
                                 }
 
@@ -341,14 +350,17 @@ fun CitySearchScreen(
                                     } else {
                                         city.id == uiState.savedManualCityId
                                     }
+                                    val col = index % columnCount
+                                    val segmentIndex = index / columnCount
+                                    val segmentCount = (uiState.localCities.size - col + columnCount - 1) / columnCount
                                     CityResultItem(
                                         city = city,
                                         activeLocale = activeLocale,
                                         isSelected = isSelected,
                                         enabled = !isAlreadyAdded,
                                         isAlreadyAdded = isAlreadyAdded,
-                                        segmentIndex = if (isSingleColumn) index else 0,
-                                        segmentCount = if (isSingleColumn) uiState.localCities.size else 1,
+                                        segmentIndex = segmentIndex,
+                                        segmentCount = segmentCount,
                                         onClick = {
                                             if (!isAlreadyAdded) {
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -379,12 +391,14 @@ fun CitySearchScreen(
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(
-                                            start = 4.dp,
-                                            end = 4.dp,
-                                            top = if (showLocalSection) 14.dp else 4.dp,
-                                            bottom = if (isSingleColumn) 6.dp else 4.dp,
-                                        ),
+                                        modifier = Modifier
+                                            .padding(
+                                                start = 4.dp,
+                                                end = 4.dp,
+                                                top = if (showLocalSection) 14.dp else 4.dp,
+                                                bottom = if (isSingleColumn) 6.dp else 4.dp,
+                                            )
+                                            .semantics { heading() },
                                     )
                                 }
 
@@ -400,14 +414,17 @@ fun CitySearchScreen(
                                     } else {
                                         city.id == uiState.savedManualCityId
                                     }
+                                    val col = index % columnCount
+                                    val segmentIndex = index / columnCount
+                                    val segmentCount = (uiState.cities.size - col + columnCount - 1) / columnCount
                                     CityResultItem(
                                         city = city,
                                         activeLocale = activeLocale,
                                         isSelected = isSelected,
                                         enabled = !isAlreadyAdded,
                                         isAlreadyAdded = isAlreadyAdded,
-                                        segmentIndex = if (isSingleColumn) index else 0,
-                                        segmentCount = if (isSingleColumn) uiState.cities.size else 1,
+                                        segmentIndex = segmentIndex,
+                                        segmentCount = segmentCount,
                                         onClick = {
                                             if (!isAlreadyAdded) {
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -445,12 +462,20 @@ private fun CitySearchEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.SearchOff,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Surface(
+            shape = rememberCookie9SidedBadgeShape(),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(72.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.SearchOff,
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(
@@ -715,7 +740,7 @@ private fun CityResultItem(
     ) {
         Text(
             text = localizedCityName,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

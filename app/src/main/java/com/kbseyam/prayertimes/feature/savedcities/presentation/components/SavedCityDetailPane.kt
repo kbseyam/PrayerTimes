@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -382,19 +383,24 @@ fun SavedCityDetailPane(
                             onRemove(citySchedule)
                         },
                         shapes = ButtonDefaults.shapes(),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error,
+                        ),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
+                        ),
                         modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.saved_cities_remove),
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.error,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -475,19 +481,26 @@ fun SavedCityDetailPane(
 
             AdaptiveGrid(
                 minCellWidth = minCellWidth,
-                rowGap = if (isSingleColumn) ExpressiveSegmentedListGap else 12.dp,
+                rowGap = ExpressiveSegmentedListGap,
                 columnGap = columnGap,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 schedule.prayers.forEachIndexed { index, prayerItem ->
+                    val itemColumn = index % columnCount
+                    val segmentIndex = if (isSingleColumn) index else index / columnCount
+                    val segmentCount = if (isSingleColumn) {
+                        prayerCount
+                    } else {
+                        (prayerCount - itemColumn + columnCount - 1) / columnCount
+                    }
                     key(prayerItem.type) {
                         ExpandablePrayerTimeRow(
                             prayerItem = prayerItem,
                             date = schedule.date,
                             use24HourFormat = use24HourFormat,
                             locale = activeLocale,
-                            segmentIndex = if (isSingleColumn) index else 0,
-                            segmentCount = if (isSingleColumn) prayerCount else 1,
+                            segmentIndex = segmentIndex,
+                            segmentCount = segmentCount,
                             isExpanded = isToday && (expandedPrayerType == prayerItem.type),
                             isExpandable = isToday,
                             onToggleExpand = {

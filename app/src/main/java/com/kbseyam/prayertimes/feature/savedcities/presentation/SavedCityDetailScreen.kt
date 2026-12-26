@@ -47,7 +47,6 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.database.entity.CityEntity
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
-import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import com.kbseyam.prayertimes.feature.savedcities.domain.model.SavedCitySchedule
 import com.kbseyam.prayertimes.feature.savedcities.presentation.components.SavedCityDetailPane
@@ -206,10 +205,6 @@ fun SavedCityDetailScreen(
                 onOpenMonthlyTimes = onOpenMonthlyTimes,
                 contentPadding = innerPadding,
                 maxContentWidth = 840.dp,
-            )
-
-            StatusBarProtection(
-                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }

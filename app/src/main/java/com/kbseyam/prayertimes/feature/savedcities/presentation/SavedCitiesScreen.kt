@@ -105,7 +105,6 @@ import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
-import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.prayer.DateNavigationButtonGroup
@@ -437,10 +436,6 @@ fun SavedCitiesScreen(
                     )
                 }
             }
-
-            StatusBarProtection(
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
         }
     }
 }
