@@ -379,4 +379,12 @@
     <string name="monthly_times_error_city_not_found">Couldn\'t find this city.</string>
     <string name="monthly_times_error_load">Couldn\'t load monthly prayer times.</string>
     <string name="monthly_times_retry">Retry</string>
+    <string name="monthly_times_pick_month_hint">Choose month and year</string>
+    <string name="monthly_times_picker_title">Select month</string>
+    <string name="monthly_times_picker_month_label">Month</string>
+    <string name="monthly_times_picker_year_label">Year</string>
+    <string name="monthly_times_picker_apply">Apply</string>
+    <string name="monthly_times_picker_cancel">Cancel</string>
+    <string name="monthly_times_picker_month_a11y">Select month, %1$s</string>
+    <string name="monthly_times_picker_year_a11y">Select year between %1$s and %2$s</string>
 </resources>

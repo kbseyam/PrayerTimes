@@ -29,6 +29,7 @@ import java.time.Clock
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.chrono.HijrahChronology
 import java.util.Locale
 
 @HiltViewModel(assistedFactory = MonthlyPrayerTimesViewModel.Factory::class)
@@ -244,6 +245,37 @@ class MonthlyPrayerTimesViewModel @AssistedInject constructor(
 
     fun onNextMonth() {
         shiftMonth(1L)
+    }
+
+    fun onGregorianMonthSelected(yearMonth: YearMonth) {
+        val current = selectionFlow.value
+        if ((current.calendarMode == MonthlyCalendarMode.GREGORIAN) && (current.gregorianMonth == yearMonth)) {
+            return
+        }
+        val updated = current.copy(
+            calendarMode = MonthlyCalendarMode.GREGORIAN,
+            gregorianMonth = yearMonth,
+        )
+        persistSelection(updated)
+        selectionFlow.value = updated
+    }
+
+    fun onHijriMonthSelected(hijriMonth: HijriYearMonth) {
+        val isValid = runCatching {
+            HijrahChronology.INSTANCE.date(hijriMonth.year, hijriMonth.month, 1)
+        }.isSuccess
+        if (!isValid) return
+
+        val current = selectionFlow.value
+        if ((current.calendarMode == MonthlyCalendarMode.HIJRI) && (current.hijriMonth == hijriMonth)) {
+            return
+        }
+        val updated = current.copy(
+            calendarMode = MonthlyCalendarMode.HIJRI,
+            hijriMonth = hijriMonth,
+        )
+        persistSelection(updated)
+        selectionFlow.value = updated
     }
 
     fun onCurrentMonth() {

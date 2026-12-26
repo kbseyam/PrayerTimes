@@ -391,4 +391,12 @@
     <string name="monthly_times_error_city_not_found">تعذّر العثور على هذه المدينة.</string>
     <string name="monthly_times_error_load">تعذّر تحميل مواقيت الشهر.</string>
     <string name="monthly_times_retry">إعادة المحاولة</string>
+    <string name="monthly_times_pick_month_hint">اختيار الشهر والسنة</string>
+    <string name="monthly_times_picker_title">اختيار الشهر</string>
+    <string name="monthly_times_picker_month_label">الشهر</string>
+    <string name="monthly_times_picker_year_label">السنة</string>
+    <string name="monthly_times_picker_apply">تطبيق</string>
+    <string name="monthly_times_picker_cancel">إلغاء</string>
+    <string name="monthly_times_picker_month_a11y">اختيار الشهر، %1$s</string>
+    <string name="monthly_times_picker_year_a11y">اختيار السنة بين %1$s و%2$s</string>
 </resources>
