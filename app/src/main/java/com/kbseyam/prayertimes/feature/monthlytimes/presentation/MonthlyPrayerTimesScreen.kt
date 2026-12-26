@@ -5,9 +5,12 @@ import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +32,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.ButtonDefaults
@@ -41,21 +46,25 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,10 +76,10 @@ import com.kbseyam.prayertimes.core.model.CalculationConfig
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.FormFactorPreviews
-import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
@@ -80,7 +89,9 @@ import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.HijriYearMonth
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyCalendarMode
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyPrayerDayRow
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyPrayerTable
+import com.kbseyam.prayertimes.feature.monthlytimes.presentation.components.MonthYearPickerSheet
 import com.kbseyam.prayertimes.feature.monthlytimes.presentation.components.MonthlyPrayerTimesTable
+import com.kbseyam.prayertimes.feature.monthlytimes.presentation.components.MonthlyTableFormatters
 import com.kbseyam.prayertimes.feature.monthlytimes.presentation.components.rememberMonthlyTableFormatters
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -90,11 +101,13 @@ import java.time.chrono.HijrahChronology
 import java.time.temporal.ChronoField
 import java.util.Locale
 
+private const val BIDI_ISOLATE_START = '\u2068'
+private const val BIDI_ISOLATE_END = '\u2069'
+
 @Composable
 fun MonthlyPrayerTimesRoute(
     viewModel: MonthlyPrayerTimesViewModel,
     onNavigateBack: () -> Unit,
-    onDaySelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -106,7 +119,8 @@ fun MonthlyPrayerTimesRoute(
         onPreviousMonth = viewModel::onPreviousMonth,
         onNextMonth = viewModel::onNextMonth,
         onCurrentMonth = viewModel::onCurrentMonth,
-        onDaySelected = onDaySelected,
+        onGregorianMonthSelected = viewModel::onGregorianMonthSelected,
+        onHijriMonthSelected = viewModel::onHijriMonthSelected,
         onRetry = viewModel::onRetry,
         modifier = modifier,
     )
@@ -120,17 +134,21 @@ fun MonthlyPrayerTimesScreen(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onCurrentMonth: () -> Unit,
-    onDaySelected: (LocalDate) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onGregorianMonthSelected: (YearMonth) -> Unit = {},
+    onHijriMonthSelected: (HijriYearMonth) -> Unit = {},
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val activeLocale = remember(configuration) { configuration.locales[0] }
-    val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
+    val use24HourFormat = remember(context, configuration) { DateFormat.is24HourFormat(context) }
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
     val isMediumOrLarger = windowAdaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+    )
+    val isCompactHeight = !windowAdaptiveInfo.windowSizeClass.isHeightAtLeastBreakpoint(
+        WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
     )
     val horizontalPadding = if (isMediumOrLarger) 24.dp else 16.dp
     val layoutDirection = LocalLayoutDirection.current
@@ -176,6 +194,7 @@ fun MonthlyPrayerTimesScreen(
                 }
 
                 is MonthlyPrayerTimesUiState.Error -> {
+                    val badgeShape = rememberCookie9SidedBadgeShape()
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -184,6 +203,23 @@ fun MonthlyPrayerTimesScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = badgeShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = stringResource(uiState.messageResId),
                             style = MaterialTheme.typography.bodyLarge,
@@ -205,23 +241,32 @@ fun MonthlyPrayerTimesScreen(
 
                 is MonthlyPrayerTimesUiState.Content -> {
                     val table = uiState.table
+                    val formatters = rememberMonthlyTableFormatters(activeLocale)
                     val listState = rememberLazyListState()
                     val horizontalScrollState = rememberScrollState()
+                    var showMonthPicker by rememberSaveable { mutableStateOf(false) }
+
                     val todayIndex = remember(table.days) {
                         table.days.indexOfFirst { it.isToday }
                     }
-
-                    LaunchedEffect(
+                    val currentScrollKey = remember(
                         table.calendarMode,
                         table.gregorianMonth,
                         table.hijriMonth,
                         uiState.scrollToTodayRequestId,
-                        todayIndex,
                     ) {
-                        if (todayIndex >= 0) {
-                            listState.scrollToItem((todayIndex - 2).coerceAtLeast(0))
-                        } else {
-                            listState.scrollToItem(0)
+                        "${table.calendarMode.name}|${table.gregorianMonth}|${table.hijriMonth.year}-${table.hijriMonth.month}|${uiState.scrollToTodayRequestId}"
+                    }
+                    var lastScrolledKey by rememberSaveable { mutableStateOf<String?>(null) }
+
+                    LaunchedEffect(currentScrollKey, todayIndex) {
+                        if (lastScrolledKey != currentScrollKey) {
+                            lastScrolledKey = currentScrollKey
+                            if (todayIndex >= 0) {
+                                listState.scrollToItem((todayIndex - 2).coerceAtLeast(0))
+                            } else {
+                                listState.scrollToItem(0)
+                            }
                         }
                     }
 
@@ -238,27 +283,30 @@ fun MonthlyPrayerTimesScreen(
                             .padding(
                                 start = startInset + horizontalPadding,
                                 end = endInset + horizontalPadding,
-                                top = topInset + 8.dp,
-                                bottom = bottomInset + 16.dp,
+                                top = topInset + if (isCompactHeight) 4.dp else 8.dp,
+                                bottom = bottomInset + if (isCompactHeight) 8.dp else 16.dp,
                             ),
                     ) {
                         MonthlyHeaderCard(
                             table = table,
                             locale = activeLocale,
+                            formatters = formatters,
+                            isCompactHeight = isCompactHeight,
                             onCalendarModeSelected = onCalendarModeSelected,
                             onPreviousMonth = onPreviousMonth,
                             onNextMonth = onNextMonth,
                             onCurrentMonth = onCurrentMonth,
+                            onOpenMonthPicker = { showMonthPicker = true },
                             modifier = Modifier.fillMaxWidth(),
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(if (isCompactHeight) 8.dp else 12.dp))
 
                         MonthlyPrayerTimesTable(
                             table = table,
                             use24HourFormat = use24HourFormat,
                             locale = activeLocale,
-                            onDayClick = onDaySelected,
+                            formatters = formatters,
                             listState = listState,
                             horizontalScrollState = horizontalScrollState,
                             bottomContentPadding = 0.dp,
@@ -267,12 +315,20 @@ fun MonthlyPrayerTimesScreen(
                                 .weight(1f),
                         )
                     }
+
+                    if (showMonthPicker) {
+                        MonthYearPickerSheet(
+                            calendarMode = table.calendarMode,
+                            currentGregorianMonth = table.gregorianMonth,
+                            currentHijriMonth = table.hijriMonth,
+                            locale = activeLocale,
+                            onDismiss = { showMonthPicker = false },
+                            onGregorianSelected = onGregorianMonthSelected,
+                            onHijriSelected = onHijriMonthSelected,
+                        )
+                    }
                 }
             }
-
-            StatusBarProtection(
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
         }
     }
 }
@@ -281,14 +337,16 @@ fun MonthlyPrayerTimesScreen(
 private fun MonthlyHeaderCard(
     table: MonthlyPrayerTable,
     locale: Locale,
+    formatters: MonthlyTableFormatters,
+    isCompactHeight: Boolean,
     onCalendarModeSelected: (MonthlyCalendarMode) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onCurrentMonth: () -> Unit,
+    onOpenMonthPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val formatters = rememberMonthlyTableFormatters(locale)
     val cityName = remember(table.locationData, locale, context) {
         table.locationData.getLocalizedCityName(context)
     }
@@ -326,9 +384,15 @@ private fun MonthlyHeaderCard(
                     startMonth == endMonth && startYear == endYear ->
                         formatters.hijriMonthYear.format(table.firstDayHijrah)
                     startYear == endYear ->
-                        "${formatters.hijriMonthOnly.format(table.firstDayHijrah)} – ${formatters.hijriMonthYear.format(table.lastDayHijrah)}"
+                        isolateRange(
+                            formatters.hijriMonthOnly.format(table.firstDayHijrah),
+                            formatters.hijriMonthYear.format(table.lastDayHijrah),
+                        )
                     else ->
-                        "${formatters.hijriMonthYear.format(table.firstDayHijrah)} – ${formatters.hijriMonthYear.format(table.lastDayHijrah)}"
+                        isolateRange(
+                            formatters.hijriMonthYear.format(table.firstDayHijrah),
+                            formatters.hijriMonthYear.format(table.lastDayHijrah),
+                        )
                 }
             }
             MonthlyCalendarMode.HIJRI -> {
@@ -338,9 +402,15 @@ private fun MonthlyHeaderCard(
                     firstGreg.month == lastGreg.month && firstGreg.year == lastGreg.year ->
                         formatters.monthYearGregorian.format(firstGreg)
                     firstGreg.year == lastGreg.year ->
-                        "${formatters.monthNameOnly.format(firstGreg)} – ${formatters.monthYearGregorian.format(lastGreg)}"
+                        isolateRange(
+                            formatters.monthNameOnly.format(firstGreg),
+                            formatters.monthYearGregorian.format(lastGreg),
+                        )
                     else ->
-                        "${formatters.monthYearGregorian.format(firstGreg)} – ${formatters.monthYearGregorian.format(lastGreg)}"
+                        isolateRange(
+                            formatters.monthYearGregorian.format(firstGreg),
+                            formatters.monthYearGregorian.format(lastGreg),
+                        )
                 }
             }
         }
@@ -360,165 +430,292 @@ private fun MonthlyHeaderCard(
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        if (isCompactHeight) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocationOn,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = locationLine,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.saved_cities_method_format,
-                            stringResource(table.calculationConfig.method.displayNameResId),
-                            stringResource(table.calculationConfig.asrJuristic.displayNameResId),
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                ExpressiveToggleButtonGroup(
+                    items = MonthlyCalendarMode.entries,
+                    selectedItem = table.calendarMode,
+                    onSelectItem = onCalendarModeSelected,
+                    itemLabel = { mode ->
+                        stringResource(
+                            when (mode) {
+                                MonthlyCalendarMode.GREGORIAN -> R.string.monthly_times_calendar_gregorian
+                                MonthlyCalendarMode.HIJRI -> R.string.monthly_times_calendar_hijri
+                            },
+                        )
+                    },
+                    modifier = Modifier.weight(0.9f),
+                ) { _, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
+                    ToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = { onSelect() },
+                        shapes = shapes,
+                        interactionSource = interactionSource,
+                        modifier = itemModifier,
+                    ) {
+                        Text(
+                            text = label,
+                            style = if (isSelected) {
+                                MaterialTheme.typography.labelMediumEmphasized
+                            } else {
+                                MaterialTheme.typography.labelMedium
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+
+                MonthNavigationRow(
+                    primaryMonthTitle = primaryMonthTitle,
+                    secondaryMonthRange = secondaryMonthRange,
+                    onPreviousMonth = onPreviousMonth,
+                    onNextMonth = onNextMonth,
+                    onOpenMonthPicker = onOpenMonthPicker,
+                    modifier = Modifier.weight(1.3f),
+                )
+
                 AnimatedVisibility(
                     visible = !table.containsToday,
                     enter = fadeIn(effectsFloatSpec),
                     exit = fadeOut(effectsFloatSpec),
                 ) {
-                    TextButton(
-                        onClick = onCurrentMonth,
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Today,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.monthly_times_current_month),
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                        )
+                    val todayLabel = stringResource(R.string.monthly_times_current_month)
+                    AdaptivePlainTooltip(tooltipText = todayLabel) {
+                        FilledTonalIconButton(
+                            onClick = onCurrentMonth,
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Today,
+                                contentDescription = todayLabel,
+                            )
+                        }
                     }
                 }
             }
-
-            ExpressiveToggleButtonGroup(
-                items = MonthlyCalendarMode.entries,
-                selectedItem = table.calendarMode,
-                onSelectItem = onCalendarModeSelected,
-                itemLabel = { mode ->
-                    stringResource(
-                        when (mode) {
-                            MonthlyCalendarMode.GREGORIAN -> R.string.monthly_times_calendar_gregorian
-                            MonthlyCalendarMode.HIJRI -> R.string.monthly_times_calendar_hijri
-                        },
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { _, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
-                ToggleButton(
-                    checked = isSelected,
-                    onCheckedChange = { onSelect() },
-                    shapes = shapes,
-                    interactionSource = interactionSource,
-                    modifier = itemModifier,
-                ) {
-                    Text(
-                        text = label,
-                        style = if (isSelected) {
-                            MaterialTheme.typography.labelLargeEmphasized
-                        } else {
-                            MaterialTheme.typography.labelLarge
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val prevLabel = stringResource(R.string.monthly_times_previous_month)
-                val nextLabel = stringResource(R.string.monthly_times_next_month)
-                AdaptivePlainTooltip(tooltipText = prevLabel) {
-                    FilledTonalIconButton(
-                        onClick = onPreviousMonth,
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = prevLabel,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-
-                Column(
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = primaryMonthTitle,
-                        style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = secondaryMonthRange,
-                        style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = locationLine,
+                                style = MaterialTheme.typography.titleSmallEmphasized,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Text(
+                            text = stringResource(table.calculationConfig.method.displayNameResId),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(table.calculationConfig.asrJuristic.displayNameResId),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = !table.containsToday,
+                        enter = fadeIn(effectsFloatSpec),
+                        exit = fadeOut(effectsFloatSpec),
+                    ) {
+                        FilledTonalButton(
+                            onClick = onCurrentMonth,
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Today,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.monthly_times_current_month),
+                                style = MaterialTheme.typography.labelMediumEmphasized,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
 
-                AdaptivePlainTooltip(tooltipText = nextLabel) {
-                    FilledTonalIconButton(
-                        onClick = onNextMonth,
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                ExpressiveToggleButtonGroup(
+                    items = MonthlyCalendarMode.entries,
+                    selectedItem = table.calendarMode,
+                    onSelectItem = onCalendarModeSelected,
+                    itemLabel = { mode ->
+                        stringResource(
+                            when (mode) {
+                                MonthlyCalendarMode.GREGORIAN -> R.string.monthly_times_calendar_gregorian
+                                MonthlyCalendarMode.HIJRI -> R.string.monthly_times_calendar_hijri
+                            },
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { _, label, isSelected, shapes, interactionSource, onSelect, itemModifier ->
+                    ToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = { onSelect() },
+                        shapes = shapes,
+                        interactionSource = interactionSource,
+                        modifier = itemModifier,
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = nextLabel,
-                            tint = MaterialTheme.colorScheme.primary,
+                        Text(
+                            text = label,
+                            style = if (isSelected) {
+                                MaterialTheme.typography.labelLargeEmphasized
+                            } else {
+                                MaterialTheme.typography.labelLarge
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
+
+                MonthNavigationRow(
+                    primaryMonthTitle = primaryMonthTitle,
+                    secondaryMonthRange = secondaryMonthRange,
+                    onPreviousMonth = onPreviousMonth,
+                    onNextMonth = onNextMonth,
+                    onOpenMonthPicker = onOpenMonthPicker,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
 }
+
+@Composable
+private fun MonthNavigationRow(
+    primaryMonthTitle: String,
+    secondaryMonthRange: String,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onOpenMonthPicker: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val prevLabel = stringResource(R.string.monthly_times_previous_month)
+    val nextLabel = stringResource(R.string.monthly_times_next_month)
+    val pickMonthHint = stringResource(R.string.monthly_times_pick_month_hint)
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        AdaptivePlainTooltip(tooltipText = prevLabel) {
+            FilledTonalIconButton(
+                onClick = onPreviousMonth,
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = prevLabel,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 6.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = pickMonthHint,
+                    onClick = onOpenMonthPicker,
+                )
+                .pointerHoverIcon(PointerIcon.Hand)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = primaryMonthTitle,
+                    style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ArrowDropDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Text(
+                text = secondaryMonthRange,
+                style = MaterialTheme.typography.bodySmall.withTabularFigures(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        AdaptivePlainTooltip(tooltipText = nextLabel) {
+            FilledTonalIconButton(
+                onClick = onNextMonth,
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = nextLabel,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+private fun isolateRange(start: String, end: String): String =
+    "$BIDI_ISOLATE_START$start$BIDI_ISOLATE_END – $BIDI_ISOLATE_START$end$BIDI_ISOLATE_END"
 
 private fun sampleMonthlyTable(
     calendarMode: MonthlyCalendarMode = MonthlyCalendarMode.GREGORIAN,
@@ -573,7 +770,6 @@ private fun MonthlyPrayerTimesScreenFormFactorsPreview() {
             onPreviousMonth = {},
             onNextMonth = {},
             onCurrentMonth = {},
-            onDaySelected = {},
             onRetry = {},
         )
     }
@@ -592,7 +788,6 @@ private fun MonthlyPrayerTimesScreenDarkPreview() {
             onPreviousMonth = {},
             onNextMonth = {},
             onCurrentMonth = {},
-            onDaySelected = {},
             onRetry = {},
         )
     }
@@ -609,7 +804,25 @@ private fun MonthlyPrayerTimesScreenArabicRtlPreview() {
             onPreviousMonth = {},
             onNextMonth = {},
             onCurrentMonth = {},
-            onDaySelected = {},
+            onRetry = {},
+        )
+    }
+}
+
+@Preview(name = "Error State", showBackground = true)
+@Composable
+private fun MonthlyPrayerTimesScreenErrorPreview() {
+    PrayerTimesTheme {
+        MonthlyPrayerTimesScreen(
+            uiState = MonthlyPrayerTimesUiState.Error(
+                messageResId = R.string.monthly_times_error_load,
+                canRetry = true,
+            ),
+            onNavigateBack = {},
+            onCalendarModeSelected = {},
+            onPreviousMonth = {},
+            onNextMonth = {},
+            onCurrentMonth = {},
             onRetry = {},
         )
     }

@@ -312,16 +312,6 @@ fun PrayerTimesNavHost(
                             navigator.goBack()
                         }
                     },
-                    onDaySelected = { selectedDate ->
-                        if (navigator.state.currentRoute == key) {
-                            if (key.cityId == null) {
-                                prayerTimesViewModel.onSelectDate(selectedDate)
-                            } else {
-                                savedCitiesViewModel.onSelectDateForCity(key.cityId, selectedDate)
-                            }
-                            navigator.goBack()
-                        }
-                    },
                 )
             }
         }

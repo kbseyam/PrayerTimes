@@ -387,7 +387,6 @@
     <string name="monthly_times_jumuah_badge">الجمعة</string>
     <string name="monthly_times_row_a11y_today">%1$s، اليوم. %2$s</string>
     <string name="monthly_times_row_a11y">%1$s. %2$s</string>
-    <string name="monthly_times_row_click_label">عرض مواقيت اليوم كاملة</string>
     <string name="monthly_times_error_city_not_found">تعذّر العثور على هذه المدينة.</string>
     <string name="monthly_times_error_load">تعذّر تحميل مواقيت الشهر.</string>
     <string name="monthly_times_retry">إعادة المحاولة</string>

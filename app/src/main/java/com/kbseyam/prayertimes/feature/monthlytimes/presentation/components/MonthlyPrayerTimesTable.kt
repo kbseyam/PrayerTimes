@@ -2,19 +2,15 @@ package com.kbseyam.prayertimes.feature.monthlytimes.presentation.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,22 +18,22 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -60,16 +56,16 @@ import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyCalendarMode
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyPrayerDayRow
 import com.kbseyam.prayertimes.feature.monthlytimes.domain.model.MonthlyPrayerTable
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.time.temporal.ChronoField
 import java.util.Locale
 
-private val DateColumnWidth = 96.dp
+private val DateColumnWidth = 98.dp
 private val MinPrayerColumnWidth12h = 78.dp
 private val MinPrayerColumnWidth24h = 62.dp
+private val TodayHighlightShape = RoundedCornerShape(10.dp)
 private const val LTR_ISOLATE_START = '\u2066'
 private const val LTR_ISOLATE_END = '\u2069'
 
@@ -118,19 +114,27 @@ internal fun rememberMonthlyTableFormatters(locale: Locale): MonthlyTableFormatt
 }
 
 @Composable
-fun MonthlyPrayerTimesTable(
+internal fun MonthlyPrayerTimesTable(
     table: MonthlyPrayerTable,
     use24HourFormat: Boolean,
     locale: Locale,
-    onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    formatters: MonthlyTableFormatters = rememberMonthlyTableFormatters(locale),
     listState: LazyListState = rememberLazyListState(),
     horizontalScrollState: ScrollState = rememberScrollState(),
     bottomContentPadding: Dp = 16.dp,
 ) {
-    val formatters = rememberMonthlyTableFormatters(locale)
     val minPrayerColWidth = if (use24HourFormat) MinPrayerColumnWidth24h else MinPrayerColumnWidth12h
     val requiredWidth = DateColumnWidth + (minPrayerColWidth * OrderedPrayerColumns.size)
+
+    val prayerNames = OrderedPrayerColumns.associateWith { type -> stringResource(type.nameResId) }
+    val jumuahName = stringResource(R.string.prayer_jumuah)
+    val todayBadgeText = stringResource(R.string.monthly_times_today_badge)
+    val rowA11yTemplate = stringResource(R.string.monthly_times_row_a11y)
+    val rowA11yTodayTemplate = stringResource(R.string.monthly_times_row_a11y_today)
+    val dateHeaderLabel = stringResource(R.string.monthly_times_col_date)
+    val headerDividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val rowDividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
     Surface(
         modifier = modifier,
@@ -143,9 +147,12 @@ fun MonthlyPrayerTimesTable(
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 MonthlyTableHeaderRow(
+                    dateHeaderLabel = dateHeaderLabel,
+                    prayerNames = prayerNames,
                     useHorizontalScroll = useHorizontalScroll,
                     prayerColumnWidth = minPrayerColWidth,
                     horizontalScrollState = horizontalScrollState,
+                    columnDividerColor = headerDividerColor,
                 )
 
                 HorizontalDivider(
@@ -159,7 +166,7 @@ fun MonthlyPrayerTimesTable(
                 ) {
                     itemsIndexed(
                         items = table.days,
-                        key = { _, row -> row.gregorianDate.toEpochDay() },
+                        key = { _, dayRow -> dayRow.gregorianDate.toEpochDay() },
                         contentType = { _, _ -> "monthly_day_row" },
                     ) { index, row ->
                         MonthlyTableDayRow(
@@ -172,12 +179,15 @@ fun MonthlyPrayerTimesTable(
                             horizontalScrollState = horizontalScrollState,
                             locale = locale,
                             formatters = formatters,
-                            onClick = { onDayClick(row.gregorianDate) },
+                            prayerNames = prayerNames,
+                            jumuahName = jumuahName,
+                            todayBadgeText = todayBadgeText,
+                            rowA11yTemplate = rowA11yTemplate,
+                            rowA11yTodayTemplate = rowA11yTodayTemplate,
+                            columnDividerColor = rowDividerColor,
                         )
                         if (index < table.days.lastIndex) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            )
+                            HorizontalDivider(color = rowDividerColor)
                         }
                     }
                 }
@@ -186,11 +196,29 @@ fun MonthlyPrayerTimesTable(
     }
 }
 
+private fun Modifier.endColumnDivider(color: Color): Modifier = drawBehind {
+    val strokePx = 1.dp.toPx()
+    val x = if (layoutDirection == LayoutDirection.Ltr) {
+        size.width - strokePx / 2f
+    } else {
+        strokePx / 2f
+    }
+    drawLine(
+        color = color,
+        start = Offset(x, 0f),
+        end = Offset(x, size.height),
+        strokeWidth = strokePx,
+    )
+}
+
 @Composable
 private fun MonthlyTableHeaderRow(
+    dateHeaderLabel: String,
+    prayerNames: Map<PrayerType, String>,
     useHorizontalScroll: Boolean,
     prayerColumnWidth: Dp,
     horizontalScrollState: ScrollState,
+    columnDividerColor: Color,
 ) {
     val headerBg = MaterialTheme.colorScheme.surfaceContainerHigh
     val headerTextColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -198,29 +226,25 @@ private fun MonthlyTableHeaderRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
+            .heightIn(min = 44.dp)
             .background(headerBg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .width(DateColumnWidth)
+                .endColumnDivider(columnDividerColor)
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                text = stringResource(R.string.monthly_times_col_date),
+                text = dateHeaderLabel,
                 style = MaterialTheme.typography.labelMediumEmphasized,
                 color = headerTextColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-
-        VerticalDivider(
-            modifier = Modifier.fillMaxHeight(),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
 
         val prayerRowModifier = if (useHorizontalScroll) {
             Modifier
@@ -245,7 +269,7 @@ private fun MonthlyTableHeaderRow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = stringResource(prayerType.nameResId),
+                        text = prayerNames[prayerType].orEmpty(),
                         style = MaterialTheme.typography.labelMediumEmphasized,
                         color = headerTextColor,
                         maxLines = 1,
@@ -269,20 +293,26 @@ private fun MonthlyTableDayRow(
     horizontalScrollState: ScrollState,
     locale: Locale,
     formatters: MonthlyTableFormatters,
-    onClick: () -> Unit,
+    prayerNames: Map<PrayerType, String>,
+    jumuahName: String,
+    todayBadgeText: String,
+    rowA11yTemplate: String,
+    rowA11yTodayTemplate: String,
+    columnDividerColor: Color,
 ) {
     val containerColor = when {
-        row.isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+        row.isToday -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
         row.isFriday -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
-        index % 2 == 1 -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f)
+        (index % 2 == 1) -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.45f)
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
-    val primaryTextColor = when {
-        row.isToday -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
+    val primaryTextColor = if (row.isToday) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
     }
     val secondaryTextColor = when {
-        row.isToday -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
+        row.isToday -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
         row.isFriday -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -290,133 +320,129 @@ private fun MonthlyTableDayRow(
     val weekdayLabel = remember(row.gregorianDate, formatters) {
         formatters.shortWeekday.format(row.gregorianDate)
     }
-    val primaryDayLabel = remember(row, calendarMode, locale) {
+    val primaryDayLabel = remember(row.gregorianDate, row.hijrahDate, calendarMode, locale) {
         val dayNumber = when (calendarMode) {
             MonthlyCalendarMode.GREGORIAN -> row.gregorianDate.dayOfMonth
             MonthlyCalendarMode.HIJRI -> row.hijrahDate[ChronoField.DAY_OF_MONTH]
         }
         formatLocalizedNumber(dayNumber, locale = locale)
     }
-    val secondaryDateLabel = remember(row, calendarMode, formatters) {
+    val secondaryDateLabel = remember(row.gregorianDate, row.hijrahDate, calendarMode, formatters) {
         when (calendarMode) {
             MonthlyCalendarMode.GREGORIAN -> formatters.shortHijriDayMonth.format(row.hijrahDate)
             MonthlyCalendarMode.HIJRI -> formatters.shortGregorianDayMonth.format(row.gregorianDate)
         }
     }
 
-    val fullDateDesc = remember(row.gregorianDate, formatters) {
-        formatters.fullGregorianDate.format(row.gregorianDate)
-    }
-    val prayerSummaryPairs = OrderedPrayerColumns.map { type ->
-        val name = stringResource(
-            if (type == PrayerType.DHUHR && row.isFriday) {
-                R.string.prayer_jumuah
+    val rowA11y = remember(
+        row,
+        use24HourFormat,
+        locale,
+        formatters,
+        prayerNames,
+        jumuahName,
+        rowA11yTemplate,
+        rowA11yTodayTemplate,
+    ) {
+        val fullDateDesc = formatters.fullGregorianDate.format(row.gregorianDate)
+        val summaryText = OrderedPrayerColumns.joinToString(separator = ", ") { type ->
+            val name = if (type == PrayerType.DHUHR && row.isFriday) {
+                jumuahName
             } else {
-                type.nameResId
-            },
+                prayerNames[type].orEmpty()
+            }
+            val formattedTime = row.timeFor(type)?.let {
+                "$LTR_ISOLATE_START${formatLocalTime(it, use24HourFormat, locale)}$LTR_ISOLATE_END"
+            }.orEmpty()
+            if (formattedTime.isNotEmpty()) "$name $formattedTime" else name
+        }
+        String.format(
+            locale,
+            if (row.isToday) rowA11yTodayTemplate else rowA11yTemplate,
+            fullDateDesc,
+            summaryText,
         )
-        val formattedTime = row.timeFor(type)?.let {
-            "$LTR_ISOLATE_START${formatLocalTime(it, use24HourFormat, locale)}$LTR_ISOLATE_END"
-        }.orEmpty()
-        if (formattedTime.isNotEmpty()) "$name $formattedTime" else name
     }
-    val summaryText = remember(prayerSummaryPairs) { prayerSummaryPairs.joinToString(separator = ", ") }
-    val rowA11y = stringResource(
-        if (row.isToday) R.string.monthly_times_row_a11y_today else R.string.monthly_times_row_a11y,
-        fullDateDesc,
-        summaryText,
-    )
 
-    val rowClickLabel = stringResource(R.string.monthly_times_row_click_label)
+    val rowModifier = if (row.isToday) {
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 3.dp)
+            .clip(TodayHighlightShape)
+            .background(containerColor)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .background(containerColor)
+    }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .background(containerColor)
-            .clickable(
-                role = Role.Button,
-                onClickLabel = rowClickLabel,
-                onClick = onClick,
-            )
-            .pointerHoverIcon(PointerIcon.Hand)
+        modifier = rowModifier
+            .heightIn(min = if (row.isToday) 68.dp else 54.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = rowA11y
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Sticky Date Column
-        Box(
+        Column(
             modifier = Modifier
-                .width(DateColumnWidth)
-                .fillMaxHeight(),
+                .width(if (row.isToday) DateColumnWidth - 4.dp else DateColumnWidth)
+                .endColumnDivider(columnDividerColor)
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            if (row.isToday) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .width(3.dp)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = primaryDayLabel,
-                        style = if (row.isToday || row.isFriday) {
-                            MaterialTheme.typography.titleSmallEmphasized.withTabularFigures()
-                        } else {
-                            MaterialTheme.typography.titleSmall.withTabularFigures()
-                        },
-                        color = primaryTextColor,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = weekdayLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = secondaryTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 Text(
-                    text = secondaryDateLabel,
-                    style = MaterialTheme.typography.labelSmall.withTabularFigures(),
-                    color = if (row.isToday) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
+                    text = primaryDayLabel,
+                    style = if (row.isToday || row.isFriday) {
+                        MaterialTheme.typography.titleSmallEmphasized.withTabularFigures()
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.typography.titleSmall.withTabularFigures()
                     },
+                    color = primaryTextColor,
+                    maxLines = 1,
+                )
+                Text(
+                    text = weekdayLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = secondaryTextColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (row.isToday) {
-                    Spacer(modifier = Modifier.height(1.dp))
+            }
+            Text(
+                text = secondaryDateLabel,
+                style = MaterialTheme.typography.labelSmall.withTabularFigures(),
+                color = if (row.isToday) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (row.isToday) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.padding(top = 2.dp),
+                ) {
                     Text(
-                        text = stringResource(R.string.monthly_times_today_badge),
+                        text = todayBadgeText,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                     )
                 }
             }
         }
-
-        VerticalDivider(
-            modifier = Modifier.fillMaxHeight(),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        )
 
         val prayerRowModifier = if (useHorizontalScroll) {
             Modifier
@@ -465,22 +491,20 @@ private fun MonthlyTableDayRow(
                             periodColor = periodColor,
                         )
                     }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = formattedCell,
-                            style = if (row.isToday && !isSunrise) {
-                                MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                ).withTabularFigures()
-                            } else {
-                                MaterialTheme.typography.bodySmall.withTabularFigures()
-                            },
-                            color = timeColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    Text(
+                        text = formattedCell,
+                        style = if (row.isToday && !isSunrise) {
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ).withTabularFigures()
+                        } else {
+                            MaterialTheme.typography.bodySmall.withTabularFigures()
+                        },
+                        color = timeColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
@@ -491,7 +515,7 @@ private fun formatTableTimeCell(
     localTime: LocalTime?,
     use24HourFormat: Boolean,
     formatters: MonthlyTableFormatters,
-    periodColor: androidx.compose.ui.graphics.Color,
+    periodColor: Color,
 ): AnnotatedString {
     if (localTime == null) return AnnotatedString("—")
     return if (use24HourFormat) {

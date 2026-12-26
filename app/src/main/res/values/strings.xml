@@ -375,7 +375,6 @@
     <string name="monthly_times_jumuah_badge">Jumu\'ah</string>
     <string name="monthly_times_row_a11y_today">%1$s, today. %2$s</string>
     <string name="monthly_times_row_a11y">%1$s. %2$s</string>
-    <string name="monthly_times_row_click_label">View full day schedule</string>
     <string name="monthly_times_error_city_not_found">Couldn\'t find this city.</string>
     <string name="monthly_times_error_load">Couldn\'t load monthly prayer times.</string>
     <string name="monthly_times_retry">Retry</string>
