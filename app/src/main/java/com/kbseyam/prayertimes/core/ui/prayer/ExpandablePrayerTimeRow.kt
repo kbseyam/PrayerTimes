@@ -171,10 +171,15 @@ fun ExpandablePrayerTimeRow(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
+                    val nameStyle = if (prayerItem.isNext) {
+                        MaterialTheme.typography.titleMediumEmphasized
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    }
                     if (animateNameChanges) {
                         AnimatedRollingText(
                             text = nameText,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = nameStyle,
                             colorProducer = { contentColorState.value },
                             overflow = TextOverflow.Ellipsis,
                             label = "PrayerNameAnimation",
@@ -182,7 +187,7 @@ fun ExpandablePrayerTimeRow(
                     } else {
                         Text(
                             text = nameText,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = nameStyle,
                             color = contentColorState.value,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -249,7 +254,11 @@ fun ExpandablePrayerTimeRow(
                 AnimatedTimeRow(
                     localTime = prayerItem.localTime,
                     use24HourFormat = use24HourFormat,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = if (prayerItem.isNext) {
+                        MaterialTheme.typography.titleLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.titleLarge
+                    },
                     colorProducer = { contentColorState.value },
                     locale = locale,
                 )
