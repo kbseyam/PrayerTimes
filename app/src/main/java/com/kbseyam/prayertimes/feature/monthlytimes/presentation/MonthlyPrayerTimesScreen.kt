@@ -33,8 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocationOn
@@ -85,12 +83,11 @@ import com.kbseyam.prayertimes.core.model.CalculationConfig
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveConnectedButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveStepperButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.FormFactorPreviews
-import com.kbseyam.prayertimes.core.ui.components.defaultConnectedToggleButtonShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
@@ -703,167 +700,84 @@ private fun MonthNavigationRow(
     val prevLabel = stringResource(R.string.monthly_times_previous_month)
     val nextLabel = stringResource(R.string.monthly_times_next_month)
     val pickMonthHint = stringResource(R.string.monthly_times_pick_month_hint)
-    val disabledIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    val leadingShapes = defaultConnectedToggleButtonShapes(index = 0, count = 3)
-    val middleShapes = defaultConnectedToggleButtonShapes(index = 1, count = 3)
-    val trailingShapes = defaultConnectedToggleButtonShapes(index = 2, count = 3)
-    val prevInteractionSource = remember { MutableInteractionSource() }
     val pickerInteractionSource = remember { MutableInteractionSource() }
-    val nextInteractionSource = remember { MutableInteractionSource() }
 
-    ExpressiveConnectedButtonGroup(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        customItem(
-            buttonGroupContent = {
-                AdaptivePlainTooltip(
-                    tooltipText = prevLabel,
-                    modifier = Modifier.animateWidth(
-                        interactionSource = prevInteractionSource,
-                        compressionLimit = 8.dp,
-                    ),
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onPreviousMonth,
-                        enabled = canGoPrevious,
-                        shapes = IconButtonDefaults.shapes(
-                            shape = leadingShapes.shape,
-                            pressedShape = leadingShapes.pressedShape,
-                        ),
-                        interactionSource = prevInteractionSource,
-                        modifier = if (canGoPrevious) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            contentDescription = prevLabel,
-                            tint = if (canGoPrevious) MaterialTheme.colorScheme.primary else disabledIconTint,
-                        )
-                    }
-                }
-            },
-            menuContent = { menuState ->
-                DropdownMenuItem(
-                    text = { Text(prevLabel) },
-                    enabled = canGoPrevious,
-                    onClick = {
-                        menuState.dismiss()
-                        onPreviousMonth()
-                    },
-                )
-            },
-        )
-
-        customItem(
-            buttonGroupContent = {
-                Button(
-                    onClick = onOpenMonthPicker,
-                    shapes = ButtonDefaults.shapes(
-                        shape = middleShapes.shape,
-                        pressedShape = middleShapes.pressedShape,
-                    ),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    ExpressiveStepperButtonGroup(
+        previousLabel = prevLabel,
+        nextLabel = nextLabel,
+        onPrevious = onPreviousMonth,
+        onNext = onNextMonth,
+        previousEnabled = canGoPrevious,
+        nextEnabled = canGoNext,
+        centerMenuContent = { menuState ->
+            DropdownMenuItem(
+                text = { Text(pickMonthHint) },
+                onClick = {
+                    menuState.dismiss()
+                    onOpenMonthPicker()
+                },
+            )
+        },
+        modifier = modifier,
+    ) { middleShapes ->
+        Button(
+            onClick = onOpenMonthPicker,
+            shapes = ButtonDefaults.shapes(
+                shape = middleShapes.shape,
+                pressedShape = middleShapes.pressedShape,
+            ),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            interactionSource = pickerInteractionSource,
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 48.dp)
+                .animateWidth(
                     interactionSource = pickerInteractionSource,
-                    modifier = Modifier
-                        .weight(1f)
-                        .defaultMinSize(minHeight = 48.dp)
-                        .animateWidth(
-                            interactionSource = pickerInteractionSource,
-                            compressionLimit = 12.dp,
-                        )
-                        .semantics {
-                            onClick(label = pickMonthHint, action = null)
-                        }
-                        .pointerHoverIcon(PointerIcon.Hand),
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            AnimatedRollingText(
-                                text = primaryMonthTitle,
-                                style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                label = "MonthlyPrimaryTitleAnimation",
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        AnimatedRollingText(
-                            text = secondaryMonthRange,
-                            style = MaterialTheme.typography.bodySmall.withTabularFigures(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            label = "MonthlySecondaryRangeAnimation",
-                        )
-                    }
-                }
-            },
-            menuContent = { menuState ->
-                DropdownMenuItem(
-                    text = { Text(pickMonthHint) },
-                    onClick = {
-                        menuState.dismiss()
-                        onOpenMonthPicker()
-                    },
+                    compressionLimit = 12.dp,
                 )
-            },
-        )
-
-        customItem(
-            buttonGroupContent = {
-                AdaptivePlainTooltip(
-                    tooltipText = nextLabel,
-                    modifier = Modifier.animateWidth(
-                        interactionSource = nextInteractionSource,
-                        compressionLimit = 8.dp,
-                    ),
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onNextMonth,
-                        enabled = canGoNext,
-                        shapes = IconButtonDefaults.shapes(
-                            shape = trailingShapes.shape,
-                            pressedShape = trailingShapes.pressedShape,
-                        ),
-                        interactionSource = nextInteractionSource,
-                        modifier = if (canGoNext) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier,
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = nextLabel,
-                            tint = if (canGoNext) MaterialTheme.colorScheme.primary else disabledIconTint,
-                        )
-                    }
+                .semantics {
+                    onClick(label = pickMonthHint, action = null)
                 }
-            },
-            menuContent = { menuState ->
-                DropdownMenuItem(
-                    text = { Text(nextLabel) },
-                    enabled = canGoNext,
-                    onClick = {
-                        menuState.dismiss()
-                        onNextMonth()
-                    },
+                .pointerHoverIcon(PointerIcon.Hand),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    AnimatedRollingText(
+                        text = primaryMonthTitle,
+                        style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        label = "MonthlyPrimaryTitleAnimation",
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowDropDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                AnimatedRollingText(
+                    text = secondaryMonthRange,
+                    style = MaterialTheme.typography.bodySmall.withTabularFigures(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    label = "MonthlySecondaryRangeAnimation",
                 )
-            },
-        )
+            }
+        }
     }
 }
 
