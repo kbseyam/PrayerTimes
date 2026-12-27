@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -72,7 +70,6 @@ import java.util.Locale
 private val DateColumnWidth = 98.dp
 private val MinPrayerColumnWidth12h = 78.dp
 private val MinPrayerColumnWidth24h = 62.dp
-private val TodayHighlightShape = RoundedCornerShape(10.dp)
 private const val LTR_ISOLATE_START = '\u2066'
 private const val LTR_ISOLATE_END = '\u2069'
 
@@ -491,7 +488,7 @@ private fun MonthlyTableDayRow(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 3.dp)
-            .clip(TodayHighlightShape)
+            .clip(MaterialTheme.shapes.medium)
             .background(containerColor)
     } else {
         Modifier
@@ -550,16 +547,14 @@ private fun MonthlyTableDayRow(
             )
             if (row.isToday) {
                 Surface(
-                    shape = CircleShape,
+                    shape = MaterialTheme.shapes.full,
                     color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(top = 2.dp),
                 ) {
                     Text(
                         text = todayBadgeText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
+                        style = MaterialTheme.typography.labelSmallEmphasized,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                     )

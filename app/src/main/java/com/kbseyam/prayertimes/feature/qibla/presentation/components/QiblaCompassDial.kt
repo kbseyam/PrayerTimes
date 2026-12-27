@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.RotateLeft
@@ -387,7 +386,7 @@ fun QiblaCompassDial(
                 .sizeIn(maxWidth = 312.dp, maxHeight = 312.dp)
                 .fillMaxWidth(0.86f)
                 .aspectRatio(1f)
-                .clip(CircleShape)
+                .clip(MaterialTheme.shapes.full)
                 .drawWithCache {
                     val stroke2Px = 2.dp.toPx()
                     val stroke4Px = 4.dp.toPx()
@@ -700,6 +699,7 @@ private fun CompassStatusPill(
     pillContentColorState: State<Color>,
 ) {
     val currentStatus = statusProvider()
+    val pillShape = MaterialTheme.shapes.full
     Box(
         modifier = Modifier
             .graphicsLayer {
@@ -707,7 +707,7 @@ private fun CompassStatusPill(
                 scaleX = scale
                 scaleY = scale
                 shadowElevation = pillShadowElevationState.value.toPx()
-                shape = CircleShape
+                shape = pillShape
                 clip = true
             }
             .drawBehind {
