@@ -57,6 +57,7 @@ internal data class FormattedTimeParts(
 
 internal data class DateFormatterBundle(
     val hijriMonth: DateTimeFormatter,
+    val hijriFull: DateTimeFormatter,
     val compactDate: DateTimeFormatter,
     val isMonthFirst: Boolean,
 )
@@ -119,6 +120,8 @@ internal fun getDateFormatterBundle(locale: Locale): DateFormatterBundle {
     val decimalStyle = DecimalStyle.of(locale)
     val hijriMonth = DateTimeFormatter.ofPattern("MMMM", locale)
         .withDecimalStyle(decimalStyle)
+    val hijriFull = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
+        .withDecimalStyle(decimalStyle)
     val compactDate = DateTimeFormatter.ofPattern("EEE, MMM d", locale)
         .withDecimalStyle(decimalStyle)
     val sampleDate = LocalDate.of(2026, 11, 25)
@@ -132,6 +135,7 @@ internal fun getDateFormatterBundle(locale: Locale): DateFormatterBundle {
     val isMonthFirst = (monthIdx < 0) || (dayIdx < 0) || (monthIdx < dayIdx)
     val created = DateFormatterBundle(
         hijriMonth = hijriMonth,
+        hijriFull = hijriFull,
         compactDate = compactDate,
         isMonthFirst = isMonthFirst,
     )
@@ -262,11 +266,15 @@ fun formatHijriDate(
     locale: Locale = context.resources.configuration.locales[0],
 ): String {
     if (hijrahDate == null) return ""
-    val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
-    val localizedContext = context.createConfigurationContext(config)
+    val currentLocale = context.resources.configuration.locales.takeIf { !it.isEmpty }?.get(0)
+    val localizedContext = if (currentLocale?.toLanguageTag() == locale.toLanguageTag()) {
+        context
+    } else {
+        val config = Configuration(context.resources.configuration).apply { setLocale(locale) }
+        context.createConfigurationContext(config)
+    }
     return try {
-        val formatter = DateTimeFormatter.ofPattern("d MMMM yyyy", locale)
-            .withDecimalStyle(DecimalStyle.of(locale))
+        val formatter = getDateFormatterBundle(locale).hijriFull
         localizedContext.getString(R.string.hijri_date_suffix, formatter.format(hijrahDate))
     } catch (_: Exception) {
         val day = hijrahDate[ChronoField.DAY_OF_MONTH]
