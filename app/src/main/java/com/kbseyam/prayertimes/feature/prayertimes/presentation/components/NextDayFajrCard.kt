@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -60,15 +59,10 @@ fun NextDayFajrCard(
     onToggleExpand: () -> Unit = {},
     currentInstant: StateFlow<Instant> = MutableStateFlow(fajrItem.instant),
 ) {
-    val subtleContainerColor = lerp(
-        start = MaterialTheme.colorScheme.background,
-        stop = MaterialTheme.colorScheme.surfaceContainerLow,
-        fraction = 0.45f,
-    )
     val haptic = LocalHapticFeedback.current
     val shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1)
     val colors = expressiveSegmentedColors(
-        containerColor = subtleContainerColor,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
     )
     val chevronRotationState = animateFloatAsState(

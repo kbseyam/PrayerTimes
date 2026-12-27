@@ -77,6 +77,7 @@ import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressivePullToRefreshBox
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.SwitchToGpsDialog
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
@@ -313,26 +314,37 @@ fun PrayerTimesScreen(
                 val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
                 val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-                Box(
+                ExpressivePullToRefreshBox(
+                    isRefreshing = uiState.isLoadingLocation,
+                    onRefresh = {
+                        if (!uiState.isLoadingLocation) {
+                            handleRefreshLocationClick()
+                        }
+                    },
+                    indicatorTopPadding = innerPadding.calculateTopPadding(),
                     modifier = Modifier
                         .fillMaxSize()
-                        .consumeWindowInsets(innerPadding)
-                        .verticalScroll(scrollState),
-                    contentAlignment = Alignment.TopCenter,
+                        .consumeWindowInsets(innerPadding),
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .padding(
-                                innerPadding + PaddingValues(
-                                    start = horizontalPadding,
-                                    end = horizontalPadding,
-                                    top = 16.dp,
-                                    bottom = 16.dp,
-                                ),
-                            ),
+                            .fillMaxSize()
+                            .verticalScroll(scrollState),
+                        contentAlignment = Alignment.TopCenter,
                     ) {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 840.dp)
+                                .fillMaxWidth()
+                                .padding(
+                                    innerPadding + PaddingValues(
+                                        start = horizontalPadding,
+                                        end = horizontalPadding,
+                                        top = 16.dp,
+                                        bottom = 16.dp,
+                                    ),
+                                ),
+                        ) {
                         LocationHeaderCard(
                             schedule = schedule,
                             isLoadingLocation = uiState.isLoadingLocation,
@@ -453,6 +465,7 @@ fun PrayerTimesScreen(
                                         .fillMaxWidth()
                                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                                 )
+                                }
                             }
                         }
                     }

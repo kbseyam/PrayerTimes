@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.prayertimes.presentation.components
 
 import android.content.Context
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,15 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
@@ -117,11 +119,13 @@ fun LocationHeaderCard(
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        val cityName = remember(schedule.locationData, locale, context) {
-                            schedule.locationData.getLocalizedCityName(context)
+                        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                        val bidiFormatter = remember(isRtl) { BidiFormatter.getInstance(isRtl) }
+                        val cityName = remember(schedule.locationData, locale, context, bidiFormatter) {
+                            bidiFormatter.unicodeWrap(schedule.locationData.getLocalizedCityName(context))
                         }
-                        val countryName = remember(schedule.locationData, locale, context) {
-                            schedule.locationData.getLocalizedCountryName(context)
+                        val countryName = remember(schedule.locationData, locale, context, bidiFormatter) {
+                            bidiFormatter.unicodeWrap(schedule.locationData.getLocalizedCountryName(context))
                         }
                         val locationString = stringResource(
                             R.string.location_city_country_format,
@@ -138,17 +142,12 @@ fun LocationHeaderCard(
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    val timeContentColor = lerp(
-                        start = MaterialTheme.colorScheme.onSurfaceVariant,
-                        stop = MaterialTheme.colorScheme.onSurface,
-                        fraction = 0.55f,
-                    )
                     CityLocalTimeRow(
                         timeZoneId = schedule.locationData.timeZoneId,
                         use24HourFormat = use24HourFormat,
                         currentInstant = currentInstant,
                         locale = locale,
-                        color = timeContentColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         iconSpacing = 4.dp,
                         iconContainerSize = 20.dp,
                         modifier = Modifier.fillMaxWidth(),
