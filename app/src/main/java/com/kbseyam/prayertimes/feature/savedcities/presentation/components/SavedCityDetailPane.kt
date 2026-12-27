@@ -1,9 +1,8 @@
 package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -66,22 +65,24 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
-import com.kbseyam.prayertimes.core.model.PrayerItem
 import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.DateNavigationButtonGroup
@@ -97,8 +98,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Duration
 import java.time.Instant
-import java.time.LocalDate
-import java.util.Locale
 
 @Composable
 fun SavedCityDetailPlaceholder(
@@ -121,13 +120,22 @@ fun SavedCityDetailPlaceholder(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Rounded.Public,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp),
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+            val badgeShape = rememberCookie9SidedBadgeShape()
+            Surface(
+                shape = badgeShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(80.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Public,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.saved_cities_select_detail_prompt),
                 style = MaterialTheme.typography.bodyLarge,
@@ -191,15 +199,17 @@ fun SavedCityDetailPane(
     val scrollState = rememberScrollState()
     val cityDisplayName = remember(city, activeLocale) { city.getLocalizedName(activeLocale) }
     val countryDisplayName = remember(city, activeLocale) { city.getLocalizedCountryName(activeLocale) }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val bidiFormatter = remember(isRtl) { BidiFormatter.getInstance(isRtl) }
+    val wrappedCityDisplayName = remember(bidiFormatter, cityDisplayName) {
+        bidiFormatter.unicodeWrap(cityDisplayName)
+    }
+    val wrappedCountryDisplayName = remember(bidiFormatter, countryDisplayName) {
+        bidiFormatter.unicodeWrap(countryDisplayName)
+    }
 
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-    val smoothButtonSizeSpec = remember {
-        spring<IntSize>(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        )
-    }
 
     Box(
         modifier = modifier
@@ -258,8 +268,8 @@ fun SavedCityDetailPane(
                     Text(
                         text = stringResource(
                             R.string.location_city_country_format,
-                            cityDisplayName,
-                            countryDisplayName,
+                            wrappedCityDisplayName,
+                            wrappedCountryDisplayName,
                         ),
                         style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
@@ -321,12 +331,12 @@ fun SavedCityDetailPane(
                         visible = !citySchedule.isPrimaryCity,
                         enter = fadeIn(animationSpec = effectsFloatSpec) +
                             expandHorizontally(
-                                animationSpec = smoothButtonSizeSpec,
+                                animationSpec = spatialSizeSpec,
                                 expandFrom = Alignment.Start,
                             ),
                         exit = fadeOut(animationSpec = effectsFloatSpec) +
                             shrinkHorizontally(
-                                animationSpec = smoothButtonSizeSpec,
+                                animationSpec = spatialSizeSpec,
                                 shrinkTowards = Alignment.Start,
                             ),
                     ) {

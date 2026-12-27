@@ -13,19 +13,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -33,14 +31,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -49,10 +43,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.material3.animateFloatingActionButton
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -186,7 +181,7 @@ fun SavedCitiesRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun SavedCitiesScreen(
     uiState: SavedCitiesUiState,
@@ -335,53 +330,49 @@ fun SavedCitiesScreen(
             )
         },
         floatingActionButton = {
-            val fabEffectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-            val fabSpatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-            AnimatedVisibility(
-                visible = !uiState.isLoading && uiState.cities.isNotEmpty(),
-                enter = fadeIn(animationSpec = fabEffectsSpec) +
-                    scaleIn(initialScale = 0.85f, animationSpec = fabSpatialSpec),
-                exit = fadeOut(animationSpec = fabEffectsSpec) +
-                    scaleOut(targetScale = 0.85f, animationSpec = fabSpatialSpec),
-            ) {
-                val addCityLabel = stringResource(R.string.saved_cities_add_city)
-                val addCityTooltip = stringResource(
-                    if (isDesktop) {
-                        R.string.saved_cities_add_city_tooltip
-                    } else {
-                        R.string.saved_cities_add_city
-                    },
-                )
-                val fabContent: @Composable () -> Unit = {
-                    ExtendedFloatingActionButton(
-                        onClick = onAddCityClick,
-                        expanded = isFabExpanded,
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Rounded.AddLocationAlt,
-                                contentDescription = null,
-                            )
-                        },
-                        text = {
-                            Text(
-                                text = addCityLabel,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                    )
-                }
-                if (isDesktop || !isFabExpanded) {
-                    AdaptivePlainTooltip(
-                        tooltipText = addCityTooltip,
-                        content = fabContent,
-                    )
+            val isFabVisible = !uiState.isLoading && uiState.cities.isNotEmpty()
+            val addCityLabel = stringResource(R.string.saved_cities_add_city)
+            val addCityTooltip = stringResource(
+                if (isDesktop) {
+                    R.string.saved_cities_add_city_tooltip
                 } else {
-                    fabContent()
-                }
+                    R.string.saved_cities_add_city
+                },
+            )
+            val fabContent: @Composable () -> Unit = {
+                ExtendedFloatingActionButton(
+                    onClick = onAddCityClick,
+                    expanded = isFabExpanded,
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Rounded.AddLocationAlt,
+                            contentDescription = null,
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = addCityLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier
+                        .animateFloatingActionButton(
+                            visible = isFabVisible,
+                            alignment = Alignment.BottomEnd,
+                        )
+                        .pointerHoverIcon(PointerIcon.Hand),
+                )
+            }
+            if (isDesktop || !isFabExpanded) {
+                AdaptivePlainTooltip(
+                    tooltipText = addCityTooltip,
+                    content = fabContent,
+                )
+            } else {
+                fabContent()
             }
         },
     ) { innerPadding ->
@@ -497,21 +488,26 @@ private fun SavedCitiesListContent(
     val activeLocale = remember(configuration) { configuration.locales[0] }
     val haptic = LocalHapticFeedback.current
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val extraHorizontalPadding = if (isMultiPane) {
-            0.dp
-        } else {
-            ((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp)
-        }
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(340.dp),
             state = gridState,
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxHeight()
+                .then(
+                    if (isMultiPane) {
+                        Modifier.fillMaxWidth()
+                    } else {
+                        Modifier.widthIn(max = 840.dp).fillMaxWidth()
+                    },
+                )
                 .consumeWindowInsets(contentPadding),
             contentPadding = contentPadding + PaddingValues(
-                start = horizontalPadding + extraHorizontalPadding,
-                end = if (isMultiPane) 0.dp else horizontalPadding + extraHorizontalPadding,
+                start = horizontalPadding,
+                end = if (isMultiPane) 0.dp else horizontalPadding,
                 top = 8.dp,
                 bottom = 96.dp,
             ),

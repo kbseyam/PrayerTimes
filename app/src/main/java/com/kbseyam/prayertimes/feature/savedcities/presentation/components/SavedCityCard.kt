@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.savedcities.presentation.components
 
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -40,8 +41,6 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -56,7 +55,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,7 +92,10 @@ import com.kbseyam.prayertimes.core.model.PrayerType
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
 import com.kbseyam.prayertimes.core.ui.components.AnimatedTimeRow
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveConnectedButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.NumberDigitRow
+import com.kbseyam.prayertimes.core.ui.components.defaultConnectedToggleButtonShapes
+import com.kbseyam.prayertimes.core.ui.components.rememberSunnyBadgeShape
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.prayer.CityLocalTimeRow
 import com.kbseyam.prayertimes.core.ui.prayer.HijriDatePartsRow
@@ -136,7 +137,9 @@ fun SavedCityCard(
     val city = citySchedule.city
     val schedule = citySchedule.schedule
 
-    val localizedCityName = city.getLocalizedName(activeLocale)
+    val localizedCityName = remember(city, activeLocale) {
+        city.getLocalizedName(activeLocale)
+    }
     val localizedCountryName = remember(city.country, activeLocale) {
         city.getLocalizedCountryName(activeLocale)
     }
@@ -174,6 +177,17 @@ fun SavedCityCard(
         }
     }
 
+    val sunnyBadgeShape = rememberSunnyBadgeShape()
+    val dayPhaseShape = if (dayPhaseIcon == Icons.Rounded.WbSunny) sunnyBadgeShape else CircleShape
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val bidiFormatter = remember(isRtl) { BidiFormatter.getInstance(isRtl) }
+    val wrappedCountryName = remember(bidiFormatter, localizedCountryName) {
+        bidiFormatter.unicodeWrap(localizedCountryName)
+    }
+    val wrappedCompactDate = remember(bidiFormatter, compactDate) {
+        bidiFormatter.unicodeWrap(compactDate)
+    }
+
     val cardColors = CardDefaults.elevatedCardColors(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -193,7 +207,7 @@ fun SavedCityCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = CircleShape,
+                    shape = dayPhaseShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     contentColor = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(40.dp),
@@ -247,8 +261,8 @@ fun SavedCityCard(
                         Text(
                             text = stringResource(
                                 R.string.saved_cities_bullet_format,
-                                localizedCountryName,
-                                compactDate,
+                                wrappedCountryName,
+                                wrappedCompactDate,
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -336,9 +350,9 @@ fun SavedCityCard(
                 val moveUpLabel = stringResource(R.string.saved_cities_move_up)
                 val moveDownLabel = stringResource(R.string.saved_cities_move_down)
                 val removeLabel = stringResource(R.string.saved_cities_remove)
-                val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-                val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
-                val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+                val leadingShapes = defaultConnectedToggleButtonShapes(index = 0, count = 3)
+                val middleShapes = defaultConnectedToggleButtonShapes(index = 1, count = 3)
+                val trailingShapes = defaultConnectedToggleButtonShapes(index = 2, count = 3)
                 val moveUpInteraction = remember { MutableInteractionSource() }
                 val moveDownInteraction = remember { MutableInteractionSource() }
                 val removeInteraction = remember { MutableInteractionSource() }
@@ -349,10 +363,7 @@ fun SavedCityCard(
                         .padding(top = 8.dp),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
-                    ButtonGroup(
-                        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
+                    ExpressiveConnectedButtonGroup {
                         customItem(
                             buttonGroupContent = {
                                 AdaptivePlainTooltip(
