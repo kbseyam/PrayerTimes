@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.monthlytimes.presentation
 
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -38,9 +39,8 @@ import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -50,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -77,6 +76,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -84,10 +84,13 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.CalculationConfig
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
+import com.kbseyam.prayertimes.core.ui.components.AnimatedRollingText
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveConnectedButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.FormFactorPreviews
+import com.kbseyam.prayertimes.core.ui.components.defaultConnectedToggleButtonShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
 import com.kbseyam.prayertimes.core.ui.model.displayNameResId
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
@@ -164,11 +167,12 @@ fun MonthlyPrayerTimesScreen(
 
     val compactSubtitle = if (isCompactHeight && uiState is MonthlyPrayerTimesUiState.Content) {
         val location = uiState.table.locationData
-        val cityName = remember(location, activeLocale, context) {
-            location.getLocalizedCityName(context)
+        val isRtl = layoutDirection == LayoutDirection.Rtl
+        val cityName = remember(location, activeLocale, context, isRtl) {
+            BidiFormatter.getInstance(isRtl).unicodeWrap(location.getLocalizedCityName(context))
         }
-        val countryName = remember(location, activeLocale, context) {
-            location.getLocalizedCountryName(context)
+        val countryName = remember(location, activeLocale, context, isRtl) {
+            BidiFormatter.getInstance(isRtl).unicodeWrap(location.getLocalizedCountryName(context))
         }
         stringResource(R.string.location_city_country_format, cityName, countryName)
     } else {
@@ -327,7 +331,6 @@ fun MonthlyPrayerTimesScreen(
                                 start = startInset + horizontalPadding,
                                 end = endInset + horizontalPadding,
                                 top = topInset + if (isCompactHeight) 4.dp else 8.dp,
-                                bottom = bottomInset + if (isCompactHeight) 8.dp else 16.dp,
                             ),
                     ) {
                         MonthlyHeaderCard(
@@ -353,7 +356,7 @@ fun MonthlyPrayerTimesScreen(
                             formatters = formatters,
                             listState = listState,
                             horizontalScrollState = horizontalScrollState,
-                            bottomContentPadding = 0.dp,
+                            bottomContentPadding = bottomInset + if (isCompactHeight) 8.dp else 16.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
@@ -392,11 +395,12 @@ private fun MonthlyHeaderCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val cityName = remember(table.locationData, locale, context) {
-        table.locationData.getLocalizedCityName(context)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val cityName = remember(table.locationData, locale, context, isRtl) {
+        BidiFormatter.getInstance(isRtl).unicodeWrap(table.locationData.getLocalizedCityName(context))
     }
-    val countryName = remember(table.locationData, locale, context) {
-        table.locationData.getLocalizedCountryName(context)
+    val countryName = remember(table.locationData, locale, context, isRtl) {
+        BidiFormatter.getInstance(isRtl).unicodeWrap(table.locationData.getLocalizedCountryName(context))
     }
     val locationLine = stringResource(
         R.string.location_city_country_format,
@@ -700,16 +704,14 @@ private fun MonthNavigationRow(
     val nextLabel = stringResource(R.string.monthly_times_next_month)
     val pickMonthHint = stringResource(R.string.monthly_times_pick_month_hint)
     val disabledIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-    val middleShapes = ButtonGroupDefaults.connectedMiddleButtonShapes()
-    val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
+    val leadingShapes = defaultConnectedToggleButtonShapes(index = 0, count = 3)
+    val middleShapes = defaultConnectedToggleButtonShapes(index = 1, count = 3)
+    val trailingShapes = defaultConnectedToggleButtonShapes(index = 2, count = 3)
     val prevInteractionSource = remember { MutableInteractionSource() }
     val pickerInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
 
-    ButtonGroup(
-        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ExpressiveConnectedButtonGroup(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -754,11 +756,17 @@ private fun MonthNavigationRow(
 
         customItem(
             buttonGroupContent = {
-                Surface(
+                Button(
                     onClick = onOpenMonthPicker,
-                    shape = middleShapes.shape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shapes = ButtonDefaults.shapes(
+                        shape = middleShapes.shape,
+                        pressedShape = middleShapes.pressedShape,
+                    ),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     interactionSource = pickerInteractionSource,
                     modifier = Modifier
                         .weight(1f)
@@ -773,7 +781,6 @@ private fun MonthNavigationRow(
                         .pointerHoverIcon(PointerIcon.Hand),
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -781,13 +788,14 @@ private fun MonthNavigationRow(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
                         ) {
-                            Text(
+                            AnimatedRollingText(
                                 text = primaryMonthTitle,
                                 style = MaterialTheme.typography.titleMediumEmphasized.withTabularFigures(),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
+                                label = "MonthlyPrimaryTitleAnimation",
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             Icon(
                                 imageVector = Icons.Rounded.ArrowDropDown,
@@ -796,13 +804,13 @@ private fun MonthNavigationRow(
                                 modifier = Modifier.size(18.dp),
                             )
                         }
-                        Text(
+                        AnimatedRollingText(
                             text = secondaryMonthRange,
                             style = MaterialTheme.typography.bodySmall.withTabularFigures(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
+                            label = "MonthlySecondaryRangeAnimation",
                         )
                     }
                 }

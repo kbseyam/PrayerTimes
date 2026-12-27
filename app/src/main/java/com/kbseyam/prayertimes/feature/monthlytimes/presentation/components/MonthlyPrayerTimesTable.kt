@@ -1,6 +1,5 @@
 package com.kbseyam.prayertimes.feature.monthlytimes.presentation.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -272,37 +271,38 @@ private fun MonthlyTableScrollIndicator(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(modifier = Modifier.width(DateColumnWidth))
-        Canvas(
+        Spacer(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 8.dp)
-                .height(3.dp),
-        ) {
-            val maxScroll = scrollState.maxValue.toFloat()
-            if (maxScroll <= 0f) return@Canvas
-            val radius = CornerRadius(size.height / 2f, size.height / 2f)
-            drawRoundRect(
-                color = trackColor,
-                size = size,
-                cornerRadius = radius,
-            )
-            val viewport = scrollState.viewportSize.toFloat().coerceAtLeast(1f)
-            val thumbFraction = (viewport / (viewport + maxScroll)).coerceIn(0.18f, 1f)
-            val thumbWidth = size.width * thumbFraction
-            val scrollFraction = (scrollState.value / maxScroll).coerceIn(0f, 1f)
-            val maxOffset = size.width - thumbWidth
-            val thumbX = if (layoutDirection == LayoutDirection.Ltr) {
-                maxOffset * scrollFraction
-            } else {
-                maxOffset * (1f - scrollFraction)
-            }
-            drawRoundRect(
-                color = thumbColor,
-                topLeft = Offset(thumbX, 0f),
-                size = Size(thumbWidth, size.height),
-                cornerRadius = radius,
-            )
-        }
+                .height(3.dp)
+                .drawBehind {
+                    val maxScroll = scrollState.maxValue.toFloat()
+                    if (maxScroll <= 0f) return@drawBehind
+                    val radius = CornerRadius(size.height / 2f, size.height / 2f)
+                    drawRoundRect(
+                        color = trackColor,
+                        size = size,
+                        cornerRadius = radius,
+                    )
+                    val viewport = scrollState.viewportSize.toFloat().coerceAtLeast(1f)
+                    val thumbFraction = (viewport / (viewport + maxScroll)).coerceIn(0.18f, 1f)
+                    val thumbWidth = size.width * thumbFraction
+                    val scrollFraction = (scrollState.value / maxScroll).coerceIn(0f, 1f)
+                    val maxOffset = size.width - thumbWidth
+                    val thumbX = if (layoutDirection == LayoutDirection.Ltr) {
+                        maxOffset * scrollFraction
+                    } else {
+                        maxOffset * (1f - scrollFraction)
+                    }
+                    drawRoundRect(
+                        color = thumbColor,
+                        topLeft = Offset(thumbX, 0f),
+                        size = Size(thumbWidth, size.height),
+                        cornerRadius = radius,
+                    )
+                },
+        )
     }
 }
 

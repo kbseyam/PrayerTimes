@@ -18,7 +18,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ScrollFieldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveScrollField
+import com.kbseyam.prayertimes.core.ui.components.expressiveScrollFieldColors
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveScrollFieldState
 import com.kbseyam.prayertimes.core.ui.prayer.formatLocalizedNumber
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
@@ -125,7 +125,7 @@ fun MonthYearPickerSheet(
     val selectedMonthLabel = monthLabels[monthState.selectedOption.coerceIn(0, monthLabels.lastIndex)]
     val monthA11y = stringResource(R.string.monthly_times_picker_month_a11y, selectedMonthLabel)
     val yearA11y = stringResource(R.string.monthly_times_picker_year_a11y, minYearText, maxYearText)
-    val fieldColors = ScrollFieldDefaults.colors(
+    val fieldColors = expressiveScrollFieldColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
         selectedContentColor = MaterialTheme.colorScheme.primary,
