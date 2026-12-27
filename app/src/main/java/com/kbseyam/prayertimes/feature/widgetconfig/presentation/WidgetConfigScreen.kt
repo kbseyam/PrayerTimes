@@ -15,7 +15,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +52,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -65,9 +63,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -138,9 +133,7 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveHorizontalFloatingTo
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveMediumTopAppBar
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
-import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
-import com.kbseyam.prayertimes.core.ui.components.ThemeOptionMiniPreview
-import com.kbseyam.prayertimes.core.ui.components.cardOptionConnectedToggleButtonShapes
+import com.kbseyam.prayertimes.core.ui.components.ThemeModeSelectorCard
 import com.kbseyam.prayertimes.core.ui.components.expressiveFloatingToolbarColors
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
@@ -152,7 +145,6 @@ import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.prayer.formatHijriDate
 import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
-import com.kbseyam.prayertimes.core.ui.theme.rememberPrayerTimesColorScheme
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 import com.kbseyam.prayertimes.widget.WidgetHeaderMode
 import com.kbseyam.prayertimes.widget.WidgetLayoutTier
@@ -1557,138 +1549,33 @@ private fun WidgetThemeSelectorCard(
     onSelectMode: (WidgetThemeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
-    val lightPreviewScheme = rememberPrayerTimesColorScheme(darkTheme = false)
-    val darkPreviewScheme = rememberPrayerTimesColorScheme(darkTheme = true)
-
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Column(modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
-                Text(
-                    text = stringResource(R.string.widget_config_theme_title),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.widget_config_theme_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    ThemeModeSelectorCard(
+        title = stringResource(R.string.widget_config_theme_title),
+        description = stringResource(R.string.widget_config_theme_desc),
+        items = WidgetThemeMode.entries,
+        selectedItem = selectedMode,
+        onSelectItem = onSelectMode,
+        itemDisplayName = { mode -> stringResource(mode.displayNameResId) },
+        itemShortName = { mode -> stringResource(mode.shortNameResId) },
+        itemIcon = { mode ->
+            when (mode) {
+                WidgetThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                WidgetThemeMode.LIGHT -> Icons.Rounded.LightMode
+                WidgetThemeMode.DARK -> Icons.Rounded.DarkMode
             }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            ExpressiveToggleButtonGroup(
-                items = WidgetThemeMode.entries,
-                selectedItem = selectedMode,
-                onSelectItem = onSelectMode,
-                itemLabel = { mode -> stringResource(mode.displayNameResId) },
-                haptic = haptic,
-                shapesForIndex = { index, count ->
-                    cardOptionConnectedToggleButtonShapes(index = index, count = count)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-            ) { mode, fullName, isSelected, shapes, interactionSource, onSelect, itemModifier ->
-                WidgetThemeOptionCard(
-                    mode = mode,
-                    fullName = fullName,
-                    isSelected = isSelected,
-                    shapes = shapes,
-                    interactionSource = interactionSource,
-                    lightPreviewScheme = lightPreviewScheme,
-                    darkPreviewScheme = darkPreviewScheme,
-                    onSelect = onSelect,
-                    modifier = itemModifier,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
+        },
+        isSystemSplit = { mode -> mode == WidgetThemeMode.SYSTEM },
+        isDark = { mode -> mode == WidgetThemeMode.DARK },
+        isHeaderHeading = true,
+        footer = {
             Text(
                 text = stringResource(selectedMode.descriptionResId),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun WidgetThemeOptionCard(
-    mode: WidgetThemeMode,
-    fullName: String,
-    isSelected: Boolean,
-    shapes: ToggleButtonShapes,
-    interactionSource: MutableInteractionSource,
-    lightPreviewScheme: ColorScheme,
-    darkPreviewScheme: ColorScheme,
-    onSelect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val shortName = stringResource(mode.shortNameResId)
-    val icon: ImageVector = when (mode) {
-        WidgetThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-        WidgetThemeMode.LIGHT -> Icons.Rounded.LightMode
-        WidgetThemeMode.DARK -> Icons.Rounded.DarkMode
-    }
-
-    ToggleButton(
-        checked = isSelected,
-        onCheckedChange = { onSelect() },
-        shapes = shapes,
-        interactionSource = interactionSource,
-        colors = ToggleButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        contentPadding = PaddingValues(8.dp),
-        modifier = modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .semantics {
-                contentDescription = fullName
-                role = Role.RadioButton
-            },
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ThemeOptionMiniPreview(
-                isSystemSplit = mode == WidgetThemeMode.SYSTEM,
-                isDark = mode == WidgetThemeMode.DARK,
-                modeIcon = icon,
-                isSelected = isSelected,
-                lightPreviewScheme = lightPreviewScheme,
-                darkPreviewScheme = darkPreviewScheme,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = shortName,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clearAndSetSemantics {},
-            )
-        }
-    }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
