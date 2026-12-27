@@ -131,7 +131,9 @@ internal fun getDateFormatterBundle(locale: Locale): DateFormatterBundle {
         .format(sampleDate)
     val monthIdx = formatted.indexOf("November").takeIf { it >= 0 }
         ?: formatted.indexOf(sampleDate.month.getDisplayName(JavaTextStyle.FULL, locale))
-    val dayIdx = formatted.indexOf("25")
+    val localizedDay = formatTwoDigits(sampleDate.dayOfMonth.toLong(), decimalStyle.zeroDigit)
+    val dayIdx = formatted.indexOf(localizedDay).takeIf { it >= 0 }
+        ?: formatted.indexOf("25")
     val isMonthFirst = (monthIdx < 0) || (dayIdx < 0) || (monthIdx < dayIdx)
     val created = DateFormatterBundle(
         hijriMonth = hijriMonth,

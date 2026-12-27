@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.core.ui.prayer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -30,5 +31,12 @@ class PrayerDisplayUtilsTest {
         assertEquals(first, second)
         assertTrue(first.contains("Dec"))
         assertTrue(first.contains("6"))
+    }
+
+    @Test
+    fun `getDateFormatterBundle detects day-first order for Arabic-Indic locale`() {
+        val arabicIndicLocale = Locale.forLanguageTag("ar-EG-u-nu-arab")
+        assertFalse(getDateFormatterBundle(arabicIndicLocale).isMonthFirst)
+        assertTrue(getDateFormatterBundle(Locale.US).isMonthFirst)
     }
 }
