@@ -198,6 +198,7 @@ class DataStoreManager @Inject constructor(
     }
 
     private fun mapSavedManualCity(preferences: Preferences): SavedManualCity? {
+        if (mapUserLocation(preferences).isAutoGps) return null
         val cityId = preferences[PreferencesKeys.MANUAL_CITY_ID] ?: return null
         val cityNameEn = preferences[PreferencesKeys.MANUAL_CITY_NAME_EN] ?: return null
         val countryCode = preferences[PreferencesKeys.MANUAL_CITY_COUNTRY_CODE] ?: return null
@@ -340,7 +341,7 @@ class DataStoreManager @Inject constructor(
             isAutoGps = isAutoGps,
         )
 
-        val savedManualCity = if (cachePrefs.contains("manual_city_id")) {
+        val savedManualCity = if (!isAutoGps && cachePrefs.contains("manual_city_id")) {
             val nameEn = cachePrefs.getString("manual_city_name_en", null)
             val countryCode = cachePrefs.getString("manual_city_country_code", null)
             val tz = cachePrefs.getString("manual_city_timezone_id", null)
@@ -491,16 +492,20 @@ class DataStoreManager @Inject constructor(
 
     suspend fun switchToManualModeCleared() {
         editUserPreferences { preferences ->
-            preferences.remove(PreferencesKeys.MANUAL_CITY_ID)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_AR)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_EN)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_COUNTRY_CODE)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_LATITUDE)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_LONGITUDE)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_ELEVATION)
-            preferences.remove(PreferencesKeys.MANUAL_CITY_TIMEZONE_ID)
+            clearManualCity(preferences)
             preferences[PreferencesKeys.IS_AUTO_GPS] = false
         }
+    }
+
+    private fun clearManualCity(preferences: MutablePreferences) {
+        preferences.remove(PreferencesKeys.MANUAL_CITY_ID)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_AR)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_NAME_EN)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_COUNTRY_CODE)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_LATITUDE)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_LONGITUDE)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_ELEVATION)
+        preferences.remove(PreferencesKeys.MANUAL_CITY_TIMEZONE_ID)
     }
 
     suspend fun updateLocation(
@@ -553,6 +558,9 @@ class DataStoreManager @Inject constructor(
         preferences[PreferencesKeys.TIMEZONE_ID] = userLocation.timeZoneId
         preferences[PreferencesKeys.IS_AUTO_GPS] = userLocation.isAutoGps
         preferences[PreferencesKeys.IS_CUSTOM_LOCATION] = !userLocation.isAutoGps
+        if (userLocation.isAutoGps) {
+            clearManualCity(preferences)
+        }
 
         val activeLocale = context.resources.configuration.locales[0]
         val currentMethod = preferences[PreferencesKeys.CALCULATION_METHOD]?.let { name ->

@@ -98,21 +98,45 @@ class DataStoreManagerTest {
     }
 
     @Test
-    fun switchToSavedManualCity_returnsFalseWhenEmptyAndRestoresCityWhenPresent() = runBlocking {
-        assertFalse(dataStoreManager.switchToSavedManualCity())
-
+    fun updateUserLocation_withAutoGpsClearsSavedManualCityInFlowAndCache() = runBlocking {
         dataStoreManager.selectManualCity(karachiCity)
+        assertEquals(karachiCity.id, dataStoreManager.userPreferencesFlow.first().savedManualCity?.cityId)
+
         dataStoreManager.updateUserLocation(
             UserLocation.MAKKAH_DEFAULT.copy(isAutoGps = true),
             triggerPresetPrompt = false,
         )
-        assertTrue(dataStoreManager.userLocationFlow.first().isAutoGps)
 
+        val updated = dataStoreManager.userPreferencesFlow.first()
+        assertTrue(updated.userLocation.isAutoGps)
+        assertNull(updated.savedManualCity)
+
+        val cached = dataStoreManager.getInitialUserPreferences()
+        assertTrue(cached.userLocation.isAutoGps)
+        assertNull(cached.savedManualCity)
+    }
+
+    @Test
+    fun switchToSavedManualCity_returnsFalseWhenEmptyOrAfterGpsAndRestoresCityWhenPresent() = runBlocking {
+        assertFalse(dataStoreManager.switchToSavedManualCity())
+
+        dataStoreManager.selectManualCity(karachiCity)
+        dataStoreManager.updateUserLocation(
+            UserLocation.MAKKAH_DEFAULT.copy(isAutoGps = false),
+            triggerPresetPrompt = false,
+        )
         assertTrue(dataStoreManager.switchToSavedManualCity())
         val restored = dataStoreManager.userLocationFlow.first()
         assertFalse(restored.isAutoGps)
         assertEquals("Karachi", restored.cityNameEn)
         assertEquals("PK", restored.countryCode)
+
+        dataStoreManager.updateUserLocation(
+            UserLocation.MAKKAH_DEFAULT.copy(isAutoGps = true),
+            triggerPresetPrompt = false,
+        )
+        assertFalse(dataStoreManager.switchToSavedManualCity())
+        assertNull(dataStoreManager.userPreferencesFlow.first().savedManualCity)
     }
 
     @Test

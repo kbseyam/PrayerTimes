@@ -101,6 +101,27 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun onToggleLocationMode_gpsFromManualLocation_clearsSavedManualCity() {
+        val manualCity = SavedManualCity(
+            cityId = 108410,
+            cityNameAr = "الرياض",
+            cityNameEn = "Riyadh",
+            countryCode = "SA",
+            latitude = 24.68773,
+            longitude = 46.72185,
+            elevation = 612,
+            timeZoneId = "Asia/Riyadh",
+        )
+        fakeRepository.setManualLocation(manualCity)
+        assertEquals(manualCity, viewModel.uiState.value.savedManualCity)
+
+        viewModel.onToggleLocationMode(false)
+
+        assertFalse(viewModel.uiState.value.isCustomLocation)
+        assertNull(viewModel.uiState.value.savedManualCity)
+    }
+
+    @Test
     fun getPresetForCountry_resolvesIsoCountryCodesAccurately() {
         val saPreset = SettingsViewModel.getPresetForCountry("", "SA")
         assertEquals(CalculationMethod.UMM_AL_QURA, saPreset.method)
@@ -304,6 +325,7 @@ private class FakeSettingsRepositoryForViewModel : SettingsRepository {
             } else {
                 val updatedLocation = UserLocation.MAKKAH_DEFAULT.copy(isAutoGps = true)
                 current.copy(
+                    savedManualCity = null,
                     userLocation = updatedLocation,
                     locationData = updatedLocation.toLocationData(),
                 )
