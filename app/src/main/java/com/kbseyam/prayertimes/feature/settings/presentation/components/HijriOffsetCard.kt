@@ -30,6 +30,8 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.prayer.isolateLtr
 import com.kbseyam.prayertimes.core.ui.theme.withTabularFigures
 
+private val HijriOffsets = listOf(-2, -1, 0, 1, 2)
+
 @Composable
 fun HijriOffsetCard(
     currentOffset: Int,
@@ -37,8 +39,6 @@ fun HijriOffsetCard(
     modifier: Modifier = Modifier,
     haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
-    val offsets = listOf(-2, -1, 0, 1, 2)
-
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -67,7 +67,7 @@ fun HijriOffsetCard(
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 ExpressiveToggleButtonGroup(
-                    items = offsets,
+                    items = HijriOffsets,
                     selectedItem = currentOffset,
                     onSelectItem = onUpdateOffset,
                     itemLabel = { offset ->

@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -240,7 +239,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (!uiState.isPresetMatched) {
-                item(key = "auto_config") {
+                item(key = "auto_config", contentType = "auto_config_card") {
                     val countryName = remember(uiState.locationData, activeLocale, context) {
                         uiState.locationData.getLocalizedCountryName(context)
                     }
@@ -259,7 +258,7 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "alarms_header") {
+            item(key = "alarms_header", contentType = "section_header") {
                 SectionHeader(
                     icon = Icons.Rounded.Notifications,
                     title = stringResource(R.string.settings_alarms_title),
@@ -267,7 +266,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "alarms_card") {
+            item(key = "alarms_card", contentType = "alarms_card") {
                 AlarmSettingsNavigationCard(
                     onClick = onNavigateToAlarmSettings,
                     haptic = haptic,
@@ -275,7 +274,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "calculation_header") {
+            item(key = "calculation_header", contentType = "section_header") {
                 SectionHeader(
                     icon = Icons.Rounded.Tune,
                     title = stringResource(R.string.settings_section_calculation),
@@ -283,7 +282,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "calculation_grid") {
+            item(key = "calculation_grid", contentType = "calculation_grid") {
                 AdaptiveGrid(
                     minCellWidth = 340.dp,
                     rowGap = 16.dp,
@@ -312,7 +311,7 @@ fun SettingsScreen(
                 }
             }
 
-            item(key = "hijri_header") {
+            item(key = "hijri_header", contentType = "section_header") {
                 SectionHeader(
                     icon = Icons.Rounded.CalendarMonth,
                     title = stringResource(R.string.settings_section_hijri),
@@ -320,7 +319,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "hijri_card") {
+            item(key = "hijri_card", contentType = "hijri_card") {
                 HijriOffsetCard(
                     currentOffset = uiState.hijriOffsetDays,
                     onUpdateOffset = onUpdateHijriOffset,
@@ -329,7 +328,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "location_header") {
+            item(key = "location_header", contentType = "section_header") {
                 SectionHeader(
                     icon = Icons.Rounded.LocationOn,
                     title = stringResource(R.string.settings_section_location),
@@ -337,7 +336,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "location_card") {
+            item(key = "location_card", contentType = "location_card") {
                 LocationModeCard(
                     locationData = uiState.locationData,
                     savedManualCity = uiState.savedManualCity,
@@ -355,7 +354,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "appearance_header") {
+            item(key = "appearance_header", contentType = "section_header") {
                 SectionHeader(
                     icon = Icons.Rounded.Contrast,
                     title = stringResource(R.string.settings_section_appearance),
@@ -363,7 +362,7 @@ fun SettingsScreen(
                 )
             }
 
-            item(key = "appearance_card") {
+            item(key = "appearance_card", contentType = "appearance_card") {
                 ThemeSelectionCard(
                     selectedTheme = uiState.darkThemeConfig,
                     onSelectTheme = onSelectDarkTheme,

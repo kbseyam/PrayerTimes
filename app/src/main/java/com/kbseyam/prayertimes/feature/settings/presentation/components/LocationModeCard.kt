@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.feature.settings.presentation.components
 
 import android.content.Context
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -54,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
@@ -68,6 +71,8 @@ import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCountryName
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
 import java.util.Locale
+
+private val LocationModeOptions = listOf(false, true)
 
 @Composable
 fun LocationModeCard(
@@ -84,6 +89,9 @@ fun LocationModeCard(
     context: Context = LocalContext.current,
     activeLocale: Locale = LocalConfiguration.current.locales[0],
 ) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val bidiFormatter = remember(isRtl) { BidiFormatter.getInstance(isRtl) }
+
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -107,11 +115,11 @@ fun LocationModeCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            val currentCityName = remember(locationData, activeLocale, context) {
-                locationData.getLocalizedCityName(context)
+            val currentCityName = remember(locationData, activeLocale, context, bidiFormatter) {
+                bidiFormatter.unicodeWrap(locationData.getLocalizedCityName(context))
             }
-            val currentCountryName = remember(locationData, activeLocale, context) {
-                locationData.getLocalizedCountryName(context)
+            val currentCountryName = remember(locationData, activeLocale, context, bidiFormatter) {
+                bidiFormatter.unicodeWrap(locationData.getLocalizedCountryName(context))
             }
             Text(
                 text = stringResource(
@@ -135,7 +143,7 @@ fun LocationModeCard(
             }
 
             ExpressiveToggleButtonGroup(
-                items = listOf(false, true),
+                items = LocationModeOptions,
                 selectedItem = isCustomLocation,
                 onSelectItem = onToggleLocationMode,
                 itemLabel = { useCustom -> if (useCustom) customLabel else gpsLabel },
@@ -196,11 +204,11 @@ fun LocationModeCard(
                 exit = fadeOut(animationSpec = effectsFloatSpec) +
                     shrinkVertically(animationSpec = spatialSizeSpec),
             ) {
-                val manualCityName = remember(savedManualCity, activeLocale) {
-                    savedManualCity?.getLocalizedCityName(activeLocale)
+                val manualCityName = remember(savedManualCity, activeLocale, bidiFormatter) {
+                    savedManualCity?.getLocalizedCityName(activeLocale)?.let(bidiFormatter::unicodeWrap)
                 }
-                val manualCountryName = remember(savedManualCity, activeLocale) {
-                    savedManualCity?.getLocalizedCountryName(activeLocale)
+                val manualCountryName = remember(savedManualCity, activeLocale, bidiFormatter) {
+                    savedManualCity?.getLocalizedCountryName(activeLocale)?.let(bidiFormatter::unicodeWrap)
                 }
                 val manualCityText = if (manualCityName != null) {
                     if (!manualCountryName.isNullOrBlank()) {

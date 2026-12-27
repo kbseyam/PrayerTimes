@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.settings.presentation.components
 
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -36,6 +38,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -44,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.AsrJuristic
@@ -62,6 +66,10 @@ fun AutoConfigurationCard(
     haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
     val resolvedCountryName = countryName.ifBlank { stringResource(R.string.unknown_country) }
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val wrappedCountryName = remember(resolvedCountryName, isRtl) {
+        BidiFormatter.getInstance(isRtl).unicodeWrap(resolvedCountryName)
+    }
     val methodName = stringResource(recommendedPreset.method.displayNameResId)
     val madhabName = stringResource(recommendedPreset.madhab.displayNameResId)
 
@@ -100,7 +108,7 @@ fun AutoConfigurationCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.settings_auto_configure_desc, resolvedCountryName),
+                text = stringResource(R.string.settings_auto_configure_desc, wrappedCountryName),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -167,7 +175,7 @@ fun AutoConfigurationCard(
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
-                                text = stringResource(R.string.settings_preset_matched, resolvedCountryName),
+                                text = stringResource(R.string.settings_preset_matched, wrappedCountryName),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -187,7 +195,7 @@ fun AutoConfigurationCard(
                             .pointerHoverIcon(PointerIcon.Hand),
                     ) {
                         Text(
-                            text = stringResource(R.string.settings_auto_configure_button, resolvedCountryName),
+                            text = stringResource(R.string.settings_auto_configure_button, wrappedCountryName),
                             style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
