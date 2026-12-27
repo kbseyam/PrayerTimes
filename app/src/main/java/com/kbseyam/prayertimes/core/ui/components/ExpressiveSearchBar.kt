@@ -16,6 +16,7 @@ import androidx.compose.material3.AppBarWithSearchColors
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
@@ -28,7 +29,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -37,6 +40,50 @@ private val SearchBarAsTopBarPadding = 8.dp
 private val AppBarWithSearchHorizontalPadding = 4.dp
 private val AppBarWithSearchVerticalPadding = 4.dp
 private val SearchBarMaxWidth = 720.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun expressiveSearchBarColors(
+    containerColor: Color = Color.Unspecified,
+    dividerColor: Color = Color.Unspecified,
+    inputFieldColors: TextFieldColors? = null,
+): SearchBarColors {
+    val defaults = SearchBarDefaults.colors()
+    return SearchBarDefaults.colors(
+        containerColor = containerColor.takeOrElse { defaults.containerColor },
+        dividerColor = dividerColor.takeOrElse { defaults.dividerColor },
+        inputFieldColors = inputFieldColors ?: defaults.inputFieldColors,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun expressiveAppBarWithSearchColors(
+    searchBarColors: SearchBarColors = expressiveSearchBarColors(),
+    scrolledSearchBarContainerColor: Color = Color.Unspecified,
+    appBarContainerColor: Color = Color.Unspecified,
+    scrolledAppBarContainerColor: Color = Color.Unspecified,
+    appBarNavigationIconColor: Color = Color.Unspecified,
+    appBarActionIconColor: Color = Color.Unspecified,
+): AppBarWithSearchColors {
+    val defaults = SearchBarDefaults.appBarWithSearchColors()
+    return SearchBarDefaults.appBarWithSearchColors(
+        searchBarColors = searchBarColors,
+        scrolledSearchBarContainerColor = scrolledSearchBarContainerColor.takeOrElse {
+            defaults.scrolledSearchBarContainerColor
+        },
+        appBarContainerColor = appBarContainerColor.takeOrElse { defaults.appBarContainerColor },
+        scrolledAppBarContainerColor = scrolledAppBarContainerColor.takeOrElse {
+            defaults.scrolledAppBarContainerColor
+        },
+        appBarNavigationIconColor = appBarNavigationIconColor.takeOrElse {
+            defaults.appBarNavigationIconColor
+        },
+        appBarActionIconColor = appBarActionIconColor.takeOrElse {
+            defaults.appBarActionIconColor
+        },
+    )
+}
 
 @Composable
 fun rememberExpressiveSearchBarState(
@@ -58,7 +105,7 @@ fun ExpressiveAppBarWithSearch(
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable (RowScope.() -> Unit)? = null,
     shape: Shape = SearchBarDefaults.inputFieldShape,
-    colors: AppBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(),
+    colors: AppBarWithSearchColors = expressiveAppBarWithSearchColors(),
     contentPadding: PaddingValues = SearchBarDefaults.AppBarContentPadding,
     windowInsets: WindowInsets = SearchBarDefaults.windowInsets,
 ) {

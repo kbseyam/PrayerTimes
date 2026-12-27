@@ -10,6 +10,18 @@ import androidx.compose.material3.ScrollFieldState
 import androidx.compose.material3.rememberScrollFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+
+@Composable
+fun expressiveScrollFieldColors(
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    selectedContentColor: Color = Color.Unspecified,
+): ScrollFieldColors = ScrollFieldDefaults.colors(
+    containerColor = containerColor,
+    contentColor = contentColor,
+    selectedContentColor = selectedContentColor,
+)
 
 @Composable
 fun rememberExpressiveScrollFieldState(
