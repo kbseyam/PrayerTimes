@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -95,12 +94,15 @@ import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
 import com.kbseyam.prayertimes.core.model.PermissionStatus
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveContainedLoadingIndicator
+import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.StatusBarProtection
 import com.kbseyam.prayertimes.core.ui.components.evaluateLocationPermissionStatus
+import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.findActivity
 import com.kbseyam.prayertimes.core.ui.components.openAppDetailsSettings
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.components.rememberLocationPermissionController
 import com.kbseyam.prayertimes.core.ui.theme.PrayerTimesTheme
@@ -451,44 +453,45 @@ private fun LowAccuracyBanner(
         exit = shrinkVertically(animationSpec = spatialSizeSpec) + fadeOut(animationSpec = effectsFloatSpec),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Surface(
+        ExpressiveSegmentedListItem(
             onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             },
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier
-                .pointerHoverIcon(PointerIcon.Hand)
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                },
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
+            colors = expressiveSegmentedColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                leadingContentColor = MaterialTheme.colorScheme.onErrorContainer,
+                trailingContentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            leadingContent = {
                 Icon(
                     imageVector = Icons.Rounded.WarningAmber,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.qibla_low_accuracy_banner),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            },
+            trailingContent = {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
-            }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                },
+        ) {
+            Text(
+                text = stringResource(R.string.qibla_low_accuracy_banner),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

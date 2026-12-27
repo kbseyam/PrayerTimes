@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.feature.qibla.presentation.components
 
 import android.content.Context
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -44,9 +45,11 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.LocationData
@@ -76,11 +79,13 @@ fun QiblaLocationCard(
     isDesktop: Boolean = rememberIsDesktopEnvironment(),
     context: Context = LocalContext.current,
 ) {
-    val cityName = remember(locationData, activeLocale, context) {
-        locationData.getLocalizedCityName(context)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val bidiFormatter = remember(isRtl) { BidiFormatter.getInstance(isRtl) }
+    val cityName = remember(locationData, activeLocale, context, bidiFormatter) {
+        bidiFormatter.unicodeWrap(locationData.getLocalizedCityName(context))
     }
-    val countryName = remember(locationData, activeLocale, context) {
-        locationData.getLocalizedCountryName(context)
+    val countryName = remember(locationData, activeLocale, context, bidiFormatter) {
+        bidiFormatter.unicodeWrap(locationData.getLocalizedCountryName(context))
     }
     val locationText = stringResource(
         R.string.location_city_country_format,
@@ -226,11 +231,12 @@ fun QiblaLocationCard(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(
+                            AnimatedRollingText(
                                 text = accuracyLabel,
                                 style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
+                                color = badgeContentColor,
                                 overflow = TextOverflow.Ellipsis,
+                                label = "QiblaAccuracyLabelAnimation",
                             )
                         }
                     }
