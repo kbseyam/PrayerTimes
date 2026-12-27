@@ -316,8 +316,9 @@ fun PrayerTimesScreen(
 
                 ExpressivePullToRefreshBox(
                     isRefreshing = uiState.isLoadingLocation,
+                    enabled = !isCustomLocation,
                     onRefresh = {
-                        if (!uiState.isLoadingLocation) {
+                        if (!uiState.isLoadingLocation && !isCustomLocation) {
                             handleRefreshLocationClick()
                         }
                     },
