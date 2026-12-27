@@ -1,6 +1,7 @@
 package com.kbseyam.prayertimes.feature.citysearch.presentation
 
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.window.core.layout.WindowSizeClass
@@ -101,6 +102,8 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListGap
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.TooltipIconButton
 import com.kbseyam.prayertimes.core.ui.components.calculateAdaptiveColumnCount
+import com.kbseyam.prayertimes.core.ui.components.expressiveAppBarWithSearchColors
+import com.kbseyam.prayertimes.core.ui.components.expressiveSearchBarColors
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
 import com.kbseyam.prayertimes.core.ui.components.rememberCookie9SidedBadgeShape
@@ -477,10 +480,14 @@ private fun CitySearchEmptyState(
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        val wrappedQuery = remember(debouncedQuery, liveQuery, isRtl) {
+            BidiFormatter.getInstance(isRtl).unicodeWrap(debouncedQuery.ifBlank { liveQuery })
+        }
         Text(
             text = stringResource(
                 R.string.city_search_empty,
-                debouncedQuery.ifBlank { liveQuery },
+                wrappedQuery,
             ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -540,13 +547,13 @@ private fun CitySearchTopBar(
             R.string.city_search_label
         },
     )
-    val appBarColors = SearchBarDefaults.appBarWithSearchColors(
+    val appBarColors = expressiveAppBarWithSearchColors(
         appBarContainerColor = if (isScrolled) {
             MaterialTheme.colorScheme.surfaceContainer
         } else {
             MaterialTheme.colorScheme.surface
         },
-        searchBarColors = SearchBarDefaults.colors(
+        searchBarColors = expressiveSearchBarColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
     )
@@ -646,7 +653,9 @@ private fun CityResultItem(
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
 ) {
-    val localizedCityName = city.getLocalizedName(activeLocale)
+    val localizedCityName = remember(city, activeLocale) {
+        city.getLocalizedName(activeLocale)
+    }
     val localizedCountryName = remember(city.country, activeLocale) {
         city.getLocalizedCountryName(activeLocale)
     }
