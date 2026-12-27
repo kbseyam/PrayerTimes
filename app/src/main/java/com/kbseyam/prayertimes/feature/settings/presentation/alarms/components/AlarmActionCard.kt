@@ -53,7 +53,7 @@ fun AlarmActionCard(
         MaterialTheme.colorScheme.onSurface
     }
     val iconTint = if (isErrorTone) {
-        MaterialTheme.colorScheme.error
+        MaterialTheme.colorScheme.onErrorContainer
     } else {
         MaterialTheme.colorScheme.primary
     }

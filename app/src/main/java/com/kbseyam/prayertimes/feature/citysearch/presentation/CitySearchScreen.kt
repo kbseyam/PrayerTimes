@@ -578,7 +578,6 @@ private fun CitySearchTopBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = backLabel,
-                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

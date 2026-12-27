@@ -1805,7 +1805,7 @@ private fun WidgetDisplayToggleRow(
             supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
             selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedLeadingContentColor = MaterialTheme.colorScheme.primary,
+            selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         leadingContent = {
@@ -2016,7 +2016,6 @@ private fun WidgetCityOptionRow(
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp),
                 )
             }

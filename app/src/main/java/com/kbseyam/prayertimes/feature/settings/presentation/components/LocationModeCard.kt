@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -165,11 +166,7 @@ fun LocationModeCard(
                     if (!useCustom && isFetchingGps) {
                         ExpressiveCircularWavyProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
+                            color = LocalContentColor.current,
                             trackColor = Color.Transparent,
                             stroke = gpsLoadingStroke,
                             trackStroke = gpsLoadingStroke,
@@ -296,7 +293,6 @@ fun LocationModeCard(
                         Icon(
                             imageVector = Icons.Rounded.Warning,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
