@@ -612,11 +612,7 @@ private fun MonthlyHeaderCard(
                             onClick = onCurrentMonth,
                             shapes = ButtonDefaults.shapes(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .pointerHoverIcon(PointerIcon.Hand)
-                                .semantics {
-                                    onClick(label = todayActionLabel, action = null)
-                                },
+                            modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Today,
@@ -625,9 +621,10 @@ private fun MonthlyHeaderCard(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = stringResource(R.string.monthly_times_current_month),
+                                text = todayActionLabel,
                                 style = MaterialTheme.typography.labelMediumEmphasized,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
