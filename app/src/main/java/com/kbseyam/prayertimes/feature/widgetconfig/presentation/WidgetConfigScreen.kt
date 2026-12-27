@@ -2,6 +2,7 @@ package com.kbseyam.prayertimes.feature.widgetconfig.presentation
 
 import android.content.Context
 import android.content.res.Configuration
+import android.text.BidiFormatter
 import android.text.format.DateFormat
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
@@ -17,7 +18,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -55,8 +55,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +63,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.rememberFloatingToolbarState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -135,7 +132,6 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import com.kbseyam.prayertimes.R
 import com.kbseyam.prayertimes.core.model.DailyPrayerSchedule
-import com.kbseyam.prayertimes.core.ui.components.AdaptiveGrid
 import com.kbseyam.prayertimes.core.ui.components.AdaptivePlainTooltip
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveCircularWavyProgressIndicator
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveHorizontalFloatingToolbar
@@ -145,8 +141,11 @@ import com.kbseyam.prayertimes.core.ui.components.ExpressiveSegmentedListItem
 import com.kbseyam.prayertimes.core.ui.components.ExpressiveToggleButtonGroup
 import com.kbseyam.prayertimes.core.ui.components.ThemeOptionMiniPreview
 import com.kbseyam.prayertimes.core.ui.components.cardOptionConnectedToggleButtonShapes
+import com.kbseyam.prayertimes.core.ui.components.expressiveFloatingToolbarColors
 import com.kbseyam.prayertimes.core.ui.components.expressiveSegmentedColors
 import com.kbseyam.prayertimes.core.ui.components.plus
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveFloatingToolbarExitAlwaysScrollBehavior
+import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveFloatingToolbarState
 import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedShapes
 import com.kbseyam.prayertimes.core.ui.components.rememberIsDesktopEnvironment
 import com.kbseyam.prayertimes.core.ui.model.getLocalizedCityName
@@ -222,9 +221,8 @@ fun WidgetConfigScreen(
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val isTouchExplorationEnabled = rememberIsTouchExplorationEnabled()
-    val toolbarState = rememberFloatingToolbarState()
-    val exitToolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
-        exitDirection = FloatingToolbarExitDirection.Bottom,
+    val toolbarState = rememberExpressiveFloatingToolbarState()
+    val exitToolbarScrollBehavior = rememberExpressiveFloatingToolbarExitAlwaysScrollBehavior(
         state = toolbarState,
     )
     val toolbarScrollBehavior = exitToolbarScrollBehavior.takeUnless {
@@ -332,7 +330,7 @@ fun WidgetConfigScreen(
             ExpressiveHorizontalFloatingToolbar(
                 expanded = true,
                 scrollBehavior = toolbarScrollBehavior,
-                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                colors = expressiveFloatingToolbarColors(
                     toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ),
             ) {
@@ -668,7 +666,9 @@ private fun WidgetLivePreviewSection(
                 isTomorrow = false,
             )
     }
-    val previewCityName = schedule?.locationData?.getLocalizedCityName(context) ?: fallbackCityName
+    val previewCityName = remember(context, schedule?.locationData, fallbackCityName, configuration) {
+        schedule?.locationData?.getLocalizedCityName(context) ?: fallbackCityName
+    }
     val previewHijriDate = remember(context, schedule?.hijrahDate, activeLocale) {
         formatHijriDate(context, schedule?.hijrahDate, activeLocale)
     }
@@ -755,8 +755,8 @@ private fun WidgetLivePreviewSection(
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.widget_config_preview_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
@@ -1903,62 +1903,46 @@ private fun WidgetCitySelectorCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             val optionCount = 1 + savedCities.size
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val isSingleColumn = !((optionCount > 1) && (maxWidth >= 560.dp))
-                val columnGapDp = if (isSingleColumn) 0.dp else 8.dp
-                val minCellWidth = if (isSingleColumn) {
-                    maxWidth
-                } else {
-                    ((maxWidth - columnGapDp) / 2f - 1.dp).coerceAtLeast(1.dp)
-                }
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val wrappedPrimaryLabel = remember(resolvedPrimaryLabel, isRtl) {
+                BidiFormatter.getInstance(isRtl).unicodeWrap(resolvedPrimaryLabel)
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ExpressiveSegmentedListGap),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+            ) {
+                val isPrimarySelected = (selectedCityId == null) ||
+                    savedCities.none { it.id == selectedCityId }
+                WidgetCityOptionRow(
+                    title = stringResource(R.string.widget_config_city_primary),
+                    subtitle = stringResource(R.string.widget_config_city_primary_desc, wrappedPrimaryLabel),
+                    icon = Icons.Rounded.MyLocation,
+                    isSelected = isPrimarySelected,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectCity(null)
+                    },
+                    segmentIndex = 0,
+                    segmentCount = optionCount,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
-                AdaptiveGrid(
-                    minCellWidth = minCellWidth,
-                    rowGap = ExpressiveSegmentedListGap,
-                    columnGap = columnGapDp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableGroup(),
-                ) {
-                    val isPrimarySelected = (selectedCityId == null) ||
-                        savedCities.none { it.id == selectedCityId }
+                savedCities.forEachIndexed { index, city ->
                     WidgetCityOptionRow(
-                        title = stringResource(R.string.widget_config_city_primary),
-                        subtitle = stringResource(R.string.widget_config_city_primary_desc, resolvedPrimaryLabel),
-                        icon = Icons.Rounded.MyLocation,
-                        isSelected = isPrimarySelected,
+                        title = city.name,
+                        subtitle = city.countryName,
+                        icon = Icons.Rounded.LocationCity,
+                        isSelected = selectedCityId == city.id,
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectCity(null)
+                            onSelectCity(city.id)
                         },
-                        segmentIndex = 0,
-                        segmentCount = if (isSingleColumn) optionCount else (optionCount + 1) / 2,
+                        segmentIndex = index + 1,
+                        segmentCount = optionCount,
                         modifier = Modifier.fillMaxWidth(),
                     )
-
-                    savedCities.forEachIndexed { index, city ->
-                        val itemIndex = index + 1
-                        val itemColumn = itemIndex % 2
-                        val segmentIndex = if (isSingleColumn) itemIndex else itemIndex / 2
-                        val segmentCount = if (isSingleColumn) {
-                            optionCount
-                        } else {
-                            (optionCount - itemColumn + 1) / 2
-                        }
-                        WidgetCityOptionRow(
-                            title = city.name,
-                            subtitle = city.countryName,
-                            icon = Icons.Rounded.LocationCity,
-                            isSelected = selectedCityId == city.id,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectCity(city.id)
-                            },
-                            segmentIndex = segmentIndex,
-                            segmentCount = segmentCount,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                 }
             }
 
