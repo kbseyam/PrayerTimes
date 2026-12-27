@@ -9,6 +9,7 @@ import androidx.compose.material3.ButtonGroupScope
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
@@ -44,7 +45,9 @@ fun defaultConnectedToggleButtonShapes(
     index: Int,
     count: Int,
 ): ToggleButtonShapes = when {
-    count <= 1 -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+    count <= 1 -> ButtonGroupDefaults.connectedMiddleButtonShapes(
+        shape = ShapeDefaults.Full,
+    )
     index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
     index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
@@ -117,23 +120,12 @@ fun <T> ExpressiveToggleButtonGroup(
         itemModifier: Modifier,
     ) -> Unit,
 ) {
-    val resolvedItems = items.mapIndexed { index, item ->
-        Triple(
-            item,
-            itemLabel(item),
-            shapesForIndex(index, items.size),
-        )
-    }
-
     ButtonGroup(
         overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(menuState = it) },
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         modifier = modifier,
     ) {
-        resolvedItems.forEach { triple ->
-            val item = triple.first
-            val label = triple.second
-            val buttonShapes = triple.third
+        items.forEachIndexed { index, item ->
             val isSelected = item == selectedItem
             val handleSelect = {
                 if (!isSelected) {
@@ -143,6 +135,8 @@ fun <T> ExpressiveToggleButtonGroup(
             }
             customItem(
                 buttonGroupContent = {
+                    val label = itemLabel(item)
+                    val buttonShapes = shapesForIndex(index, items.size)
                     val interactionSource = remember { MutableInteractionSource() }
                     buttonContent(
                         item,
@@ -161,6 +155,7 @@ fun <T> ExpressiveToggleButtonGroup(
                     )
                 },
                 menuContent = { menuState ->
+                    val label = itemLabel(item)
                     DropdownMenuItem(
                         text = {
                             Text(
