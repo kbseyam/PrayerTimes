@@ -4,8 +4,7 @@ import android.content.res.Configuration
 import android.text.BidiFormatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -27,12 +26,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -66,6 +63,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -148,12 +146,6 @@ fun SavedCityCard(
     val colorAnimationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
-    val smoothButtonSizeSpec = remember {
-        spring<IntSize>(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        )
-    }
 
     val containerColorState = animateColorAsState(
         targetValue = if (isSelectedInPane) {
@@ -178,7 +170,7 @@ fun SavedCityCard(
     }
 
     val sunnyBadgeShape = rememberSunnyBadgeShape()
-    val dayPhaseShape = if (dayPhaseIcon == Icons.Rounded.WbSunny) sunnyBadgeShape else CircleShape
+    val dayPhaseShape = if (dayPhaseIcon == Icons.Rounded.WbSunny) sunnyBadgeShape else MaterialTheme.shapes.full
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val bidiFormatter = remember(isRtl) { BidiFormatter.getInstance(isRtl) }
     val wrappedCountryName = remember(bidiFormatter, localizedCountryName) {
@@ -316,17 +308,20 @@ fun SavedCityCard(
                     )
                     if (!isEditMode && showFullGrid) {
                         if (isExpandableInline) {
+                            val expandRotation = animateFloatAsState(
+                                targetValue = if (isExpanded) 180f else 0f,
+                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                label = "SavedCityExpandRotation",
+                            )
                             Icon(
-                                imageVector = if (isExpanded) {
-                                    Icons.Rounded.ExpandLess
-                                } else {
-                                    Icons.Rounded.ExpandMore
-                                },
+                                imageVector = Icons.Rounded.ExpandMore,
                                 contentDescription = stringResource(
                                     if (isExpanded) R.string.saved_cities_collapse else R.string.saved_cities_expand,
                                 ),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .graphicsLayer { rotationZ = expandRotation.value },
                             )
                         } else {
                             Icon(
@@ -593,12 +588,12 @@ fun SavedCityCard(
                             visible = !citySchedule.isPrimaryCity,
                             enter = fadeIn(animationSpec = effectsFloatSpec) +
                                 expandHorizontally(
-                                    animationSpec = smoothButtonSizeSpec,
+                                    animationSpec = spatialSizeSpec,
                                     expandFrom = Alignment.Start,
                                 ),
                             exit = fadeOut(animationSpec = effectsFloatSpec) +
                                 shrinkHorizontally(
-                                    animationSpec = smoothButtonSizeSpec,
+                                    animationSpec = spatialSizeSpec,
                                     shrinkTowards = Alignment.Start,
                                 ),
                         ) {
@@ -917,7 +912,8 @@ private fun PrayerMiniTile(
                 if (isNext) {
                     val strokePx = 1.dp.toPx()
                     val halfStroke = strokePx / 2f
-                    val radiusPx = (12.dp.toPx() - halfStroke).coerceAtLeast(0f)
+                    val baseRadius = tileShape.topStart.toPx(size, this)
+                    val radiusPx = (baseRadius - halfStroke).coerceAtLeast(0f)
                     val borderTopLeft = Offset(halfStroke, halfStroke)
                     val borderSize = Size(size.width - strokePx, size.height - strokePx)
                     val borderCornerRadius = CornerRadius(radiusPx, radiusPx)
