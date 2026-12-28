@@ -212,7 +212,7 @@ fun QiblaCompassDial(
     val alignmentTracker = remember { AlignmentHapticTracker() }
     LaunchedEffect(isAligned) {
         if (isAligned && !alignmentTracker.wasAligned) {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
         }
         alignmentTracker.wasAligned = isAligned
     }

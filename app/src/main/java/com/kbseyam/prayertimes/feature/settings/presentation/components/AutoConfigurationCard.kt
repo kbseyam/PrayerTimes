@@ -186,7 +186,7 @@ fun AutoConfigurationCard(
                 } else {
                     Button(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             onAutoConfigure()
                         },
                         shapes = ButtonDefaults.shapes(),

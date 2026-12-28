@@ -29,8 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +55,7 @@ internal fun <T> SettingsDropdownCard(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
     val selectedText = stringResource(entryLabelResId(selectedEntry))
     val textFieldState = rememberTextFieldState(initialText = selectedText)
     LaunchedEffect(selectedText) {
@@ -118,7 +121,10 @@ internal fun <T> SettingsDropdownCard(
                             ExpressiveSelectableDropdownMenuItem(
                                 selected = isSelected,
                                 onClick = {
-                                    onSelectEntry(entry)
+                                    if (!isSelected) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                        onSelectEntry(entry)
+                                    }
                                     expanded = false
                                 },
                                 text = {

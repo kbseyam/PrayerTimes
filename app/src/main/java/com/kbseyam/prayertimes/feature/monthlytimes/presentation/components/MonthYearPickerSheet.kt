@@ -27,8 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -131,6 +133,7 @@ fun MonthYearPickerSheet(
         selectedContentColor = MaterialTheme.colorScheme.primary,
     )
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<androidx.compose.ui.graphics.Color>()
+    val haptic = LocalHapticFeedback.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -271,6 +274,7 @@ fun MonthYearPickerSheet(
                     }
                     Button(
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             val chosenMonth = monthState.targetOption.coerceIn(0, 11) + 1
                             val chosenYear = years[yearState.targetOption.coerceIn(0, years.lastIndex)]
                             when (calendarMode) {

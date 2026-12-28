@@ -76,8 +76,11 @@ fun MasterNotificationCard(
     ExpressiveSegmentedListItem(
         checked = effectiveChecked,
         onCheckedChange = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onToggle(!isEnabled)
+            val nextEnabled = !isEnabled
+            haptic.performHapticFeedback(
+                if (nextEnabled) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+            )
+            onToggle(nextEnabled)
         },
         enabled = enabled,
         shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),

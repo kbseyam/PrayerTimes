@@ -370,7 +370,7 @@ fun SavedCityCard(
                                 ) {
                                     FilledTonalIconButton(
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                             onMoveUp()
                                         },
                                         enabled = canMoveUp,
@@ -401,7 +401,7 @@ fun SavedCityCard(
                                         )
                                     },
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                         onMoveUp()
                                         menuState.dismiss()
                                     },
@@ -419,7 +419,7 @@ fun SavedCityCard(
                                 ) {
                                     FilledTonalIconButton(
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                             onMoveDown()
                                         },
                                         enabled = canMoveDown,
@@ -450,7 +450,7 @@ fun SavedCityCard(
                                         )
                                     },
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                         onMoveDown()
                                         menuState.dismiss()
                                     },
@@ -468,7 +468,7 @@ fun SavedCityCard(
                                 ) {
                                     FilledTonalIconButton(
                                         onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            haptic.performHapticFeedback(HapticFeedbackType.Reject)
                                             onRemove()
                                         },
                                         shapes = IconButtonDefaults.shapes(
@@ -505,7 +505,7 @@ fun SavedCityCard(
                                         )
                                     },
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        haptic.performHapticFeedback(HapticFeedbackType.Reject)
                                         onRemove()
                                         menuState.dismiss()
                                     },
@@ -600,7 +600,7 @@ fun SavedCityCard(
                             Box(modifier = Modifier.padding(end = 8.dp)) {
                                 FilledTonalButton(
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                         onSetAsPrimary()
                                     },
                                     shapes = ButtonDefaults.shapes(),
@@ -623,7 +623,7 @@ fun SavedCityCard(
                         }
                         TextButton(
                             onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptic.performHapticFeedback(HapticFeedbackType.Reject)
                                 onRemove()
                             },
                             shapes = ButtonDefaults.shapes(),
@@ -660,10 +660,7 @@ fun SavedCityCard(
         )
     } else {
         ElevatedCard(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onCardClick()
-            },
+            onClick = onCardClick,
             modifier = modifier.pointerHoverIcon(PointerIcon.Hand),
             shape = MaterialTheme.shapes.large,
             colors = cardColors,

@@ -100,7 +100,9 @@ fun PrayerAlarmCard(
     ExpressiveSegmentedListItem(
         checked = isPrayerEnabled,
         onCheckedChange = { checked ->
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptic.performHapticFeedback(
+                if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+            )
             onToggle(checked)
         },
         enabled = canNotify,

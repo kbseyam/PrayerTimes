@@ -269,7 +269,6 @@ fun SettingsScreen(
             item(key = "alarms_card", contentType = "alarms_card") {
                 AlarmSettingsNavigationCard(
                     onClick = onNavigateToAlarmSettings,
-                    haptic = haptic,
                     modifier = itemModifier,
                 )
             }

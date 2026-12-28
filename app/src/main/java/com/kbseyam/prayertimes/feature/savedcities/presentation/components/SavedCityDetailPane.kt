@@ -343,7 +343,7 @@ fun SavedCityDetailPane(
                         Box(modifier = Modifier.padding(end = 8.dp)) {
                             FilledTonalButton(
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                     onSetAsPrimary(citySchedule)
                                 },
                                 shapes = ButtonDefaults.shapes(),
@@ -366,7 +366,6 @@ fun SavedCityDetailPane(
                     }
                     OutlinedButton(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onOpenMonthlyTimes(citySchedule)
                         },
                         shapes = ButtonDefaults.shapes(),
@@ -389,7 +388,7 @@ fun SavedCityDetailPane(
                     }
                     OutlinedButton(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            haptic.performHapticFeedback(HapticFeedbackType.Reject)
                             onRemove(citySchedule)
                         },
                         shapes = ButtonDefaults.shapes(),

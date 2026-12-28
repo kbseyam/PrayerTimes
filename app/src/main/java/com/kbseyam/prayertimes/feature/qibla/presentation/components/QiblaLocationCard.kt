@@ -40,11 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,9 +145,13 @@ fun QiblaLocationCard(
                 val refreshTooltip = stringResource(
                     if (isDesktop) R.string.refresh_location_tooltip else R.string.refresh_location,
                 )
+                val haptic = LocalHapticFeedback.current
                 AdaptivePlainTooltip(tooltipText = refreshTooltip) {
                     FilledTonalIconButton(
-                        onClick = onRefreshLocation,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onRefreshLocation()
+                        },
                         enabled = !isLoadingLocation,
                         shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.pointerHoverIcon(

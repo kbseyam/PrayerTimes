@@ -61,10 +61,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -467,6 +469,11 @@ private fun MonthlyHeaderCard(
         secondaryMonthRangeRaw
     }
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val haptic = LocalHapticFeedback.current
+    val handleJumpToToday = {
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        onCurrentMonth()
+    }
 
     ElevatedCard(
         modifier = modifier,
@@ -541,7 +548,7 @@ private fun MonthlyHeaderCard(
                     val todayActionLabel = stringResource(R.string.monthly_times_go_to_today)
                     AdaptivePlainTooltip(tooltipText = todayActionLabel) {
                         FilledTonalIconButton(
-                            onClick = onCurrentMonth,
+                            onClick = handleJumpToToday,
                             shapes = IconButtonDefaults.shapes(),
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                         ) {
@@ -609,7 +616,7 @@ private fun MonthlyHeaderCard(
                     ) {
                         val todayActionLabel = stringResource(R.string.monthly_times_go_to_today)
                         FilledTonalButton(
-                            onClick = onCurrentMonth,
+                            onClick = handleJumpToToday,
                             shapes = ButtonDefaults.shapes(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),

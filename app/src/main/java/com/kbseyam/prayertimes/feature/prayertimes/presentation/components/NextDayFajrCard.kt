@@ -154,7 +154,9 @@ fun NextDayFajrCard(
         )
         ExpressiveSegmentedListItem(
             onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptic.performHapticFeedback(
+                    if (isExpanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                )
                 onToggleExpand()
             },
             shapes = shapes,
@@ -164,7 +166,9 @@ fun NextDayFajrCard(
                 .pointerHoverIcon(PointerIcon.Hand)
                 .semantics(mergeDescendants = true) {
                     onClick(label = clickActionLabel) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        haptic.performHapticFeedback(
+                            if (isExpanded) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                        )
                         onToggleExpand()
                         true
                     }

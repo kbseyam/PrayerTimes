@@ -366,7 +366,7 @@ fun CitySearchScreen(
                                         segmentCount = segmentCount,
                                         onClick = {
                                             if (!isAlreadyAdded) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                                 keyboardController?.hide()
                                                 onCityClick(city)
                                             }
@@ -430,7 +430,7 @@ fun CitySearchScreen(
                                         segmentCount = segmentCount,
                                         onClick = {
                                             if (!isAlreadyAdded) {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                                 keyboardController?.hide()
                                                 onCityClick(city)
                                             }

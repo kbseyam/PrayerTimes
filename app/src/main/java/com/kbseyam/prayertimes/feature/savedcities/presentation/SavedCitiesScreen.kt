@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -201,6 +202,7 @@ fun SavedCitiesScreen(
     editModeBackProgress: () -> Float = { 0f },
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val use24HourFormat = remember(context) { DateFormat.is24HourFormat(context) }
 
     val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -293,7 +295,16 @@ fun SavedCitiesScreen(
                         AdaptivePlainTooltip(tooltipText = tooltipText) {
                             FilledTonalIconToggleButton(
                                 checked = uiState.isEditMode,
-                                onCheckedChange = { onToggleEditMode() },
+                                onCheckedChange = { enteringEditMode ->
+                                    haptic.performHapticFeedback(
+                                        if (enteringEditMode) {
+                                            HapticFeedbackType.ToggleOn
+                                        } else {
+                                            HapticFeedbackType.ToggleOff
+                                        },
+                                    )
+                                    onToggleEditMode()
+                                },
                                 shapes = IconButtonDefaults.toggleableShapes(),
                                 modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                             ) {

@@ -364,7 +364,7 @@ fun WidgetConfigScreen(
                     }
                     Button(
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                             onSave()
                         },
                         enabled = canSave,
@@ -1642,7 +1642,9 @@ private fun WidgetDisplayOptionsCard(
                     icon = Icons.Rounded.LocationOn,
                     checked = showCityName,
                     onCheckedChange = { checked ->
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        haptic.performHapticFeedback(
+                            if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+                        )
                         onToggleShowCityName(checked)
                     },
                     segmentIndex = 0,
@@ -1655,7 +1657,9 @@ private fun WidgetDisplayOptionsCard(
                     icon = Icons.Rounded.Refresh,
                     checked = showRefreshButton,
                     onCheckedChange = { checked ->
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        haptic.performHapticFeedback(
+                            if (checked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
+                        )
                         onToggleShowRefreshButton(checked)
                     },
                     segmentIndex = 1,
@@ -1808,8 +1812,10 @@ private fun WidgetCitySelectorCard(
                     icon = Icons.Rounded.MyLocation,
                     isSelected = isPrimarySelected,
                     onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectCity(null)
+                        if (!isPrimarySelected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelectCity(null)
+                        }
                     },
                     segmentIndex = 0,
                     segmentCount = optionCount,
@@ -1817,14 +1823,17 @@ private fun WidgetCitySelectorCard(
                 )
 
                 savedCities.forEachIndexed { index, city ->
+                    val isCitySelected = selectedCityId == city.id
                     WidgetCityOptionRow(
                         title = city.name,
                         subtitle = city.countryName,
                         icon = Icons.Rounded.LocationCity,
-                        isSelected = selectedCityId == city.id,
+                        isSelected = isCitySelected,
                         onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectCity(city.id)
+                            if (!isCitySelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onSelectCity(city.id)
+                            }
                         },
                         segmentIndex = index + 1,
                         segmentCount = optionCount,

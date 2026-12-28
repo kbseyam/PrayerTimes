@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalConfiguration
@@ -220,10 +219,7 @@ fun LocationModeCard(
                 Column {
                     Spacer(modifier = Modifier.height(12.dp))
                     ExpressiveSegmentedListItem(
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelectManualCityClick()
-                        },
+                        onClick = onSelectManualCityClick,
                         enabled = isCustomLocation,
                         shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
                         colors = expressiveSegmentedColors(

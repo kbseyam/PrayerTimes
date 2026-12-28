@@ -444,7 +444,6 @@ private fun LowAccuracyBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
     val spatialSizeSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>()
     val effectsFloatSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     AnimatedVisibility(
@@ -454,10 +453,7 @@ private fun LowAccuracyBanner(
         modifier = modifier.fillMaxWidth(),
     ) {
         ExpressiveSegmentedListItem(
-            onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            },
+            onClick = onClick,
             shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
             colors = expressiveSegmentedColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -585,8 +581,14 @@ private fun QiblaGpsRequiredContent(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
+                val haptic = LocalHapticFeedback.current
                 Button(
-                    onClick = onAction,
+                    onClick = {
+                        if (!isPermanentlyDenied) {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        }
+                        onAction()
+                    },
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
                 ) {

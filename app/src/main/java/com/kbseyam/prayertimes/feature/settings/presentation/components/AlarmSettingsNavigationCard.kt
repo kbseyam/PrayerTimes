@@ -13,11 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,13 +29,9 @@ import com.kbseyam.prayertimes.core.ui.components.rememberExpressiveSegmentedSha
 fun AlarmSettingsNavigationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    haptic: HapticFeedback = LocalHapticFeedback.current,
 ) {
     ExpressiveSegmentedListItem(
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onClick()
-        },
+        onClick = onClick,
         shapes = rememberExpressiveSegmentedShapes(index = 0, count = 1),
         colors = expressiveSegmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
