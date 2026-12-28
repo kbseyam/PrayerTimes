@@ -18,8 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -42,6 +44,15 @@ fun ExpressiveStepperButtonGroup(
     val prevInteractionSource = remember { MutableInteractionSource() }
     val nextInteractionSource = remember { MutableInteractionSource() }
     val disabledIconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+    val haptic = LocalHapticFeedback.current
+    val handlePrevious = {
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onPrevious()
+    }
+    val handleNext = {
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        onNext()
+    }
 
     ExpressiveConnectedButtonGroup(
         verticalAlignment = Alignment.CenterVertically,
@@ -57,7 +68,7 @@ fun ExpressiveStepperButtonGroup(
                     ),
                 ) {
                     FilledTonalIconButton(
-                        onClick = onPrevious,
+                        onClick = handlePrevious,
                         enabled = previousEnabled,
                         shapes = if (useConnectedEndShapes) {
                             IconButtonDefaults.shapes(
@@ -84,7 +95,7 @@ fun ExpressiveStepperButtonGroup(
                     enabled = previousEnabled,
                     onClick = {
                         menuState.dismiss()
-                        onPrevious()
+                        handlePrevious()
                     },
                 )
             },
@@ -107,7 +118,7 @@ fun ExpressiveStepperButtonGroup(
                     ),
                 ) {
                     FilledTonalIconButton(
-                        onClick = onNext,
+                        onClick = handleNext,
                         enabled = nextEnabled,
                         shapes = if (useConnectedEndShapes) {
                             IconButtonDefaults.shapes(
@@ -134,7 +145,7 @@ fun ExpressiveStepperButtonGroup(
                     enabled = nextEnabled,
                     onClick = {
                         menuState.dismiss()
-                        onNext()
+                        handleNext()
                     },
                 )
             },

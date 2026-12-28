@@ -9,8 +9,13 @@ import androidx.compose.material3.ScrollFieldDefaults
 import androidx.compose.material3.ScrollFieldState
 import androidx.compose.material3.rememberScrollFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun expressiveScrollFieldColors(
@@ -48,6 +53,21 @@ fun ExpressiveScrollField(
     ),
     field: @Composable (index: Int, selected: Boolean, enabled: Boolean) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(state, enabled) {
+        if (!enabled) return@LaunchedEffect
+        var lastOption = state.targetOption
+        snapshotFlow { state.targetOption }
+            .distinctUntilChanged()
+            .collect { option ->
+                if (state.isScrollInProgress && (option != lastOption)) {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                }
+                lastOption = option
+            }
+    }
+
     ScrollField(
         state = state,
         contentDescription = contentDescription,

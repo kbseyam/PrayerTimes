@@ -27,8 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +51,11 @@ fun DateNavigationButtonGroup(
     val nextDayLabel = stringResource(R.string.nav_next_day)
     val todayMenuLabel = stringResource(R.string.nav_today)
     val todayInteractionSource = remember { MutableInteractionSource() }
+    val haptic = LocalHapticFeedback.current
+    val handleToday = {
+        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        onToday()
+    }
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
 
@@ -64,7 +71,7 @@ fun DateNavigationButtonGroup(
                     text = { Text(todayMenuLabel) },
                     onClick = {
                         menuState.dismiss()
-                        onToday()
+                        handleToday()
                     },
                 )
             }
@@ -104,7 +111,7 @@ fun DateNavigationButtonGroup(
                 }
             } else {
                 Button(
-                    onClick = onToday,
+                    onClick = handleToday,
                     shapes = ButtonDefaults.shapes(
                         shape = middleShapes.shape,
                         pressedShape = middleShapes.pressedShape,

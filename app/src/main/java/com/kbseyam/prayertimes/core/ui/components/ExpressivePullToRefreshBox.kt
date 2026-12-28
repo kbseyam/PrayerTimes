@@ -7,10 +7,15 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -23,6 +28,21 @@ fun ExpressivePullToRefreshBox(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val state = rememberPullToRefreshState()
+    val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(state, enabled, isRefreshing) {
+        if (!enabled || isRefreshing) return@LaunchedEffect
+        var wasAtThreshold = state.distanceFraction >= 1f
+        snapshotFlow { (state.distanceFraction >= 1f) && !state.isAnimating }
+            .distinctUntilChanged()
+            .collect { atThreshold ->
+                if (atThreshold && !wasAtThreshold) {
+                    haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                }
+                wasAtThreshold = atThreshold
+            }
+    }
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

@@ -64,7 +64,7 @@ fun ExpressiveAlertDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onConfirm()
                 },
                 shapes = ButtonDefaults.shapes(),

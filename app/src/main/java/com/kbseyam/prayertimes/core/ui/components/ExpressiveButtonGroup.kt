@@ -129,7 +129,7 @@ fun <T> ExpressiveToggleButtonGroup(
             val isSelected = item == selectedItem
             val handleSelect = {
                 if (!isSelected) {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSelectItem(item)
                 }
             }
